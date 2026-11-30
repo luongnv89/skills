@@ -125,7 +125,7 @@ class SEOAuditParser(HTMLParser):
         elif tag == "meta":
             name = attrs_dict.get("name", "").lower()
             prop = attrs_dict.get("property", "").lower()
-            content = attrs_dict.get("content", "")
+            content = attrs_dict.get("content") or ""  # a value-less `content` attribute parses as None
             charset = attrs_dict.get("charset")
 
             if charset:

@@ -98,7 +98,7 @@ useSeoMeta({
 const { title, description, image, imageAlt, canonical } = Astro.props;
 // image (the screenshot's served path) and imageAlt are passed together; with no alt, no image tag.
 // Astro.site comes from `site` in astro.config.mjs (see Sitemap below); without it, new URL throws.
-const imageUrl = image && imageAlt && new URL(image, Astro.site).href;
+const imageUrl = image && imageAlt?.trim() && new URL(image, Astro.site).href;
 ---
 <title>{title}</title>
 <meta name="description" content={description} />
