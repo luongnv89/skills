@@ -125,9 +125,10 @@ def is_context_copy(src):
     return not is_manifest(s)
 
 
-def clean(text):
-    """Drop control characters (terminal escapes, bidi controls) from echoed file text."""
-    return "".join(c for c in str(text) if c.isprintable())[:120]
+def clean(text, limit=120):
+    """Drop control characters (terminal escapes, bidi controls) from echoed text; paths are not truncated."""
+    kept = "".join(c for c in str(text) if c.isprintable() or c == "\u00a0")
+    return kept[:limit] if limit else kept
 
 
 def report_copy(rel, dirty, inst, line, out):
@@ -150,6 +151,7 @@ def check_dockerfile(path, rel, out):
     arg_line = None
     in_stage = False
     copies = {}  # copy line -> (src, install, install line, is a language install); one finding per copy
+    args = {}  # per-build ARG/ENV line -> (name, install, install line, is a language install)
     for line, word, rest in logical_lines(text):
         if word == "FROM":
             if alias is not None:
@@ -176,7 +178,12 @@ def check_dockerfile(path, rel, out):
                 arg_line = (line, name)
             continue
         if word == "ENV" and in_stage:
-            names = re.findall(r"(\w+)=", rest) or rest.split()[:1]
+            try:
+                toks = shlex.split(rest, posix=True)
+            except ValueError:
+                toks = rest.split()
+            # `ENV A=1 B=2` names each key; legacy `ENV KEY value` names the first word. A quoted value is one token.
+            names = [t.split("=", 1)[0] for t in toks if "=" in t] or toks[:1]
             hit = [n for n in names if PER_BUILD_ARG.search(n)]
             if hit and arg_line is None:
                 arg_line = (line, hit[0])
@@ -195,13 +202,18 @@ def check_dockerfile(path, rel, out):
                     if seen is None or (lang and not seen[3]):
                         copies[dirty[0]] = (dirty[1], inst, line, bool(lang))
                 if arg_line is not None:
-                    out.append(
-                        f"{rel}:{arg_line[0]}  PER-BUILD-ARG  `{clean(arg_line[1])}` is declared before"
-                        f" `{clean(inst)}` at line {line}; a new value reruns it (rule 6)"
-                    )
-                    arg_line = None
+                    seen = args.get(arg_line[0])
+                    if seen is None or (lang and not seen[3]):
+                        args[arg_line[0]] = (arg_line[1], inst, line, bool(lang))
+                    if lang:
+                        arg_line = None  # reported against the install the user waits on
     for copy_line, (src, inst, inst_line, _) in sorted(copies.items()):
         report_copy(rel, (copy_line, src), inst, inst_line, out)
+    for arg_no, (name, inst, inst_line, _) in sorted(args.items()):
+        out.append(
+            f"{rel}:{arg_no}  PER-BUILD-ARG  `{clean(name)}` is declared before"
+            f" `{clean(inst)}` at line {inst_line}; a new value reruns it (rule 6)"
+        )
     d = os.path.dirname(path)
     if not (os.path.exists(os.path.join(d, ".dockerignore")) or os.path.exists(path + ".dockerignore")):
         out.append(f"{rel}:1  NO-DOCKERIGNORE  no .dockerignore beside it (assumes the build context is its folder; rule 3)")
@@ -226,25 +238,27 @@ def check_workflows(root, out):
             continue
         try:
             if os.path.getsize(path) > MAX_BYTES:
-                out.append(f".github/workflows/{clean(name)}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB")
+                out.append(f".github/workflows/{clean(name, None)}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB")
                 continue
             with open(path, encoding="utf-8", errors="replace") as fh:
                 lines = fh.read().splitlines()
         except OSError as exc:
-            out.append(f".github/workflows/{clean(name)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
+            out.append(f".github/workflows/{clean(name, None)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
             continue
         text = "\n".join(lines)
         for n, l in enumerate(lines, 1):
             if re.search(r"docker/build-push-action|docker\s+(buildx\s+)?build\b|docker\s+compose\s+build", l):
                 if "cache-from" not in text and "--cache-from" not in text:
-                    out.append(f".github/workflows/{clean(name)}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer")
+                    out.append(f".github/workflows/{clean(name, None)}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer")
                 break
 
 
 def inside_regular_file(path, root):
     """A regular file whose real path stays inside root (no symlink out, no FIFO or device)."""
     real = os.path.realpath(path)
-    return os.path.isfile(real) and os.path.commonpath([real, os.path.realpath(root)]) == os.path.realpath(root)
+    real_root = os.path.realpath(root)
+    # Check the boundary first, so a link out of the repo is never even stat-ed.
+    return os.path.commonpath([real, real_root]) == real_root and os.path.isfile(real)
 
 
 def main():
@@ -264,9 +278,9 @@ def main():
                     continue
                 found += 1
                 try:
-                    check_dockerfile(p, clean(os.path.relpath(p, root)), out)
+                    check_dockerfile(p, clean(os.path.relpath(p, root), None), out)
                 except OSError as exc:
-                    out.append(f"{clean(os.path.relpath(p, root))}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
+                    out.append(f"{clean(os.path.relpath(p, root), None)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
     check_workflows(root, out)
     print(f"# {found} Dockerfile(s) checked; {len(out)} finding(s). Heuristic: read each cited line.")
     for line in out:

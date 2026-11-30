@@ -148,6 +148,21 @@ class HostileInput(unittest.TestCase):
             out = self.run_bounded(tmp)
             self.assertNotIn("leak.yml", out)
             self.assertNotIn("TOPSECRET", out)
+        with tempfile.TemporaryDirectory() as outside, tempfile.TemporaryDirectory() as tmp:
+            (Path(outside) / "leak.yml").write_text(build)
+            (Path(tmp) / ".github/workflows").mkdir(parents=True)
+            os.symlink(Path(outside) / "leak.yml", Path(tmp) / ".github/workflows/leak.yml")
+            self.assertNotIn("leak.yml", self.run_bounded(tmp))  # a workflow file linked out of the repo
+            if not (hasattr(os, "geteuid") and os.geteuid() == 0):
+                os.unlink(Path(tmp) / ".github/workflows/leak.yml")
+                os.rmdir(Path(tmp) / ".github/workflows")
+                os.chmod(outside, 0)
+                os.symlink(outside, Path(tmp) / ".github/workflows")
+                try:
+                    out = self.run_bounded(tmp)
+                finally:
+                    os.chmod(outside, 0o755)
+                self.assertNotIn("UNREADABLE", out)  # an outside folder is not even listed
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             return  # root reads mode-000 folders and files
         with tempfile.TemporaryDirectory() as tmp:
@@ -170,7 +185,9 @@ class HostileInput(unittest.TestCase):
     def test_fifo_and_directories_do_not_hang_or_crash(self):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkfifo(Path(tmp) / "Dockerfile")
-            (Path(tmp) / ".github/workflows/x.yml").mkdir(parents=True)
+            (Path(tmp) / ".github/workflows").mkdir(parents=True)
+            os.mkfifo(Path(tmp) / ".github/workflows/ci.yml")
+            (Path(tmp) / ".github/workflows/x.yml").mkdir()
             (Path(tmp) / "Dockerfile.dev").mkdir()
             self.assertIn("# 0 Dockerfile(s) checked", self.run_bounded(tmp))
 
@@ -214,6 +231,38 @@ class Precision(unittest.TestCase):
                 repo_with(tmp2, {"Dockerfile": "FROM debian\nCOPY . .\nRUN apt-get install -y curl\n",
                                  ".dockerignore": ""})
                 self.assertIn("before `apt-get install` at line 3", run(tmp2))
+
+    def test_apt_and_npm_in_one_run_names_npm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM node:24\nCOPY . .\nARG GIT_SHA\n"
+                                          "RUN apt-get update && apt-get install -y git && npm ci\n", ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("Dockerfile:2  COPY-BEFORE-INSTALL  copies `.` before `npm ci` at line 4", out)
+            self.assertIn("Dockerfile:3  PER-BUILD-ARG  `GIT_SHA` is declared before `npm ci` at line 4", out)
+
+    def test_per_build_arg_names_the_later_language_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM node:24\nARG BUILD_DATE\nRUN apt-get install -y curl\nRUN npm ci\n",
+                            ".dockerignore": ""})
+            out = run(tmp)
+            self.assertEqual(out.count("PER-BUILD-ARG"), 1, out)
+            self.assertIn("`BUILD_DATE` is declared before `npm ci` at line 4", out)
+
+    def test_quoted_env_value_is_not_a_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": 'FROM a\nENV OPTS="--x GIT_secretvalue=1"\nRUN npm ci\n', ".dockerignore": ""})
+            out = run(tmp)
+            self.assertNotIn("GIT_secretvalue", out)
+            self.assertNotIn("PER-BUILD-ARG", out)
+
+    def test_long_and_nbsp_paths_are_printed_whole(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            deep = "d" * 70 + "/" + "e" * 70
+            repo_with(tmp, {deep + "/Dockerfile": "FROM a\nCOPY . .\nRUN npm ci\n", deep + "/.dockerignore": "",
+                            "my\u00a0app/Dockerfile": "FROM a\nCOPY . .\nRUN npm ci\n", "my\u00a0app/.dockerignore": ""})
+            out = run(tmp)
+            self.assertIn(deep + "/Dockerfile:2  COPY-BEFORE-INSTALL", out)
+            self.assertIn("my\u00a0app/Dockerfile:2  COPY-BEFORE-INSTALL", out)
 
     def test_one_finding_per_copy_across_inheriting_stages(self):
         with tempfile.TemporaryDirectory() as tmp:
