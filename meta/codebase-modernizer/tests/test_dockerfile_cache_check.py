@@ -248,6 +248,21 @@ class Precision(unittest.TestCase):
             self.assertEqual(out.count("PER-BUILD-ARG"), 1, out)
             self.assertIn("`BUILD_DATE` is declared before `npm ci` at line 4", out)
 
+    def test_every_per_build_arg_before_an_install_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM node:24\nARG BUILD_DATE\nRUN apt-get install -y curl\nARG GIT_SHA\nRUN npm ci\n",
+                            ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("`BUILD_DATE` is declared before", out)
+            self.assertIn("Dockerfile:4  PER-BUILD-ARG  `GIT_SHA` is declared before `npm ci` at line 5", out)
+
+    def test_legacy_env_form_with_equals_in_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM a\nENV GIT_SHA a=b\nENV PATH /x\nRUN npm ci\n", ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("Dockerfile:2  PER-BUILD-ARG  `GIT_SHA`", out)
+            self.assertEqual(out.count("PER-BUILD-ARG"), 1, out)
+
     def test_quoted_env_value_is_not_a_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo_with(tmp, {"Dockerfile": 'FROM a\nENV OPTS="--x GIT_secretvalue=1"\nRUN npm ci\n', ".dockerignore": ""})

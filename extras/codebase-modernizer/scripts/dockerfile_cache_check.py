@@ -148,7 +148,7 @@ def check_dockerfile(path, rel, out):
     stages = {}  # alias -> "dirty" (a source copy happened) state at end of stage
     dirty = None  # (line, src) of the first source copy in the current stage
     alias = None
-    arg_line = None
+    pending = []  # per-build ARG/ENV (line, name) not yet reported against a language install
     in_stage = False
     copies = {}  # copy line -> (src, install, install line, is a language install); one finding per copy
     args = {}  # per-build ARG/ENV line -> (name, install, install line, is a language install)
@@ -161,7 +161,7 @@ def check_dockerfile(path, rel, out):
             base = toks[0].lower() if toks else ""
             alias = toks[2].lower() if len(toks) >= 3 and toks[1].lower() == "as" else f"#{len(stages)}"
             dirty = stages.get(base)  # FROM an earlier stage inherits its copies
-            arg_line = None
+            pending = []
             in_stage = True
             continue
         if word in ("COPY", "ADD"):
@@ -174,19 +174,23 @@ def check_dockerfile(path, rel, out):
             continue
         if word == "ARG" and in_stage:
             name = rest.split("=")[0].strip()
-            if PER_BUILD_ARG.search(name) and arg_line is None:
-                arg_line = (line, name)
+            if PER_BUILD_ARG.search(name):
+                pending.append((line, name))
             continue
         if word == "ENV" and in_stage:
             try:
                 toks = shlex.split(rest, posix=True)
             except ValueError:
                 toks = rest.split()
-            # `ENV A=1 B=2` names each key; legacy `ENV KEY value` names the first word. A quoted value is one token.
-            names = [t.split("=", 1)[0] for t in toks if "=" in t] or toks[:1]
+            # `ENV A=1 B=2` names each key; legacy `ENV KEY value` (first word has no `=`) names only that word,
+            # even when the value holds an `=`. A quoted value is one token.
+            if toks and "=" not in toks[0]:
+                names = toks[:1]
+            else:
+                names = [t.split("=", 1)[0] for t in toks if "=" in t]
             hit = [n for n in names if PER_BUILD_ARG.search(n)]
-            if hit and arg_line is None:
-                arg_line = (line, hit[0])
+            if hit:
+                pending.append((line, hit[0]))
             continue
         if word == "RUN":
             cmd = re.sub(r"--mount=\S+|--network=\S+|--security=\S+", "", rest)
@@ -201,12 +205,12 @@ def check_dockerfile(path, rel, out):
                     # Prefer the language install (the one the user waits on) over an earlier apt/apk line.
                     if seen is None or (lang and not seen[3]):
                         copies[dirty[0]] = (dirty[1], inst, line, bool(lang))
-                if arg_line is not None:
-                    seen = args.get(arg_line[0])
+                for arg_no, arg_name in pending:
+                    seen = args.get(arg_no)
                     if seen is None or (lang and not seen[3]):
-                        args[arg_line[0]] = (arg_line[1], inst, line, bool(lang))
-                    if lang:
-                        arg_line = None  # reported against the install the user waits on
+                        args[arg_no] = (arg_name, inst, line, bool(lang))
+                if lang:
+                    pending = []  # reported against the install the user waits on
     for copy_line, (src, inst, inst_line, _) in sorted(copies.items()):
         report_copy(rel, (copy_line, src), inst, inst_line, out)
     for arg_no, (name, inst, inst_line, _) in sorted(args.items()):
