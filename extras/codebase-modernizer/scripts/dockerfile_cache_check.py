@@ -36,7 +36,7 @@ INSTALL = re.compile(
     r"|bun\s+(i|install)(\s|$)|pip3?\s+install|python3?\s+-m\s+pip\s+install|uv\s+(sync|pip\s+install)"
     r"|poetry\s+install|pipenv\s+(install|sync)|go\s+mod\s+download|bundle\s+install"
     r"|composer\s+install|cargo\s+(build|fetch|install)|dotnet\s+restore"
-    r"|mvn\b.*dependency:(go-offline|resolve)|gradlew?\b.*\bdependencies|mix\s+deps\.get"
+    r"|mvn\b[^;&|\n]{0,300}?dependency:(go-offline|resolve)|gradlew?\b[^;&|\n]{0,300}?\bdependencies|mix\s+deps\.get"
     r"|apt-get\s+install|apt\s+install|apk\s+add|dnf\s+install|yum\s+install"
     r")",
     re.I,
@@ -89,6 +89,16 @@ def logical_lines(text):
         yield start, word.upper(), rest.strip()
 
 
+def split_words(rest):
+    """shlex.split, but linear: shlex grows each token one char at a time (quadratic on one huge token)."""
+    if len(rest) > 8192:
+        return rest.split()
+    try:
+        return shlex.split(rest, posix=True)
+    except ValueError:
+        return rest.split()
+
+
 def copy_sources(rest):
     """Return (flags, sources) for a COPY/ADD argument string."""
     rest = rest.strip()
@@ -105,18 +115,18 @@ def copy_sources(rest):
         if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
             args = []
     else:
-        try:
-            args = shlex.split(rest, posix=True)
-        except ValueError:
-            args = rest.split()
+        args = split_words(rest)
     if any(a.startswith("<<") for a in args):  # inline heredoc file, not context
         return flags, []
     return flags, args[:-1]
 
 
+MANIFEST_RE = re.compile("|".join(fnmatch.translate(pat) for pat in MANIFESTS))
+
+
 def is_manifest(src):
     base = os.path.basename(src.rstrip("/")).lower()
-    return any(fnmatch.fnmatch(base, pat) for pat in MANIFESTS)
+    return MANIFEST_RE.match(base) is not None
 
 
 def is_context_copy(src):
@@ -173,9 +183,10 @@ def check_dockerfile(path, rel, out):
             flags, srcs = copy_sources(rest)
             if any(f.startswith("--from") for f in flags):
                 continue
-            ctx = [s for s in srcs if is_context_copy(s)]
-            if ctx and dirty is None:
-                dirty = (line, ctx[0])
+            if dirty is None:  # only the first source copy in a stage matters
+                first = next((s for s in srcs if is_context_copy(s)), None)
+                if first is not None:
+                    dirty = (line, first)
             continue
         if word == "ARG" and in_stage:
             name = rest.split("=")[0].strip()
@@ -183,10 +194,7 @@ def check_dockerfile(path, rel, out):
                 pending.append((line, name))
             continue
         if word == "ENV" and in_stage:
-            try:
-                toks = shlex.split(rest, posix=True)
-            except ValueError:
-                toks = rest.split()
+            toks = split_words(rest)
             # `ENV A=1 B=2` names each key; legacy `ENV KEY value` (first word has no `=`) names only that word,
             # even when the value holds an `=`. A quoted value is one token.
             if toks and "=" not in toks[0]:

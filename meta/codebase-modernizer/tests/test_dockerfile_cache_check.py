@@ -264,10 +264,46 @@ class Precision(unittest.TestCase):
             self.assertEqual(out.count("PER-BUILD-ARG"), 60000)
             self.assertIn("`SHA` is declared before `npm ci` at line 100002", out)
 
+    def test_one_huge_copy_or_env_token_stays_linear(self):
+        big = "a" * (1024 * 1024 - 64)
+        for line, kind in ((f"COPY {big} .", "COPY-BEFORE-INSTALL"), (f"ENV GIT_SHA={big}", "PER-BUILD-ARG")):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                repo_with(tmp, {"Dockerfile": f"FROM a\n{line}\nRUN npm ci\n", ".dockerignore": ""})
+                self.assertIn(kind, run(tmp))  # 20 s timeout: shlex on one 1 MiB token takes about a minute
+
+    def test_long_run_line_does_not_backtrack(self):
+        for word in ("mvn x ", "gradle x "):
+            with self.subTest(word=word), tempfile.TemporaryDirectory() as tmp:
+                repo_with(tmp, {"Dockerfile": "FROM a\nRUN " + word * (900 * 1024 // len(word)) + "\n",
+                                ".dockerignore": ""})
+                self.assertIn("0 finding(s)", run(tmp))  # 20 s timeout: an unbounded `.*` takes minutes here
+
     def test_per_build_arg_is_scoped_to_its_stage(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo_with(tmp, {"Dockerfile": "FROM a AS x\nARG GIT_SHA\nFROM b\nRUN npm ci\n", ".dockerignore": ""})
             self.assertNotIn("PER-BUILD-ARG", run(tmp))
+
+    def test_reported_system_install_arg_does_not_cross_into_the_next_stage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM a AS x\nARG GIT_SHA\nRUN apk add git\nFROM b\nRUN npm ci\n",
+                            ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("`GIT_SHA` is declared before `apk add` at line 3", out)
+            self.assertNotIn("`npm ci`", out)
+
+    def test_a_closed_pipe_ends_quietly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM a\n" + "ARG GIT_SHA\n" * 20000 + "RUN npm ci\n", ".dockerignore": ""})
+            env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+            proc = subprocess.Popen([sys.executable, str(SCRIPT), tmp], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    env=env, preexec_fn=limit_memory if resource else None)
+            proc.stdout.readline()
+            proc.stdout.close()  # like `| head -1`
+            err = proc.stderr.read()
+            proc.stderr.close()
+            proc.wait(timeout=20)
+            self.assertNotIn(b"BrokenPipeError", err)
+            self.assertNotIn(b"Traceback", err)
 
     def test_escape_sequences_leave_no_remnant(self):
         with tempfile.TemporaryDirectory() as tmp:
