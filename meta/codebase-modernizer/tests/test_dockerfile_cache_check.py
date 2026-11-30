@@ -23,9 +23,12 @@ FIXTURES = HERE / "fixtures"
 
 
 def limit_memory():
-    """Cap the probe at 512 MiB so a regressed guard fails fast instead of exhausting the host."""
+    """Cap the probe at 512 MiB where the OS allows it, so a regressed guard fails fast instead of exhausting the host."""
     if resource is not None:
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
+        try:
+            resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
+        except (ValueError, OSError):  # macOS refuses to lower RLIMIT_AS; the 20 s timeout still guards
+            pass
 
 
 def run(repo):
