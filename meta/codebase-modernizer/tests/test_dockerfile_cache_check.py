@@ -106,6 +106,14 @@ class OtherFindings(unittest.TestCase):
                             ".dockerignore": ""})
             self.assertIn("Containerfile:2  COPY-BEFORE-INSTALL", run(tmp))
 
+    def test_suffixed_containerfile_is_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Containerfile.dev": "FROM python:3.13\nCOPY . .\nRUN pip install -r requirements.txt\n",
+                            ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("# 1 Dockerfile(s) checked", out)
+            self.assertIn("Containerfile.dev:2  COPY-BEFORE-INSTALL", out)
+
     def test_skips_dependency_folders_and_docs(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo_with(tmp, {"node_modules/x/Dockerfile": "FROM a\nCOPY . .\nRUN npm ci\n",
@@ -224,6 +232,17 @@ class HostileInput(unittest.TestCase):
 
 
 class Precision(unittest.TestCase):
+    def test_glob_manifest_copy_is_not_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"a/Dockerfile": "FROM node:24\nCOPY package*.json requirements*.txt [Gg]emfile* ./\n"
+                                            "RUN npm ci\nCOPY . .\n",
+                            "b/Dockerfile": "FROM node:24\nCOPY *.* ./\nRUN npm ci\n",
+                            "c/Dockerfile": "FROM node:24\nCOPY * ./\nRUN npm ci\n"})
+            out = run(tmp)
+            self.assertNotIn("a/Dockerfile:2  COPY-BEFORE-INSTALL", out)
+            self.assertIn("b/Dockerfile:2  COPY-BEFORE-INSTALL", out)
+            self.assertIn("c/Dockerfile:2  COPY-BEFORE-INSTALL", out)
+
     def test_names_the_language_install_not_apt(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo_with(tmp, {"Dockerfile": "FROM node:24\nCOPY . .\nRUN apt-get update && apt-get install -y curl\n"

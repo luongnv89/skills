@@ -124,9 +124,22 @@ def copy_sources(rest):
 MANIFEST_RE = re.compile("|".join(fnmatch.translate(pat) for pat in MANIFESTS))
 
 
+# Concrete names for testing a glob source: each manifest, with any wildcard filled in.
+MANIFEST_NAMES = sorted({p.replace("*", "-dev") for p in MANIFESTS} | {p.replace("*", "") for p in MANIFESTS})
+# A glob that also matches one of these copies source code, not just manifests (e.g. `*`, `*.*`).
+SOURCE_NAMES = ["main.py", "app.py", "index.js", "index.ts", "main.go", "main.rs", "program.cs", "src", "app", "lib",
+                "readme.md", "dockerfile"]
+
+
 def is_manifest(src):
     base = os.path.basename(src.rstrip("/")).lower()
-    return MANIFEST_RE.match(base) is not None
+    if MANIFEST_RE.match(base) is not None:
+        return True
+    if len(base) > 256 or not any(c in base for c in "*?["):
+        return False
+    # Glob source (e.g. package*.json): bounded work, about 100 fnmatch calls on a short pattern.
+    return any(fnmatch.fnmatchcase(n, base) for n in MANIFEST_NAMES) and not any(
+        fnmatch.fnmatchcase(n, base) for n in SOURCE_NAMES)
 
 
 def is_context_copy(src):
@@ -291,7 +304,7 @@ def main():
             low = f.lower()
             if low.endswith((".dockerignore", ".md")):
                 continue
-            if low in ("dockerfile", "containerfile") or low.startswith("dockerfile.") or low.endswith(
+            if low in ("dockerfile", "containerfile") or low.startswith(("dockerfile.", "containerfile.")) or low.endswith(
                 (".dockerfile", ".containerfile")
             ):
                 p = os.path.join(dirpath, f)

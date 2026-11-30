@@ -24,3 +24,4 @@
 25-copy-from-builder-only	ok
 26-global-tool-first	flag
 24-uv-pip	flag
+27-copy-glob-manifest	ok
