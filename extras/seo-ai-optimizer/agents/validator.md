@@ -375,6 +375,7 @@ Create a comprehensive before/after comparison:
       "status": "valid|broken|mixed",
       "accessible": number,
       "not_found": number,
+      "alt_missing": number,
       "issues": ["string"]
     },
     "internal_links": {
@@ -440,6 +441,7 @@ Use these methods to validate specific areas:
 2. Verify images exist and are not 404
 3. Check image dimensions are reasonable (at least 200x200)
 4. Verify URLs are absolute (not relative)
+5. Verify every og:image has a non-empty `og:image:alt`, and every twitter:image a non-empty `twitter:image:alt` (`references/hooked-titles-and-media.md`)
 
 ### Internal Link Validation
 
@@ -535,7 +537,7 @@ AI Bot Readiness comes from the per-crawler robots.txt result and meta robots no
 **robots.txt:** ✓ VALID
 **JSON-LD:** ✓ 48/50 pages valid (1 syntax error, 1 missing required field)
 **Canonical URLs:** ✓ All self-referencing and correct
-**og:image URLs:** ⚠ 1 broken link (public/og-images/old-image.jpg → 404)
+**og:image URLs:** ⚠ 1 broken link (https://example.com/screens/old-services.png → 404)
 **Internal Links:** ✓ No broken links, 2 orphaned pages
 
 ---
@@ -546,7 +548,7 @@ AI Bot Readiness comes from the per-crawler robots.txt result and meta robots no
 
 1. **Fix broken og:image URL**
    - Issue: Page "Services" has og:image pointing to missing file
-   - Action: Replace with public/og-images/services.jpg (already exists)
+   - Action: Point og:image at the screenshot the plan names, as `<origin>/screens/services.png` with `og:image:alt`; if no screenshot exists, leave the tag out and list the capture to make
    - Effort: 5 minutes
 
 2. **Link orphaned pages**

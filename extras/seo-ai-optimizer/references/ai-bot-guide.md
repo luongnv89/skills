@@ -254,6 +254,7 @@ List in `sameAs` only profiles the founder or company really owns and keeps up (
 ### OpenGraph Tags (Required)
 
 ```html
+<!-- Stand-in values: use the page's approved title and the screenshot the plan names. -->
 <meta property="og:title" content="Page Title">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://example.com/screens/dashboard.png">

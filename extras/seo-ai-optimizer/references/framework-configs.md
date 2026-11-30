@@ -96,8 +96,9 @@ useSeoMeta({
 ---
 // src/components/SEOHead.astro
 const { title, description, image, imageAlt, canonical } = Astro.props;
-// image: the screenshot's served path; Astro.site (the `site` option) makes it absolute
-const imageUrl = image && new URL(image, Astro.site).href;
+// image (the screenshot's served path) and imageAlt are passed together; with no alt, no image tag.
+// Astro.site comes from `site` in astro.config.mjs (see Sitemap below); without it, new URL throws.
+const imageUrl = image && imageAlt && new URL(image, Astro.site).href;
 ---
 <title>{title}</title>
 <meta name="description" content={description} />
@@ -133,24 +134,33 @@ title = "Site Name"
 
 [params]
   description = "Site description"
-  images = ["/screens/dashboard.png"]   # the embedded opengraph template outputs it with absURL (baseURL must be the site origin)
-  image_alt = "What the screenshot shows"   # keep the key lowercase; a page's own image_alt overrides it
+  # No site-wide share image: each page with a real screenshot sets its own (front matter below).
 
 [outputs]
   home = ["HTML", "RSS", "sitemap"]
 ```
 
+### Page front matter
+```yaml
+---
+title: Page Title
+images: ["/screens/dashboard.png"]   # the embedded opengraph partial outputs it with absURL (baseURL must be the site origin)
+image_alt: What the screenshot shows   # keep the key lowercase
+---
+```
+Every page that sets `images`, or bundles a `feature`, `cover` or `thumbnail` image, also sets `image_alt`.
+
 ### Head template
 ```html
-<!-- layouts/partials/head.html -->
+<!-- layouts/_partials/head.html (Hugo 0.146+; older versions call template "_internal/opengraph.html") -->
 <title>{{ .Title }} | {{ .Site.Title }}</title>
 <meta name="description" content="{{ .Description | default .Site.Params.description }}">
 <link rel="canonical" href="{{ .Permalink }}">
-{{ template "_internal/opengraph.html" . }}
-{{ with .Params.image_alt | default .Site.Params.image_alt }}<meta property="og:image:alt" content="{{ . }}">{{ end }}
-{{ template "_internal/twitter_cards.html" . }}
-{{ with .Params.image_alt | default .Site.Params.image_alt }}<meta name="twitter:image:alt" content="{{ . }}">{{ end }}
-{{ template "_internal/schema.html" . }}
+{{ partial "opengraph.html" . }}
+{{ with .Params.image_alt }}<meta property="og:image:alt" content="{{ . }}">{{ end }}
+{{ partial "twitter_cards.html" . }}
+{{ with .Params.image_alt }}<meta name="twitter:image:alt" content="{{ . }}">{{ end }}
+{{ partial "schema.html" . }}
 ```
 
 ### Static files

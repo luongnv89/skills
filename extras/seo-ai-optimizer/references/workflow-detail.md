@@ -94,7 +94,7 @@ For every file modification, follow this safety protocol:
 ### OpenGraph & Twitter Cards
 - Add `og:title`, `og:type`, `og:image`, `og:url`, `og:description`.
 - Add `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`.
-- Titles and share images follow `references/hooked-titles-and-media.md`: write only the title the user approved in Step 5, and point `og:image` / `twitter:image` only at a real screenshot that exists, as an absolute URL (site origin plus served path; never a relative path or example.com), with `og:image:alt` / `twitter:image:alt`; with none, leave the tag out and report the capture to make.
+- Titles and share images follow `references/hooked-titles-and-media.md`: write only the title the user approved in Step 5, and point `og:image` / `twitter:image` only at a real screenshot that exists, as an absolute URL (site origin plus served path; the rendered tag is never relative, and a root-relative source path is fine only where the framework makes it absolute: Next.js `metadataBase`, Astro `site`, Hugo `baseURL`; never example.com), with `og:image:alt` / `twitter:image:alt`; with none, leave the tag out and report the capture to make.
 
 ### sitemap.xml
 - Generate or install appropriate package for the framework.
