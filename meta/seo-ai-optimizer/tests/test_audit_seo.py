@@ -292,6 +292,10 @@ class ShareImageAltTests(AuditFixture):
         tags = ('<meta property="og:image" content="https://example.com/screens/a.png">'
                 '<meta property="og:image:alt" content>')
         self.assertEqual(len(self.alt_issues(tags)), 1)
+        tags = ('<meta name="twitter:card" content="summary_large_image">'
+                '<meta name="twitter:image" content="https://example.com/screens/a.png">'
+                '<meta name="twitter:image:alt" content>')
+        self.assertEqual(len(self.alt_issues(tags)), 1)
 
     def test_twitter_image_with_alt_is_quiet(self):
         tags = ('<meta name="twitter:card" content="summary_large_image">'
