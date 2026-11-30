@@ -256,6 +256,29 @@ class Precision(unittest.TestCase):
             self.assertIn("`BUILD_DATE` is declared before", out)
             self.assertIn("Dockerfile:4  PER-BUILD-ARG  `GIT_SHA` is declared before `npm ci` at line 5", out)
 
+    def test_many_per_build_args_and_installs_stay_linear(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            body = "FROM a\n" + "ARG SHA\n" * 60000 + "RUN apk add a\n" * 40000 + "RUN npm ci\n"
+            repo_with(tmp, {"Dockerfile": body, ".dockerignore": ""})
+            out = run(tmp)  # 20 s timeout: a quadratic pending loop takes minutes here
+            self.assertEqual(out.count("PER-BUILD-ARG"), 60000)
+            self.assertIn("`SHA` is declared before `npm ci` at line 100002", out)
+
+    def test_per_build_arg_is_scoped_to_its_stage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM a AS x\nARG GIT_SHA\nFROM b\nRUN npm ci\n", ".dockerignore": ""})
+            self.assertNotIn("PER-BUILD-ARG", run(tmp))
+
+    def test_escape_sequences_leave_no_remnant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM a\nENV GIT_\x1b[31mX=1\nCOPY \x1b]8;;http://x\x07src\x1b]8;;\x07 .\nRUN npm ci\n",
+                            ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("`GIT_X`", out)
+            self.assertIn("copies `src`", out)
+            self.assertNotIn("[31m", out)
+            self.assertNotIn("8;;", out)
+
     def test_legacy_env_form_with_equals_in_value(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo_with(tmp, {"Dockerfile": "FROM a\nENV GIT_SHA a=b\nENV PATH /x\nRUN npm ci\n", ".dockerignore": ""})

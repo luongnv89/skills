@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import sys
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "vendor", "target", "dist", "build"}
@@ -125,9 +126,12 @@ def is_context_copy(src):
     return not is_manifest(s)
 
 
+ANSI = re.compile(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)?|(\x1b\[|\x9b)[0-?]*[ -/]*[@-~]?|\x1b[@-_]?")
+
+
 def clean(text, limit=120):
-    """Drop control characters (terminal escapes, bidi controls) from echoed text; paths are not truncated."""
-    kept = "".join(c for c in str(text) if c.isprintable() or c == "\u00a0")
+    """Drop terminal escape sequences and control characters (incl. bidi) from echoed text; paths are not truncated."""
+    kept = "".join(c for c in ANSI.sub("", str(text)) if c.isprintable() or c == "\u00a0")
     return kept[:limit] if limit else kept
 
 
@@ -148,7 +152,8 @@ def check_dockerfile(path, rel, out):
     stages = {}  # alias -> "dirty" (a source copy happened) state at end of stage
     dirty = None  # (line, src) of the first source copy in the current stage
     alias = None
-    pending = []  # per-build ARG/ENV (line, name) not yet reported against a language install
+    pending = []  # per-build ARG/ENV (line, name) not yet reported against any install
+    waiting = []  # per-build ARG/ENV reported against a system install, awaiting a language install
     in_stage = False
     copies = {}  # copy line -> (src, install, install line, is a language install); one finding per copy
     args = {}  # per-build ARG/ENV line -> (name, install, install line, is a language install)
@@ -161,7 +166,7 @@ def check_dockerfile(path, rel, out):
             base = toks[0].lower() if toks else ""
             alias = toks[2].lower() if len(toks) >= 3 and toks[1].lower() == "as" else f"#{len(stages)}"
             dirty = stages.get(base)  # FROM an earlier stage inherits its copies
-            pending = []
+            pending, waiting = [], []
             in_stage = True
             continue
         if word in ("COPY", "ADD"):
@@ -205,12 +210,14 @@ def check_dockerfile(path, rel, out):
                     # Prefer the language install (the one the user waits on) over an earlier apt/apk line.
                     if seen is None or (lang and not seen[3]):
                         copies[dirty[0]] = (dirty[1], inst, line, bool(lang))
-                for arg_no, arg_name in pending:
-                    seen = args.get(arg_no)
-                    if seen is None or (lang and not seen[3]):
-                        args[arg_no] = (arg_name, inst, line, bool(lang))
+                # Each ARG is touched at most twice (system install, then language install): linear, not quadratic.
+                for arg_no, arg_name in pending + waiting if lang else pending:
+                    args[arg_no] = (arg_name, inst, line, bool(lang))
                 if lang:
-                    pending = []  # reported against the install the user waits on
+                    waiting = []  # reported against the install the user waits on
+                else:
+                    waiting.extend(pending)
+                pending = []
     for copy_line, (src, inst, inst_line, _) in sorted(copies.items()):
         report_copy(rel, (copy_line, src), inst, inst_line, out)
     for arg_no, (name, inst, inst_line, _) in sorted(args.items()):
@@ -266,6 +273,8 @@ def inside_regular_file(path, root):
 
 
 def main():
+    if hasattr(signal, "SIGPIPE"):
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # `| head` ends the probe quietly
     root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
     out, found = [], 0
     for dirpath, dirnames, filenames in os.walk(root):
