@@ -42,7 +42,7 @@ Use this template when presenting the prioritized improvement plan to the user:
 
 ### Page Titles and Share Images (only for pages whose title or og:image the plan adds or rewrites; not repeated under Priority 1)
 - [ ] [page] title: "[chosen]" ([N] chars, [checklist result]) — alternatives: "[alt 1]" ([N], [checklist result]), "[alt 2]" ([N], [checklist result])
-- [ ] [template] title pattern: "[chosen pattern]" ([checklist result]) — alternatives: "[alt 1]", "[alt 2]" (titles built from one pattern plus per-page data)
+- [ ] [template] title pattern: "[chosen pattern]" ([rendered length range on current pages], [checklist result]) — alternatives: "[alt 1]" ([checklist result]), "[alt 2]" ([checklist result]) (titles built from one pattern plus per-page data)
 - [ ] [page] og:image: [site origin + served path of an existing screenshot; origin from the project or asked for], og:image:alt "[what it shows]" — or: capture [screen] first; tag left out until then
 
 ### Offered, User's Choice

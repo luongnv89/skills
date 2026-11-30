@@ -317,6 +317,10 @@ Content:
 
 ## Phase 4: Handle Framework-Specific Implementation
 
+The samples below use `https://example.com` and placeholder titles as stand-ins. In real code, use the
+site origin and the title text the approved plan names, and the real screenshot (with alt text) the plan
+names for `og:image`; leave the image line out when the plan has none.
+
 ### Next.js Implementation
 
 **Meta tags and SEO setup:**
@@ -338,7 +342,7 @@ export default function Home() {
           type: 'website',
           title: 'Home',
           description: 'Homepage',
-          images: [{ url: 'https://example.com/og-image.jpg' }],
+          images: [{ url: 'https://example.com/screens/dashboard.png', alt: 'What the screenshot shows' }],
         }}
       />
       {/* page content */}
@@ -401,7 +405,10 @@ import { SEO } from 'astro-seo'
     basic: {
       title: "Page Title",
       type: "website",
-      image: "og-image.jpg",
+      image: "https://example.com/screens/dashboard.png",
+    },
+    image: {
+      alt: "What the screenshot shows",
     },
   }}
 />
@@ -416,7 +423,7 @@ title: Page Title
 description: Page description
 meta:
   ogTitle: Page Title
-  ogImage: /og-image.jpg
+  ogImage: /screens/dashboard.png   # the theme must output it as an absolute URL (absURL)
 ---
 ```
 
@@ -441,7 +448,8 @@ meta:
 
   <meta property="og:title" content="Page Title">
   <meta property="og:description" content="Page description">
-  <meta property="og:image" content="https://example.com/og-image.jpg">
+  <meta property="og:image" content="https://example.com/screens/dashboard.png">
+  <meta property="og:image:alt" content="What the screenshot shows">
 
   <meta name="twitter:card" content="summary_large_image">
 </head>
