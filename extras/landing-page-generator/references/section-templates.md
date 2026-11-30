@@ -104,7 +104,8 @@ OPTIMIZATION NOTES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 A/B Test Ideas:
-• [Headline variation]
+• Headline A/B: "[alternative headline 1]" ([checklist result in a few words])
+• Headline A/B: "[alternative headline 2]" ([checklist result in a few words])
 • [CTA variation]
 
 Conversion Tips:
@@ -202,7 +203,8 @@ OPTIMIZATION NOTES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 A/B Test Ideas:
-• [Headline variation]
+• Headline A/B: "[alternative headline 1]" ([checklist result in a few words])
+• Headline A/B: "[alternative headline 2]" ([checklist result in a few words])
 • [CTA variation]
 
 Conversion Tips:
@@ -313,7 +315,8 @@ OPTIMIZATION NOTES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 A/B Test Ideas:
-• [Headline variation]
+• Headline A/B: "[alternative headline 1]" ([checklist result in a few words])
+• Headline A/B: "[alternative headline 2]" ([checklist result in a few words])
 • [CTA variation]
 
 Conversion Tips:
@@ -333,7 +336,7 @@ Step 5 (SKILL.md → *Workflow*):
 - "You" language (customer-focused)
 - Multiple CTAs throughout the page
 - Sentence case for headlines, subheadlines, section headings, and CTA text ("Start my free trial", not "Start My Free Trial"); product names and other proper nouns keep their capitals. Use title case only when the brand's own materials or the brief use it, and then use it throughout. Companion page names (Privacy Policy, Terms of Use) are document titles and keep their case.
-- No visual slots: a How-it-works step is an action in words, with no icon concept. Name an image only when the brief supplies it (a screenshot, a demo), so the page build adds no decoration (`references/page-build.md` → *Nothing added*).
+- No visual slots: a How-it-works step is an action in words, with no icon concept. Name an image only when the brief supplies it (a screenshot, a demo), with its alt text, so the page build adds no decoration (`references/page-build.md` → *Nothing added*).
 
 **Hero rules** (practitioner advice; see `references/anti-slop-rules.md` → *The test*). They shape the content of the template's existing hero fields (headline, subheadline, trust bar) and never add or reorder a section:
 
@@ -344,6 +347,7 @@ Step 5 (SKILL.md → *Workflow*):
 - One big number from the brief, with its source, or `[proof needed]`.
 - Slots: problem = subheadline sentence 1; contrarian take = subheadline sentence 2, or omitted; big number = trust bar, or `[proof needed]`; proof of work = trust bar, next to the number (the demo, command or screenshot the brief names). When the brief gives neither, the trust bar holds one `[proof needed]` marker that names both gaps. The subheadline stays 1-2 sentences.
 - When `launch-kit/copy-bank.md` exists, reuse its launch story (`copy.story.hero` is the story's protagonist, the customer, not the page headline; `.villain`, `.contrarian`) and its facts instead of writing a new one.
+- Headline options and the hero visual: `references/hooked-titles-and-media.md` → *In this skill*. The rules above win over it.
 
 **FAQ rules** (every framework):
 
@@ -376,7 +380,10 @@ CTA Button: "Start my free trial"
 Trust Bar: [proof needed — add user count or response-time metric, and a screenshot of the shared inbox]
 ...
 OPTIMIZATION NOTES
-A/B Test Ideas: test speed-focused vs founder-control headlines.
+A/B Test Ideas:
+• Headline A/B: "AI drafts the reply. You decide what to send." (6/7: opens no gap)
+• Headline A/B: "One shared support inbox, set up in 10 minutes" (6/7: the feature, not the founder's gain, comes first)
+• Test speed-focused vs founder-control CTAs.
 
 COMPANION PAGES
 Footer links: Privacy Policy · Terms of Use · Changelog

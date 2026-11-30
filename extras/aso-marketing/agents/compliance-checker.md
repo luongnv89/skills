@@ -27,7 +27,7 @@ Read `references/aso_best_practices.md` → "Store Policy Compliance" section fo
 
 ### Step 2: Prohibited Keyword Scan
 
-For EACH field in the proposed metadata (name, subtitle, keywords, descriptions, promotional text, screenshot caption text), in EVERY locale, scan for banned terms. The lists are English: for localized fields, also scan the translated equivalents of each term (e.g. pt-BR "grátis", "melhor"; de-DE "kostenlos", "beste").
+For EACH field in the proposed metadata (name, subtitle, keywords, descriptions, promotional text, screenshot caption text), and each alternative in the plan's `#### Title options` tables, in EVERY locale, scan for banned terms. An alternative that fails is removed from its table (or replaced by a compliant one); every remaining alternative's `Phase 3` cell reads `pass`. The lists are English: for localized fields, also scan the translated equivalents of each term (e.g. pt-BR "grátis", "melhor"; de-DE "kostenlos", "beste").
 
 Scan against the banned-term lists in `references/phase-3-compliance.md` → 3.1.
 

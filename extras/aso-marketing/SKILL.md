@@ -4,7 +4,7 @@ description: "Optimize App Store and Google Play listings via a 7-phase, plan-ap
 license: MIT
 effort: max
 metadata:
-  version: 1.8.0
+  version: 1.9.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -79,7 +79,9 @@ Read `references/phases-1-2.md` (Phase 1 section). Gather codebase info, audit e
 
 ### Phase 2: Plan
 
-Read `references/phases-1-2.md` (Phase 2 section). Build a prioritized plan covering objectives, target keywords the app can win at its current size (primary/secondary/long-tail), metadata optimization (title with its brand position, subtitle, keywords, description, what's-new), visual assets, localization, ratings strategy, optional localized pricing (recommendation only — the skill never changes prices), a measurement plan, and timeline.
+Read `references/phases-1-2.md` (Phase 2 section). Build a prioritized plan covering objectives, target keywords the app can win at its current size (primary/secondary/long-tail), metadata optimization (title with its brand position, subtitle, keywords, description, what's-new, promotional text), visual assets, localization, ratings strategy, optional localized pricing (recommendation only — the skill never changes prices), a measurement plan, and timeline.
+
+**Title options:** for the iOS name, subtitle and promotional text and the Google Play title and short description, the plan writer follows `references/hooked-titles-and-media.md`: 3 options per field checked against its checklist, the best as `Proposed`, the other 2 in a `Title options` table. Store limits, prohibited terms and the keyword rules win over it; nothing may promise what the app does not do. Screenshot recommendations carry a one-line alt text each. Phase 4 writes only the approved `Proposed` values.
 
 ### Phase 3: Policy Compliance Check
 

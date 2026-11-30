@@ -8,7 +8,7 @@ dependencies:
   - "github:emilkowalski/skills:skills/emil-design-eng"
   - browse
 metadata:
-  version: 1.5.0
+  version: 1.6.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -132,7 +132,7 @@ Read `references/apple-guidelines.md` and `references/design-direction.md`. Acqu
 app's brand as the explicit brief.
 
 1. Choose 3–10 frames. The first three carry the core promise.
-2. Give each frame a two-line headline, an optional supporting line, and one screen.
+2. Give each frame a two-line headline, an optional supporting line, and one screen. Frame 1 and the header creative get the title step in `references/hooked-titles-and-media.md` (3 checked options; C1–C9 and the overclaim traps win).
 3. Choose each screen's UI source: a clean capture first, then a grounded screen. If neither exists, drop the frame.
 4. Remove every overclaim. For sensitive features, reuse the brief's `approved_wording`.
 5. Ask one combined question: direction (2–3 options), frame list, UI source, extras (creative images, header/search videos with their beats and length, Custom Product Page variants, preview page).
@@ -151,7 +151,7 @@ ends unanswered, report BLOCKED with the pending question as the Decision.
 3. Copy `assets/template/` to `<out>/src/`, write the brief to `src/brief.json`, then run `scripts/fetch_font.py "<caption face>" <out>/src`. Offline, delete `fonts.display` from `config.js` and record it.
 4. Capture with `references/input-discovery.md` → Capture recipes (Flutter harness or simulator; fixed time and date; simulator state restored; scratch files deleted). Captures go to `<out>/src/captures/` and stay in git; copy any logo the UI shows to `<out>/src/`.
 5. Open each selected screen's cited view, then rewrite `config.js` with `references/render-pipeline.md`, setting `orientation` from the brief. Put `// Source: path:line` above every screen builder.
-6. Write `<out>/PLAN.md`: per frame, the id, headline, UI source, evidence, and any element left out on purpose (for example a "Coming soon" row).
+6. Write `<out>/PLAN.md`: per frame, the id, headline, UI source, evidence, an `alt:` line, and any element left out on purpose (for example a "Coming soon" row). Frame 1 and the header add their 2 headline alternatives.
 
 Bar: `grep -c "TODO:" <out>/src/config.js` prints `0`, every screen builder cites a source, and
 every video beat's hero and sides name existing frames (`references/render-pipeline.md` → Video creatives).
@@ -174,7 +174,7 @@ FAIL row ends "(not written by the kit)"), never move, rename or delete it yours
 
 1. View every sheet in `<out>/sheets/`, video sheets included. Fix text overlapping a device, clipped strings, blank screens, a caption outside the magenta safe area, and a header crop tile without the app.
 2. Run the cutting pass, then acquire `emil-design-eng` and spawn a polish worker with the slice and task in `references/design-direction.md`. Apply its accepted rows to `config.js` only, then re-run Step 5.
-3. Spawn a fresh reviewer, never the builder. Input: `agents/asset-reviewer.md`, `references/apple-guidelines.md`, the full-size PNGs, every sheet, `config.js`, `PLAN.md`, `src/brief.json`, and source access. With no brief, say so: the reviewer checks limits against the source, and its `verify_on_build` items go under Uncertainty.
+3. Spawn a fresh reviewer, never the builder. Input: `agents/asset-reviewer.md`, `references/apple-guidelines.md`, `references/hooked-titles-and-media.md`, the full-size PNGs, every sheet, `config.js`, `PLAN.md`, `src/brief.json`, and source access. With no brief, say so: the reviewer checks limits against the source, and its `verify_on_build` items go under Uncertainty.
 4. If the verdict is `NEEDS_FIX`, fix each blocking finding, re-run Step 5, and spawn a new reviewer. Stop after two fix cycles.
 
 Bar: the latest verdict is `PASS` on the latest render, or two cycles ran and the report is PARTIAL.
@@ -252,6 +252,7 @@ Optional and propose-only. After the run's result is delivered, run this check:
 
 - `references/apple-specs.md`: sizes, required classes, creative specs, safe areas, encoding, source URLs (Steps 2, 5).
 - `references/apple-guidelines.md`: content rules, overclaim traps, story and captions (Steps 3, 6).
+- `references/hooked-titles-and-media.md`: frame 1 and header headline options, hook checklist, alt text (Steps 3, 4, 6).
 - `references/input-discovery.md`: where each brief field comes from (explorer slice, Step 1).
 - `references/design-direction.md`: frontend-design and emil-design-eng mapping, polish checklist (Steps 3, 6).
 - `references/render-pipeline.md`: asset set layout, commands, config shape, video timeline and variants, kit API, troubleshooting (Steps 4, 5).

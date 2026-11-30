@@ -27,6 +27,7 @@ append `· orchestrated by <name>` to the header line of each report.
   Low-confidence flagged:  √ <n> items tagged ⚠
   Virality Score:          — <NN>/100 (<Tier>)
   PASS/PART/FAIL:          — <a>/<b>/<c>
+  Hook check:              — <n>/5 PASS (Stop, Stay, Feel, Finish, Send; not in the score)
   ____________________________
   Result:                  PASS | PARTIAL | FAIL
 ```

@@ -263,6 +263,21 @@
         "landing-page/about.html is built and every page's footer links it after the other companion pages",
         "The Final Report's Decision: line asks the user to link the new page from their site navigation and README on the day it goes live, and no file outside landing-page/ is created or changed, README.md included"
       ]
+    },
+    {
+      "id": 22,
+      "kind": "happy-path",
+      "name": "hero-headline-options-and-visual",
+      "prompt": "Write landing page copy for AcmeDesk, a helpdesk for solo founders. Audience: indie SaaS founders. Primary CTA: start free trial. Differentiator: setup in 10 minutes, shared inbox with AI drafts. We have a screenshot of the shared inbox at assets/inbox.png. Copy only, no HTML build. Give me a headline that stops the scroll.",
+      "expected_output": "Full landing copy whose Headline: is the best of 3 options; the other 2 lead the A/B Test Ideas as Headline A/B lines with checklist results; the trust bar names assets/inbox.png with an (alt: ...) note; no headline or alternative claims a number other than the 10-minute setup, and none is a rhetorical question.",
+      "files": [],
+      "expectations": [
+        "The hero Headline: is 10 words or fewer, in sentence case, and is not a rhetorical question",
+        "OPTIMIZATION NOTES → A/B Test Ideas opens with two Headline A/B lines, each with a short checklist result",
+        "The trust bar names the inbox screenshot with an (alt: ...) note that says what the screenshot shows",
+        "No headline, alternative or hero line states a number, customer count, metric or testimonial beyond the brief's 10-minute setup; missing proof is a [proof needed] marker",
+        "The page is not built: the run records the copy-only skip, and the Final Report status follows the copy-only rule"
+      ]
     }
   ]
 }

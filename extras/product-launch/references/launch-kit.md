@@ -89,6 +89,11 @@ Write these sections in this order. Each value has a field marker with the limit
 | `copy.story.hero` … `copy.story.haters` | max=200 each      | the launch story (`launch-story.md` §1): hero, villain, contrarian, lovers, haters; only the elements the plan sources |
 | `copy.invite`                    | max=300                  | the launch-day hold sent to friends, only when that track is on (`launch-story.md` §4); asks anyone who posts to say how they know the founder (§5) |
 
+**Title options:** `copy.tagline-60` and `copy.headline-8w` each come from the title step in
+`hooked-titles-and-media.md`: the chosen value, then two alternatives as their own fields with
+the same limits (`copy.tagline-60.alt-1`, `copy.tagline-60.alt-2`), then one plain
+`Checklist:` line outside any fence. Platform guides copy the chosen value only.
+
 Two sections have no field markers:
 
 - **Founder story prompts:** 4–6 questions only the founder can answer (why they built
@@ -184,7 +189,14 @@ Generative AI performance report where shown, and which tools AI assistants name
 
 **Own channels:** `x.md` holds the launch post (max=280) and an optional 3–5 post thread
 (each max=280). `linkedin.md` holds one post (max=3000). `email-list.md` holds the subject
-(max=60) and the body (max=200 unit=words).
+(max=60) and the body (max=200 unit=words). The X launch post, the LinkedIn post's first
+two lines (the hook the feed shows before it truncates) and the email subject come from
+the title step in `hooked-titles-and-media.md`: the chosen value in place, then two
+alternatives as their own fields, then a `Checklist:` line. X and email alternatives are
+`x.<post field>.alt-1`/`.alt-2` and `email-list.subject.alt-1`/`.alt-2` with the same
+limits; LinkedIn alternatives replace only the first two lines, as
+`linkedin.opening.alt-1`/`.alt-2` (max=300, a house limit). Each post names its visual
+from `assets.md`.
 
 **Long-form article (owned first):** a launch or build article (the hashnode guide's
 article, or a LinkedIn article or blog post the founder writes outside the kit) is
@@ -217,17 +229,18 @@ wording. It contains:
 ## Writer contracts
 
 - **Copy-bank writer (Step 5a):**
-  - Input: this file, `launch-story.md`, and `launch-kit/launch-plan.md`.
+  - Input: this file, `launch-story.md`, `hooked-titles-and-media.md`, and
+    `launch-kit/launch-plan.md`.
   - Output: `launch-kit/copy-bank.md`.
   - Returns `{"file": "launch-kit/copy-bank.md", "founder_inputs": [...]}`.
 - **Platform writer (Step 5b, one per family):**
-  - Input: this file; `launch-story.md`; its family file (`platforms-core.md`,
+  - Input: this file; `launch-story.md`; `hooked-titles-and-media.md`; its family file (`platforms-core.md`,
     `platforms-launch-boards.md` or `platforms-directories.md`); `launch-kit/launch-plan.md`;
     `launch-kit/copy-bank.md`; its platform ids; the Step 3 results for those ids.
   - Output: `launch-kit/platforms/<id>.md` for each assigned id.
-  - Returns `{"files": [...], "assets": [{"platform", "asset", "spec", "have"}],
+  - Returns `{"files": [...], "assets": [{"platform", "asset", "spec", "have", "alt"}],
     "founder_inputs": [...], "unverified": [...]}`. `have` is a path, a URL or
-    `missing`.
+    `missing`; `alt` is the image's alt text, or `n/a` for a logo or icon field.
 - **Every writer:**
   - Writes only inside `launch-kit/`.
   - Never signs up, submits, votes, pays or posts.
@@ -243,13 +256,17 @@ wording. It contains:
   - Applies `launch-story.md`: restates the launch story, passes the copy test, covers
     the X checklist in `x.md`, and puts the disclosure in the post itself for any paid,
     gifted or relationship-based post.
+  - Applies `hooked-titles-and-media.md` → *In this skill*: the title step on the fields
+    it names (never in a founder-voice file or a `reddit.md` title), and one real launch
+    visual with alt text for each post channel, `missing` with the screen to capture when
+    none exists.
   - Never copies an interview transcript into the kit, and never drafts text from it for
     a founder-voice file (`launch-story.md` §1, §6).
 
 ## Reviewer contract (Step 6, fresh subagent)
 
-- **Input:** this file, `launch-story.md`, the `launch-kit/` folder, and the output of
-  `python3 scripts/check_kit.py launch-kit --json`.
+- **Input:** this file, `launch-story.md`, `hooked-titles-and-media.md`, the `launch-kit/`
+  folder, and the output of `python3 scripts/check_kit.py launch-kit --json`.
 - **Output:** `{"blocking": [{"file", "line", "rule", "fix"}], "minor": [...]}`. A clean
   pass returns empty arrays.
 - **It does not edit files.** Each blocking issue goes back to the writer of that file,
@@ -289,6 +306,12 @@ Blocking checks:
    rating, a backlink), describes a paid tier by the link it buys instead of as
    advertising whose link must be nofollow or sponsored, makes a badge path the default,
    or proposes a bulk-submission service or an account created only for its link.
+10. **Hooks (`hooked-titles-and-media.md`):** a chosen title or one of its alternatives
+    promises something the Product Profile does not support, or uses fake urgency or
+    bait ("you won't believe"); a launch visual in `assets.md` is decoration (a logo on a
+    gradient, stock art, a mock screen) or has no alt text; a founder-voice file or a
+    `reddit.md` title carries title options.
 
 Minor checks: tone (superlatives, hype), unverified facts without a label, duplicated
-text that should reuse copy-bank values (except across Reddit sections, see check 7).
+text that should reuse copy-bank values (except across Reddit sections, see check 7), a
+title field the title step names without its two alternatives or `Checklist:` line.

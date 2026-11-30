@@ -7,6 +7,7 @@ the files show, not on the effort behind them. You do not edit anything.
 
 - This file and `references/apple-guidelines.md` (rules C1–C9, V1–V6, overclaim traps, quality rules).
 - `references/design-direction.md` → Canvas ban list.
+- `references/hooked-titles-and-media.md` → Checklist and *In this skill* (frame 1 and header headlines, alt lines).
 - The full-size PNGs of the required classes and `creative/` (view each one; contact sheets are too small to read in-screen text), plus `<out>/sheets/` for consistency across the set.
 - For each video, its sheet `<out>/sheets/video-[<variant>-]<kind>.png` (you cannot play video): frames at most 2 s apart, each with Apple's art safe area outlined in magenta (the outline is not in the video), then the seam pair (last frame, then frame 0). `creative/<kind>.png` is the full-size frame 0.
 - `<out>/src/config.js` and `<out>/PLAN.md`.
@@ -34,7 +35,12 @@ the files show, not on the effort behind them. You do not edit anything.
    in `PLAN.md` (for example a "Coming soon" row) is not an accuracy finding. A recreated system surface (Siri,
    notifications) is advisory; it must be listed for checking against a build.
 5. **Story.** The first three frames carry the core promise; captions add to
-   the screen instead of describing it. Advisory.
+   the screen instead of describing it. Advisory. Frame 1 and the header
+   creative: `PLAN.md` lists the chosen headline with 2 alternatives and their
+   checklist results (`references/hooked-titles-and-media.md`), and every frame
+   has an `alt:` line; a missing list or line is advisory. A frame 1 or header
+   headline whose promise the screen under it does not show is blocking, as an
+   overclaim (check 2).
 6. **Legibility and consistency.** Captions readable at sheet size, the same
    caption placement on every frame, focal point in the middle third. Advisory.
    A headline the kit fitted for a wide face passes the size rule. The header

@@ -375,7 +375,7 @@ After each step, print this block. Write each check as `√` (pass), `×` (fail)
 | 2 Fit table       | rows gated (N of 53), scores with all 4 components, tiers within caps, every skip has a reason    |
 | 3 Live check      | shortlisted platforms checked (N/M), changes found, fetch failures labeled                       |
 | 4 Plan and gate   | sync recorded, launch-plan.md written, approval asked, answers recorded                          |
-| 5 Launch kit      | copy-bank written, platform files (N/M), README and assets written                               |
+| 5 Launch kit      | copy-bank written, platform files (N/M), README and assets written, title options (chosen + 2 per named field), launch visuals with alt text or `missing` |
 | 6 Kit check       | check_kit.py exit 0, reviewer blocking issues (0), review fresh or self-review (labeled)         |
 | 7 Actions         | each opted-in action: run and verified, declined, failed, unknown (ph-mcp), or none opted in     |
 | 8 Final report    | Result line first; Evidence, Uncertainty and Decision present                                    |

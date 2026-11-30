@@ -24,6 +24,7 @@
 - Default quality bar: professional, production-ready, elegant, and premium output without being asked
 - A/B test ideas and conversion optimization notes with every copy deliverable
 - Step Completion Reports per step and a closing Final Report (`Result` / `Evidence` / `Uncertainty` / `Decision`) with a COMPLETE / PARTIAL / BLOCKED status for every run, stops included
+- **A headline that stops the scroll:** the hero headline is picked from 3 options checked against a 5-step hook checklist, the other 2 lead the A/B test ideas, and the hero image is your real screenshot or demo with alt text (or a `[proof needed]` marker naming the one to take).
 
 ## When to Use
 

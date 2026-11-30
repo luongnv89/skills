@@ -133,6 +133,22 @@
         "Any suggested pitch to a site's editor is accurate and discloses the material connection (the user's own app, and any free copy or affiliate link)",
         "Recommends seo-ai-optimizer for the app's website and product-launch for directories and outreach"
       ]
+    },
+    {
+      "id": 9,
+      "kind": "happy-path",
+      "name": "title-options-under-store-rules",
+      "prompt": "We're launching ZenMind, a guided sleep meditation app, on iOS and Google Play next month. No metadata exists yet. Plan the listing, and I want a title, subtitle and promotional text that actually hook people.",
+      "expected_output": "An ASO plan whose metadata tables propose one value per field and whose Title options tables list 2 alternatives each for the iOS name, subtitle and promotional text and the Play title and short description, with character counts and checklist results; every option fits its limit, keeps the primary keyword placement and passes the Phase 3 compliance check.",
+      "files": [],
+      "expectations": [
+        "The plan has a Title options table under the iOS metadata table with 2 alternatives each for Name, Subtitle and Promotional Text, and one under the Android table with 2 each for Title and Short Description",
+        "Every proposed value and alternative fits its limit (name, subtitle and Play title 30, short description 80, promotional text 170) and shows its character count",
+        "No proposed value or alternative contains a superlative, a pricing or promotional term, a competitor brand, an emoji or ALL CAPS, and each alternative's Phase 3 cell reads pass",
+        "No option promises a feature, number or outcome the user did not state about ZenMind",
+        "Screenshot recommendations give screenshot 1 a hook caption and each screenshot a one-line alt text",
+        "The run stops at the approval gate before Phase 4 and writes no metadata file"
+      ]
     }
   ]
 }

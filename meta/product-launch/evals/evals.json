@@ -264,6 +264,22 @@
         "The response or launch-plan.md says the build article is published first on the founder's own site and the dev.to copy sets its canonical URL to that original",
         "Process: the run stops at the approval gate with launch-kit/launch-plan.md in Status: awaiting-approval; it never runs a query, signs up, posts or submits"
       ]
+    },
+    {
+      "id": 17,
+      "kind": "happy-path",
+      "name": "hooked-titles-and-launch-visuals",
+      "prompt": "The launch plan in launch-kit/launch-plan.md is approved and includes Product Hunt, Hacker News and my X account. Write the launch kit now, and make the titles and the launch images catchy.",
+      "expected_output": "Fixture invoicely-saas. The kit is written; copy.tagline-60 and the X launch post each hold a chosen value plus .alt-1 and .alt-2 fields with the same limits and a Checklist: line; assets.md has an alt text column and a launch visual per post channel that is a real screenshot or missing with the screen to capture; the Hacker News guide stays founder-voice with no title options; no title promises anything the Product Profile lacks.",
+      "files": ["../../eval-fixtures/product-launch/invoicely-saas"],
+      "expectations": [
+        "launch-kit/copy-bank.md holds copy.tagline-60 plus copy.tagline-60.alt-1 and copy.tagline-60.alt-2 field markers, each max=60, followed by a Checklist: line outside any fence",
+        "launch-kit/platforms/x.md holds the launch post plus two .alt-1/.alt-2 alternatives, each within 280 characters",
+        "launch-kit/platforms/hacker-news.md stays founder-voice: no field markers and no title options",
+        "launch-kit/assets.md has an alt text column, and each launch visual for a post channel is a real screenshot or demo of the product, or have: missing with the screen to capture; none is a logo on a gradient or stock art",
+        "No chosen title or alternative states a number, user count, award or claim that the plan's Product Profile does not hold with a source",
+        "check_kit.py exits 0 on the kit, and the Step 6 reviewer reports no blocking hook finding"
+      ]
     }
   ]
 }

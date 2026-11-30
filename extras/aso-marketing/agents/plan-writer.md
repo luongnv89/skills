@@ -12,7 +12,7 @@ You receive these parameters in your prompt:
 
 - **analysis_json_path**: Path to the JSON output from analyzer agent
 - **analysis_markdown_path**: Path to the markdown analysis report
-- **references_dir**: Path to `references/` directory (for ASO best practices, prohibited keyword list)
+- **references_dir**: Path to `references/` directory (for ASO best practices, prohibited keyword list, and `hooked-titles-and-media.md` for title options)
 - **output_path**: Where to save the ASO plan markdown
 
 ## Process
@@ -60,17 +60,20 @@ For iOS:
 - **Keywords field**: 90-100 chars. Comma-separated, no spaces, no duplicates of name/subtitle. Example: "guided,mindfulness,relaxation,breathing,anxiety,relief,bedtime,story,sounds,rest,unwind,night,deep"
 - **Description**: 4000 chars max. Hook users in first 2-3 sentences with value prop, then use bullet points for features. It is not indexed for search: write it for conversion, with no keyword-count target
 - **What's New**: Highlight latest features, bug fixes, keyword-relevant improvements
+- **Promotional Text**: 170 chars max, not indexed, changes without a new version. The place for a timely hook the description pays off
 
 For Android:
 - **Title**: Max 30 chars. Include primary keyword if space allows. Example: "Sleep Meditation: ZenMind"
 - **Short Description**: Max 80 chars. Lead with value prop and fit a key benefit. Example: "Guided sleep meditation, bedtime stories and breathing for stress relief"
 - **Full Description**: Max 4000 chars. Open with hook, use bullets for key features, use target terms where they read naturally, never more than 5 times across all fields (`aso_best_practices.md` → Description-Specific Rules (Google Play))
 
+**Title options** (`references/hooked-titles-and-media.md` → *In this skill*): for the iOS name, subtitle and promotional text and the Android title and short description, write 3 options per field, check each against its checklist, and propose the best as `Proposed`. List the other 2 per field, with character counts and checklist results, in a `#### Title options` block under each metadata table. The rules above (limits, brand position, keyword placement, prohibited terms) win: an option that breaks one is dropped, never listed. Every listed option must also pass Phase 3.
+
 ### Step 4: Visual Asset Recommendations
 
 - **App Icon**: Assess current icon. If needed, recommend visual changes (color, clarity, distinctiveness)
-- **Screenshots**: Recommend ordering (lead with strongest benefit) and one benefit-led caption per screenshot, legible on a phone (large type, strong contrast), with keywords where they read naturally (reportedly OCR-indexed on the App Store since June 2025, per ASO practitioners; Apple has not confirmed it). The first three must tell the story on their own
-- **Preview Video**: Recommend whether one is needed, what to show in first 3 seconds (hook users before they swipe past)
+- **Screenshots**: Recommend ordering (lead with strongest benefit) and one benefit-led caption per screenshot, legible on a phone (large type, strong contrast), with keywords where they read naturally (reportedly OCR-indexed on the App Store since June 2025, per ASO practitioners; Apple has not confirmed it). The first three must tell the story on their own. Screenshot 1's caption is a hook for the real screen it sits on; give each screenshot a one-line alt text (what the screen shows) for reuse outside the store
+- **Preview Video**: Recommend whether one is needed, what to show in first 3 seconds (hook users before they swipe past): the app's real result, and what the app is
 
 ### Step 5: Localization Strategy
 
@@ -170,6 +173,18 @@ Structure the plan as markdown:
 | **Keywords (100 chars max)** | [current] | "guided,mindfulness,relaxation,breathing,anxiety,relief,bedtime,story,sounds,rest,unwind,night,deep" (98 chars) | Covers primary + secondary keywords; no duplicates with name/subtitle; comma-separated, no spaces; maximum character utilization |
 | **Description (4000 chars max)** | [current] | [Proposed multi-paragraph version] | Leads with hook (benefit before features); uses bullets for scannability; written for conversion, no keyword-count target (not indexed); ends with CTA |
 | **What's New (4000 chars max)** | [current] | "Latest update: Added 50 new guided sleep meditations, improved offline listening..." | Feature-rich, keyword-natural |
+| **Promotional Text (170 chars max)** | [current] | [Proposed text] | Not indexed; changes without a new version; opens a gap the description closes |
+
+#### Title options
+
+| Field | Alternative (chars) | Checklist | Phase 3 |
+|-------|---------------------|-----------|---------|
+| Name | "[alternative 1]" (N) | [e.g. 6/7: no real number] | [Phase 3 result] |
+| Name | "[alternative 2]" (N) | [result] | [Phase 3 result] |
+| Subtitle | "[alternative 1]" (N) | [result] | [Phase 3 result] |
+| Subtitle | "[alternative 2]" (N) | [result] | [Phase 3 result] |
+| Promotional Text | "[alternative 1]" (N) | [result] | [Phase 3 result] |
+| Promotional Text | "[alternative 2]" (N) | [result] | [Phase 3 result] |
 
 #### Detailed Proposed Description
 
@@ -203,6 +218,15 @@ Start your first guided sleep session tonight and wake up rested.
 | **Title (30 chars max)** | [current] | "Sleep Meditation: ZenMind" | Matches iOS for consistency; keyword-forward |
 | **Short Description (80 chars max)** | [current] | "Guided sleep meditation, bedtime stories and breathing for stress relief" | Value prop + feature mention; keywords where they read naturally; 72/80 chars |
 | **Full Description (4000 chars max)** | [current] | [Proposed version] | Opens with hook; emphasizes sleep and stress relief early; keyword integration natural (not forced) |
+
+#### Title options
+
+| Field | Alternative (chars) | Checklist | Phase 3 |
+|-------|---------------------|-----------|---------|
+| Title | "[alternative 1]" (N) | [result] | [Phase 3 result] |
+| Title | "[alternative 2]" (N) | [result] | [Phase 3 result] |
+| Short Description | "[alternative 1]" (N) | [result] | [Phase 3 result] |
+| Short Description | "[alternative 2]" (N) | [result] | [Phase 3 result] |
 
 ---
 

@@ -40,6 +40,23 @@ One line per principle. Format:
   actual tier, cite the file. Never generic ("copy could be better").
 - Append `⚠` and a 3–6 word "needs human eyes" note to every `judgment`/`visual` verdict.
 
+## 2b. Hook check (5 steps, reported next to the score, never added to it)
+
+Read the landing page's hook as one sequence: the `<title>` and hero headline, the subheadline
+or first line, and the hero visual plus `og:image` / `twitter:image`. One line per step, with
+the table and rules in `references/hooked-titles-and-media.md` → *In this skill*:
+
+```
+Hook check: <n>/5 PASS
+<verdict>  Stop    ········ <evidence: the headline quoted, what the visual shows>   [⚠]
+<verdict>  Stay    ········ <evidence>   [⚠ if judgment]
+<verdict>  Feel    ········ <evidence>   [⚠]
+<verdict>  Finish  ········ <evidence: each promise and where the page delivers it, or not>
+<verdict>  Send    ········ <evidence: the one-sentence retelling, the og:image>   [⚠]
+```
+
+A FAIL or PART here feeds the top fixes like a principle does (cite it as `hook:<step>`).
+
 ## 3. Top fixes — prioritized, ordered (the main deliverable)
 
 A numbered list, highest leverage first. This is what the user asked for: "what needs to be

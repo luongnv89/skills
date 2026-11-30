@@ -18,6 +18,7 @@
 - **Flags low-confidence verdicts** (OG-image punch, founder presence, emotional headline, novelty) so you know what still needs a human's eye
 - Honors **strategic context** ("our free tier is intentional") without quietly inflating the score
 - Every run ends with a `Result: PASS | PARTIAL | BLOCKED` line plus Evidence, Uncertainty and Decision
+- **Hook check:** rates the headline, first line and hero image or `og:image` against 5 steps (Stop, Stay, Feel, Finish, Send), with Finish failing any hook the page does not pay off; it sits next to the Virality Score and never changes it.
 
 ## When to Use
 
