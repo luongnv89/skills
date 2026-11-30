@@ -199,6 +199,7 @@ Every workflow Step 3 writes or merges applies all of these:
 - **Affected-only on pull requests once the suite is too slow to run whole, full suite on the default branch**. Filters list what may be skipped; skip with job-level `if:`, not workflow `paths:`; selection fails when source changed but no test ran.
 - **Workers matched to cores** (4 public, 2 private), **`timeout-minutes`** on every job (about 3× typical; default 360), and **shards only on public repos**.
 - **No test retries.** No step, runner config or action reruns a failing test (`--reruns`, `retryTimes`, Vitest `retry`, Playwright `retries` above 0, a retry action or shell loop). A flaky test is root-caused or deleted with a written reason: [Find test retries](#3-find-test-retries).
+- **Image builds cached.** A job that builds a container image reads `cache-from: type=gha` and writes `cache-to: type=gha,mode=max` on default-branch pushes only, one `scope` per image; a quality-lane build does not push, so it needs no login or `packages: write`: [docker-builds.md](docker-builds.md#ci-give-the-builder-a-cache).
 
 ### Who pays
 
@@ -234,6 +235,7 @@ Billed minutes per runner OS, the monthly estimate and the minutes-cutting mode:
 | Guard split into parallel jobs by hook stage | Yes | No: one job, commit stage first | `matrix.stages` |
 | Slow suite sharded across standard runners | Yes, below the concurrency limit | No | `--shard` |
 | Test workers matched to runner cores | 4 | 2 | Runner default |
+| Container image layers cached between runs | Yes | Yes, within the free 10 GB | `docker/build-push-action`: [docker-builds.md](docker-builds.md) |
 
 The JavaScript/TypeScript, Python, and Minimal templates carry the full set; affected-test selection exists for Vitest (`scripts/affected-tests.sh`) and for monorepo tools, so other suites run whole in the guard, in parallel. Go, Rust, Java, and Multi-language carry the universal ones (concurrency, blobless guard, timeouts) and keep the matrix on every merge (Multi-language: every merge that touches that language); on a private repository, move it to `schedule:` the same way when the default branch gets 30 or more commits a month. Multi-language counts each language's paths separately (`git rev-list --count --first-parent --since=30.days origin/main -- frontend/`): a nightly schedule runs every night whatever changed, so it saves minutes only for a language that itself gets 30 or more merges a month.
 
@@ -1502,6 +1504,8 @@ for id in $(gh run list --repo "$repo" --workflow "$workflow" --event pull_reque
 done
 ```
 
+If the repository has a Dockerfile, also run the read-only [Dockerfile check](docker-builds.md#audit-check-read-only): a layer order that reinstalls dependencies on every source change, or an image build with no external cache, shows up here as slow `work` in the build job.
+
 ### 3. Find test retries
 
 A retry turns a failing test green by running it again, so the flaky test is never fixed and every rerun is billed. List each retry setting in the audited repository's local checkout; `git grep` only reads tracked files:
@@ -1536,6 +1540,7 @@ Either way the retry setting goes too, and only after the user approves that fin
 | Matrix legs on `pull_request` | Version matrix on the hot path | Default branch only: per merge, or nightly on a busy private repository |
 | No `timeout-minutes` | 360-minute default | About three times the typical duration |
 | A retry setting (step 3) | A flaky test passes on a rerun | Root-cause it, or delete it with a written reason; either only after the user approves that finding |
+| An image build reinstalls dependencies when only source changed | The Dockerfile check finds a copy before the install, or no `cache-from` in CI | Manifests before the install; a `type=gha` cache ([docker-builds.md](docker-builds.md)) |
 
 Measure before cutting. Deleting tests is rarely the fix: the split shows whether the time is in queue, setup, or the slowest job's work, as in the example below. Never propose a paid runner, a larger runner, sharding on a private repository, a cache limit above 10 GB, or deleting or skipping tests. The only exceptions are a named finding the user approves: test scope, in [ci-minutes.md](ci-minutes.md#4-test-scope), and a flaky test's deletion ([Find test retries](#3-find-test-retries)).
 

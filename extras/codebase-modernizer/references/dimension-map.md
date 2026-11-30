@@ -90,7 +90,15 @@ Either way, the finding records in `MODERNIZATION_REPORT.md` are the artifact th
   the plan schedules it.
 - **Checklist:** no CI config; CI that does not run tests; no lint/typecheck gate; no
   pre-commit hooks; unpinned action refs; secrets in workflow files; no branch protection implied by
-  workflow triggers; build not reproducible (missing lockfile, floating base image).
+  workflow triggers; build not reproducible (missing lockfile, floating base image); container builds
+  that rebuild every layer on a one-file change — a copy of source (not just manifests and lockfiles)
+  above the dependency install in the same stage or a stage built `FROM` it, no `.dockerignore`,
+  `apt-get update` in a `RUN` of its own, an `ARG` / `ENV` holding a per-build date, SHA or build
+  number above the install, or a CI image build with no
+  `cache-from` (usually `Medium`; fix direction: manifests and lockfiles, then the install, then the
+  source, plus a `type=gha` cache in CI; done when a one-file rebuild shows the install `CACHED`;
+  rules per https://docs.docker.com/build/cache/optimize/). Run `scripts/dockerfile_cache_check.py <repo>`
+  for the `path:line` candidates, then read each cited line before it becomes a finding.
 - **Skip:** never.
 
 ### `SEC` — Secrets and dependency vulnerabilities

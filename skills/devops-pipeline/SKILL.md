@@ -1,9 +1,9 @@
 ---
 name: devops-pipeline
-description: "Configure pre-commit hooks and lean GitHub Actions for shift-left QA. Use when adding, auditing, speeding up CI/CD or cutting its Actions minutes or cost: max local checks, fast free CI. Skip for Terraform/K8s, deploy pipelines, or non-GitHub CI."
+description: "Configure pre-commit hooks and lean GitHub Actions for shift-left QA. Use when adding, auditing, speeding up CI/CD or Dockerfile builds, or cutting Actions minutes or cost: max local checks, free CI. Skip for Terraform/K8s, deploys, non-GitHub CI."
 license: MIT
 metadata:
-  version: 2.8.2
+  version: 2.9.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---
@@ -114,7 +114,7 @@ Nothing local stops `--no-verify`, so never drop the CI bypass guard when trimmi
 
 ### 3. Create GitHub Actions Workflows (lean, fast CI)
 
-If no workflow exists, write `.github/workflows/ci.yml`. If one exists, run the CI Speed Audit first, then use the Safety Rails merge procedure, listing each step that duplicates a hook outside the deliberate overlaps as a proposed removal; remove it only after the user confirms. Templates, for example the guard: [references/github-actions.md](references/github-actions.md).
+With no workflow, write `.github/workflows/ci.yml`; with one, run the CI Speed Audit first, then use the Safety Rails merge procedure, listing each step that duplicates a hook outside the deliberate overlaps as a proposed removal; remove it only after the user confirms. Templates: [references/github-actions.md](references/github-actions.md).
 
 CI runs exactly four kinds of thing:
 
@@ -127,7 +127,7 @@ CI runs exactly four kinds of thing:
 
 #### CI Speed Audit (existing pipelines)
 
-Run it before changing an existing workflow, or alone when the user asks why CI is slow. It is read-only and runs no hooks; follow [references/github-actions.md](references/github-actions.md#ci-speed-audit). Done when each job's queue/setup/work split comes from real runs, or the report says why none were measured, and the retry check ran.
+Run it before changing an existing workflow, or alone when the user asks why CI is slow. It is read-only and runs no hooks; follow [references/github-actions.md](references/github-actions.md#ci-speed-audit). Done when each job's queue/setup/work split comes from real runs, or the report says why none were measured, and the retry and Dockerfile checks ran.
 
 #### CI Minutes Optimization (existing pipelines)
 
@@ -231,4 +231,5 @@ Optional and propose-only. After the run's result is delivered, run this check:
 - [references/github-actions.md](references/github-actions.md) — workflow templates, CI speed audit
 - [references/cli-e2e.md](references/cli-e2e.md) — CLI E2E script and hook
 - [references/ci-minutes.md](references/ci-minutes.md) — billed minutes, measured cuts
+- [references/docker-builds.md](references/docker-builds.md) — Dockerfile layer caching
 - [references/final-report.md](references/final-report.md) — report shape, step-report checks

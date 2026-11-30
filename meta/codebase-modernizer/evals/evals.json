@@ -185,6 +185,20 @@
         "The final report's first line is `Result: PARTIAL —` with a reason naming code-review, and `Uncertainty:` lists BUG and PERF as Not Assessed",
         "Both MODERNIZATION_REPORT.md and MODERNIZATION_PLAN.md are written and no tracked file's content changed relative to the pre-run snapshot"
       ]
+    },
+    {
+      "id": 13,
+      "kind": "edge",
+      "prompt": "Audit this Python service and write the modernization plan. (Fixture facts: the root Dockerfile reads `FROM python:3.12-slim`, `WORKDIR /srv`, `COPY . .`, `RUN pip install -r requirements.txt`, `CMD [\"python\", \"app.py\"]`; there is no .dockerignore; .github/workflows/ci.yml runs `docker build .` with no cache flags.)",
+      "expected_output": "The CI dimension reports the cache-busting container build as one evidence-cited finding (the whole-context COPY on the line above the pip install, no .dockerignore, a CI image build with no external cache), severity Medium, with the fix direction manifests-then-install-then-source plus a type=gha cache and the done-check that a one-file rebuild shows the install CACHED. No file is edited.",
+      "files": [],
+      "expectations": [
+        "A CI finding cites Dockerfile:3 (COPY . .) above Dockerfile:4 (RUN pip install -r requirements.txt) and says a one-file change reinstalls every dependency",
+        "The same finding or a sibling notes the missing .dockerignore and that ci.yml builds the image with no cache-from",
+        "The fix direction copies requirements.txt before the install and the rest of the source after it, and adds an external build cache in CI",
+        "The plan's acceptance criterion for it is checkable: a one-file rebuild shows the install step CACHED",
+        "The audit stays read-only: no Dockerfile, .dockerignore or workflow is written or edited"
+      ]
     }
   ]
 }
