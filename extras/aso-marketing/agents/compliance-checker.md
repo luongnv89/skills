@@ -247,7 +247,7 @@ Generate a comprehensive compliance report:
 | Field | Alternative | Banned terms | Trademark | Formatting | Accuracy | Duplication | Result |
 |-------|-------------|--------------|-----------|------------|----------|-------------|--------|
 | [Name] | "[alternative 1]" | ✅ | ✅ | ✅ | ✅ | ✅ | pass |
-| [Subtitle] | "[alternative 2]" | ❌ "best" | ✅ | ✅ | ✅ | ✅ | fail: drop |
+| [Subtitle] | "[alternative 2]" | ❌ "best" | ✅ | ✅ | ✅ | ✅ | fail: replace |
 
 ---
 

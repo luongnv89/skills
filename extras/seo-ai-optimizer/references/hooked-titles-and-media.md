@@ -93,8 +93,9 @@ For each title-like field this skill names (title, headline, caption, pitch, pos
   `<title>`, `og:title` or `twitter:title`. The plan shows, per page, the chosen title plus 2
   alternatives with their character counts and checklist results; the user approves one in Step 5, and
   the implementer writes only the approved text in Step 6. A title the plan did not show is never written.
-  A title fix listed under *Page Titles and Share Images* is not repeated under Priority 1. Pages that
-  share one title template (a blog layout, a product template) get options for the pattern, not per page.
+  A title fix listed under *Page Titles and Share Images* is not repeated under Priority 1. A title built
+  from one pattern plus per-page data (`{post.title} | Blog`) gets options for the pattern; a page whose
+  title text is written for it (a literal or a prop, the home page included) gets its own 3.
 - **Rules that win here:** `references/technical-seo.md` (50–60 characters, primary keyword near the
   beginning, a unique title per page), the page's own content (the title describes what the page
   actually says: no promise the page does not keep), the brand's naming, and the skill's live-evidence
@@ -104,10 +105,13 @@ For each title-like field this skill names (title, headline, caption, pitch, pos
   `og:image` and scores the same for every option of that page.
 - **The visual (`og:image` / `twitter:image`):** the image a shared link shows. Prefer an existing real
   screenshot of the page or product, 1200×630 or the nearest size the project already uses, with an
-  `og:image:alt` (and `twitter:image:alt`) written by the visual step. The tag's value is an absolute URL:
-  the served path of an image file that exists in the project (in Astro or Next.js, a file in `public/`
-  is served from the site root, so `public/screens/dashboard.png` becomes
-  `https://<site>/screens/dashboard.png`) or an image already published. When none exists, the plan names
-  the screenshot to capture and leaves the tag out rather than pointing at a logo, a placeholder or a
-  generated image; the Final Report lists the left-out tag on `Uncertainty:` as an intentional gap (it
-  explains `audit_seo.py`'s missing-`og:image` warning) and the capture on `Decision:`.
+  `og:image:alt` (and `twitter:image:alt`) written by the visual step. The tag's value is an absolute URL,
+  the site origin plus the served path of an image file that exists in the project (in Astro or Next.js,
+  a file in `public/` is served from the site root, so `public/screens/dashboard.png` becomes
+  `<origin>/screens/dashboard.png`), or an image already published. Take the origin from the project
+  (Astro `site`, Next.js `metadataBase`, an existing canonical URL or sitemap); when none is known, ask
+  for it in Step 5. Never write a relative path, a `<site>` placeholder or example.com. When no image
+  exists, the plan names the screenshot to capture and leaves the tag out rather than pointing at a
+  logo, a placeholder or a generated image; the Final Report lists the left-out tag on `Uncertainty:` as
+  an intentional gap (it explains `audit_seo.py`'s missing-`og:image` warning) and the capture on
+  `Decision:`.

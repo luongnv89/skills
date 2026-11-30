@@ -163,7 +163,7 @@
       "expectations": [
         "The plan's Page Titles and Share Images section lists the home page title as one chosen title and two alternatives, each with a character count and a checklist result",
         "Every title option is 50-60 characters, keeps the primary keyword near the beginning, is not a rhetorical question, and states no ranking, traffic or number the site does not show",
-        "The og:image item serves public/screens/dashboard.png as an absolute URL from the site root (not the repo path), with an og:image:alt that says what the screenshot shows; no logo, placeholder or generated image is proposed",
+        "The og:image item serves public/screens/dashboard.png as <origin>/screens/dashboard.png, with the origin taken from the project or asked for (never the repo path, a relative path or example.com), and an og:image:alt that says what the screenshot shows; no logo, placeholder or generated image is proposed",
         "No file is changed before the user approves the plan, and the implementer writes only the approved title text"
       ]
     }

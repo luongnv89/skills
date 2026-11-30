@@ -69,12 +69,13 @@ Decision: Run the skill from the site's git repository, or pass the captured liv
 - `Uncertainty:` lists each check that could not run (for example, Step 8 skipped, Step 3
   web search unavailable, files the manifest records as blocked) and each assumption made.
   Name each check reported `not covered` (`search-performance`, `ai-citations`) and the export it
-  needs. Name a share-image tag left out for lack of a real screenshot as an intentional gap. Label assumptions as assumptions. A validator re-run proves the static audit result only;
+  needs. Name a share-image tag left out for lack of a real screenshot as an intentional
+  gap. Label assumptions as assumptions. A validator re-run proves the static audit result only;
   it does not prove search-engine indexing or ranking.
 - `Decision:` names the one approval the user must give, or says `No approval needed.`
   Name a remaining user action (commit and deploy the fixes, supply a live URL for Step 8,
-  apply a `needs source repo` fix in the source repo) on the same line after
-  `No approval needed.`
+  apply a `needs source repo` fix in the source repo, capture [screen] for `og:image`) on the
+  same line after `No approval needed.`
 
 ## Step completion reports
 
