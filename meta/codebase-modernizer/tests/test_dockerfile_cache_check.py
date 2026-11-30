@@ -50,7 +50,7 @@ def repo_with(tmp, files):
 class FixtureVerdicts(unittest.TestCase):
     def test_copy_before_install_fixtures(self):
         cases = [line.split("\t") for line in (FIXTURES / "expected.tsv").read_text().splitlines() if line.strip()]
-        self.assertGreaterEqual(len(cases), 26)
+        self.assertGreaterEqual(len(cases), 35)
         for name, expected in cases:
             with self.subTest(fixture=name), tempfile.TemporaryDirectory() as tmp:
                 text = (FIXTURES / f"{name}.Dockerfile").read_text()
@@ -273,6 +273,25 @@ class Precision(unittest.TestCase):
             self.assertIn("b/Dockerfile:2  APT-SPLIT", out)
             self.assertNotIn("b/Dockerfile:3  APT-SPLIT", out)
             self.assertIn("c/Dockerfile:2  COPY-BEFORE-INSTALL", out)
+
+    def test_heredoc_after_shell_arithmetic_is_still_joined(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM node:24\nRUN echo $((1<<4)) && cat <<EOF > /f\nhello\nEOF\n"
+                                          "COPY . .\nRUN npm ci\n", ".dockerignore": ""})
+            self.assertIn("Dockerfile:5  COPY-BEFORE-INSTALL", run(tmp))
+
+    def test_ci_cache_is_judged_per_build_step(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {
+                ".github/workflows/ci.yml": "jobs:\n  cached:\n    runs-on: ubuntu-latest\n    steps:\n"
+                                            "      - uses: docker/build-push-action@v7\n        with:\n"
+                                            "          cache-from: type=gha,scope=app\n"
+                                            "  plain:\n    runs-on: ubuntu-latest\n    steps:\n"
+                                            "    - uses: actions/checkout@v5\n    - run: docker build -t app .\n",
+            })
+            out = run(tmp)
+            self.assertIn(".github/workflows/ci.yml:12  CI-NO-CACHE", out)
+            self.assertEqual(out.count("CI-NO-CACHE"), 1)
 
     def test_names_the_language_install_not_apt(self):
         with tempfile.TemporaryDirectory() as tmp:

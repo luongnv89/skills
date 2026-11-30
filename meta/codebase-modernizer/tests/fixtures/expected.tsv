@@ -29,3 +29,7 @@
 29-uv-two-phase-sync	ok
 30-pip-requirements-then-project	ok
 31-poetry-no-root	ok
+32-pip-requirements-twice	flag
+33-npm-ci-twice	flag
+34-heredoc-arithmetic	flag
+35-heredoc-arithmetic-names	flag

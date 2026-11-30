@@ -59,19 +59,58 @@ def tool_key(inst):
     return "gradle" if word == "gradlew" else word
 
 
+def install_args(match, cmd):
+    """Arguments of an install up to the next command separator, at most 300 chars: bounded work per install."""
+    return re.split(r"&&|;|\|\||\n", cmd[match.end():match.end() + 300], maxsplit=1)[0].split()
+
+
+def project_only(match, cmd, installed):
+    """True when an install after the source copy only adds the project to dependencies installed before the copy."""
+    inst = match.group(0).strip()
+    tool, low, words = tool_key(inst), inst.lower(), install_args(match, cmd)
+    if tool not in installed:
+        return False
+    if tool == "cargo":
+        return low.startswith("cargo build")  # the stub build compiled the dependencies
+    if tool == "uv" and low.startswith("uv sync"):
+        return "uv:partial" in installed  # after uv sync --no-install-project
+    if tool == "poetry":
+        return "poetry:partial" in installed or "--only-root" in words  # after poetry install --no-root
+    if tool in ("pip", "uv"):  # pip install / uv pip install of the project itself, not the requirements again
+        if any(w.startswith(("-r", "--requirement", "-c", "--constraint")) for w in words):
+            return False
+        return any(w in (".", "./") or w.startswith(("-e", "--editable", "--no-deps")) for w in words)
+    return False  # npm ci, bundle install, ... again after the copy is a full reinstall
+
+
 def dependency_tool(match, cmd):
     """tool_key of an install that fetches the project's dependencies, or None (system package, global tool)."""
     inst = match.group(0).strip()
     if SYSTEM_INSTALL.match(inst):
         return None
-    # Arguments up to the next command separator, at most 300 chars: bounded work per install.
-    words = re.split(r"&&|;|\|\||\n", cmd[match.end():match.end() + 300], maxsplit=1)[0].split()
+    words = install_args(match, cmd)
     low = inst.lower()
     if "-g" in words or "--global" in words or low.startswith("cargo install"):
         return None  # a global tool, not the project's dependencies
     if re.match(r"pip|python|uv\s+pip", low) and not any(w.startswith(("-r", "--requirement")) for w in words):
         return None  # `pip install <tool>`; only `-r <file>` installs the project's dependencies
     return tool_key(inst)
+
+
+HEREDOC_SCAN = re.compile(r"(\$?\(\()|(\)\))|(?<!<)<<(?!<)-?\s*[\"']?([A-Za-z_]\w*)[\"']?")
+
+
+def heredoc_delims(joined):
+    """Heredoc words (<<EOF, <<-'EOF'), skipping shifts inside shell arithmetic such as $((1 << n)). One linear scan."""
+    depth, delims = 0, []
+    for m in HEREDOC_SCAN.finditer(joined):
+        if m.group(1):
+            depth += 1
+        elif m.group(2):
+            depth = max(depth - 1, 0)
+        elif depth == 0:
+            delims.append(m.group(3))
+    return delims
 
 
 def logical_lines(text):
@@ -102,7 +141,7 @@ def logical_lines(text):
             parts.append(nxt)
         joined = " ".join(p.strip() for p in parts)
         # Heredocs: RUN <<EOF ... EOF (also <<-EOF, quoted delimiters).
-        for delim in re.findall(r"(?<!<)<<(?!<)-?\s*[\"']?(\w+)[\"']?", joined):
+        for delim in heredoc_delims(joined):
             body = []
             while i + 1 < len(lines):
                 i += 1
@@ -256,8 +295,16 @@ def check_dockerfile(path, rel, out):
                 lang = [x for x in installs if not SYSTEM_INSTALL.match(x)]
                 inst = lang[0] if lang else installs[0]
                 if dirty is None:
-                    installed.update(t for t in (dependency_tool(x, cmd) for x in found) if t)
-                elif lang and {tool_key(x) for x in lang} <= installed:
+                    for x in found:
+                        tool = dependency_tool(x, cmd)
+                        if tool:
+                            installed.add(tool)
+                            words = install_args(x, cmd)
+                            if (tool == "uv" and ("--no-install-project" in words or "--no-install-workspace" in words)) \
+                                    or (tool == "poetry" and "--no-root" in words):
+                                installed.add(tool + ":partial")
+                elif lang and all(project_only(x, cmd, installed) for x in found
+                                  if not SYSTEM_INSTALL.match(x.group(0).strip())):
                     pass  # two-phase layout: dependencies were installed before the source copy (rule 2)
                 else:
                     seen = copies.get(dirty[0])
@@ -310,12 +357,41 @@ def check_workflows(root, out):
         except OSError as exc:
             out.append(f".github/workflows/{clean(name, None)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
             continue
-        text = "\n".join(lines)
-        for n, l in enumerate(lines, 1):
-            if re.search(r"docker/build-push-action|docker\s+(buildx\s+)?build\b|docker\s+compose\s+build", l):
-                if "cache-from" not in text and "--cache-from" not in text:
+        for start, end in step_blocks(lines):
+            block = lines[start:end]
+            if any("cache-from" in l for l in block):
+                continue
+            for n, l in enumerate(block, start + 1):
+                if BUILD.search(l):
                     out.append(f".github/workflows/{clean(name, None)}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer")
-                break
+                    break
+
+
+BUILD = re.compile(r"docker/build-push-action|docker\s+(buildx\s+)?build\b|docker\s+compose\s+build")
+
+
+def step_blocks(lines):
+    """Split a workflow into (start, end) line ranges, one per steps: item, so each build step is judged on its own.
+
+    Indentation-based, no YAML parser, one pass. Lines outside any steps list form blocks of their own."""
+    bounds, steps_ind, item_ind = [0], None, None
+    for n, l in enumerate(lines):
+        s = l.lstrip(" ")
+        if not s.strip() or s.startswith("#"):
+            continue
+        i = len(l) - len(s)
+        is_item = s.startswith("-") and steps_ind is not None and i >= steps_ind and item_ind in (None, i)
+        if steps_ind is not None and not is_item and (i < steps_ind or (i == steps_ind and not s.startswith("-"))):
+            bounds.append(n)  # left the steps list
+            steps_ind = item_ind = None
+        if re.match(r"steps\s*:\s*(#.*)?$", s):
+            bounds.append(n)
+            steps_ind, item_ind = i, None
+        elif is_item:
+            item_ind = i
+            bounds.append(n)
+    bounds.append(len(lines))
+    return [(a, b) for a, b in zip(bounds, bounds[1:]) if a < b]
 
 
 def inside_regular_file(path, root):
