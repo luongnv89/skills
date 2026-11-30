@@ -132,7 +132,7 @@ Read `references/apple-guidelines.md` and `references/design-direction.md`. Acqu
 app's brand as the explicit brief.
 
 1. Choose 3–10 frames. The first three carry the core promise.
-2. Give each frame a two-line headline, an optional supporting line, and one screen. Frame 1 and the header creative get the title step in `references/hooked-titles-and-media.md` (3 checked options; C1–C9 and the overclaim traps win).
+2. Give each frame a two-line headline, an optional supporting line, and one screen. Frame 1 (and the header creative, once creatives are chosen) gets the title step in `references/hooked-titles-and-media.md` (3 checked options; C1–C9 and the overclaim traps win).
 3. Choose each screen's UI source: a clean capture first, then a grounded screen. If neither exists, drop the frame.
 4. Remove every overclaim. For sensitive features, reuse the brief's `approved_wording`.
 5. Ask one combined question: direction (2–3 options), frame list, UI source, extras (creative images, header/search videos with their beats and length, Custom Product Page variants, preview page).

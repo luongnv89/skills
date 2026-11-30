@@ -193,10 +193,10 @@ Generative AI performance report where shown, and which tools AI assistants name
 two lines (the hook the feed shows before it truncates) and the email subject come from
 the title step in `hooked-titles-and-media.md`: the chosen value in place, then two
 alternatives as their own fields, then a `Checklist:` line. X and email alternatives are
-`x.<post field>.alt-1`/`.alt-2` and `email-list.subject.alt-1`/`.alt-2` with the same
-limits; LinkedIn alternatives replace only the first two lines, as
-`linkedin.opening.alt-1`/`.alt-2` (max=300, a house limit). Each post names its visual
-from `assets.md`.
+`x.post.alt-1`/`.alt-2` and `email-list.subject.alt-1`/`.alt-2` (the launch post's field is
+`x.post`, the subject's `email-list.subject`) with the same limits; LinkedIn alternatives
+replace only the first two lines, as `linkedin.opening.alt-1`/`.alt-2` (max=200, a house
+limit for about two feed lines). Each post names its visual from `assets.md`.
 
 **Long-form article (owned first):** a launch or build article (the hashnode guide's
 article, or a LinkedIn article or blog post the founder writes outside the kit) is
@@ -240,7 +240,8 @@ wording. It contains:
   - Output: `launch-kit/platforms/<id>.md` for each assigned id.
   - Returns `{"files": [...], "assets": [{"platform", "asset", "spec", "have", "alt"}],
     "founder_inputs": [...], "unverified": [...]}`. `have` is a path, a URL or
-    `missing`; `alt` is the image's alt text, or `n/a` for a logo or icon field.
+    `missing`; `alt` is the image's alt text (for a `missing` visual, the planned alt text
+    for the capture), or `n/a` for a logo or icon field.
 - **Every writer:**
   - Writes only inside `launch-kit/`.
   - Never signs up, submits, votes, pays or posts.

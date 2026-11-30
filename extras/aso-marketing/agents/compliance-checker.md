@@ -18,7 +18,7 @@ You receive these parameters in your prompt:
 
 ### Step 1: Load the Plan and References
 
-Read the ASO plan markdown (all proposed metadata).
+Read the ASO plan markdown (all proposed metadata, plus each alternative in its `#### Title options` tables: Steps 2–6 below run on every alternative too, as if it were the proposed value of its field).
 Read `references/phase-3-compliance.md` → 3.1 for the Apple App Store and Google Play banned-term lists.
 Read `references/aso_best_practices.md` → "Store Policy Compliance" section for:
 - Trademark rules for both stores
@@ -27,7 +27,7 @@ Read `references/aso_best_practices.md` → "Store Policy Compliance" section fo
 
 ### Step 2: Prohibited Keyword Scan
 
-For EACH field in the proposed metadata (name, subtitle, keywords, descriptions, promotional text, screenshot caption text), and each alternative in the plan's `#### Title options` tables, in EVERY locale, scan for banned terms. An alternative that fails is removed from its table (or replaced by a compliant one); every remaining alternative's `Phase 3` cell reads `pass`. The lists are English: for localized fields, also scan the translated equivalents of each term (e.g. pt-BR "grátis", "melhor"; de-DE "kostenlos", "beste").
+For EACH field in the proposed metadata (name, subtitle, keywords, descriptions, promotional text, screenshot caption text), and each alternative in the plan's `#### Title options` tables, in EVERY locale, scan for banned terms. The lists are English: for localized fields, also scan the translated equivalents of each term (e.g. pt-BR "grátis", "melhor"; de-DE "kostenlos", "beste").
 
 Scan against the banned-term lists in `references/phase-3-compliance.md` → 3.1.
 
@@ -239,6 +239,15 @@ Generate a comprehensive compliance report:
 - ✅ Keep "Reduce anxiety" (lifestyle claim, not medical)
 
 **Overall Content Accuracy Status**: ✅ PASS (with recommended changes)
+
+---
+
+## Title Options Check
+
+| Field | Alternative | Banned terms | Trademark | Formatting | Accuracy | Duplication | Result |
+|-------|-------------|--------------|-----------|------------|----------|-------------|--------|
+| [Name] | "[alternative 1]" | ✅ | ✅ | ✅ | ✅ | ✅ | pass |
+| [Subtitle] | "[alternative 2]" | ❌ "best" | ✅ | ✅ | ✅ | ✅ | fail: drop |
 
 ---
 

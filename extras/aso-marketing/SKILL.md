@@ -91,7 +91,7 @@ Read `references/phase-3-compliance.md`. Validate every proposed metadata field 
 - Formatting rules (no emojis, no ALL CAPS, character limits)
 - Content accuracy
 
-If any violation is found, **revise the plan silently and re-run the compliance check**. The user should only ever see a compliant plan.
+If any violation is found, **revise the plan silently and re-run the compliance check**. The user should only ever see a compliant plan. The checker also runs every check on each `Title options` alternative; before the approval gate, set each surviving alternative's `Phase 3` cell to `pass` and drop the ones that failed.
 
 ### User Approval Gate
 

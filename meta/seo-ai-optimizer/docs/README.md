@@ -19,6 +19,7 @@
 - Read a Search Console export you supply (long questions, high-impression low-click queries, positions 8 to 15, branded impressions, the Generative AI performance report) and a by-hand log of what AI assistants name and cite, and turn both into recommendations you write on the pages that already rank
 - Under `/search-optimizer` with a URL and no repo, audit the captured live evidence only and list fixes as "needs source repo"
 - Close every run with a four-line Final Report (Result, Evidence, Uncertainty, Decision) and a COMPLETE, PARTIAL or BLOCKED status
+- **Page titles and share images that earn the click:** every page title the plan adds or rewrites comes as a chosen title plus 2 alternatives checked against a 5-step hook checklist, inside the 50-60 character and keyword rules, and `og:image` points only at a real screenshot with `og:image:alt`; nothing is written before you approve the plan.
 
 ## When to Use
 
@@ -78,6 +79,7 @@ asm install github:luongnv89/skills:extras/seo-ai-optimizer
 | `references/` | Framework-specific configs and SEO checklists |
 | `references/final-report.md` | Final Report status rules, examples, fill rules and reader checks |
 | `references/step-reports.md` | Per-step completion report templates |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: page title options under the SEO rules, and a real `og:image` with alt text |
 | `evals/evals.json` | Trigger and behavior eval cases (happy-path, edge, negative-trigger) |
 | `scripts/` | Automated scanning and validation scripts |
 

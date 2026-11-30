@@ -2,30 +2,30 @@
 
 Source: Tuan Le, "A Masterclass On The Psychology Behind Addictive Storytelling" (X article, 2026-11-29,
 https://x.com/tuanle/status/2127094045239566601). Practitioner advice from short-form video work, not a
-platform rule; this file applies its five steps (Stop, Stay, Feel, Finish, Send) to **titles, first lines
-and the image or clip that goes with them**. The rule order, the pay-off and accuracy rule, and the
-three-options step are this skill's own additions.
+platform rule. The five steps below (Stop, Stay, Feel, Finish, Send) are the article's, applied here to
+**titles and first lines**; bullets tagged *(practitioner)* come from it. The rule order, the pay-off and
+accuracy rule, the title step, the visual step (real visual, alt text, no generated stand-in) and the
+checklist are this skill's own additions.
 
 ## Rule order
 
 1. **This skill's own rules win:** field and character limits, store and platform rules (title formats,
    banned words, founder-voice bans), keyword rules, the brand, and the skill's copy and anti-slop rules.
 2. **Then the pay-off and accuracy rule** (step 4 below).
-3. **Then this playbook.** A hook that breaks rule 1 or 2 is cut, however catchy.
+3. **Then this playbook.** A hook that breaks rule 1 or 2 is cut, however catchy. Where this file's
+   general sections and its *In this skill* section differ, *In this skill* wins.
 
-## The five steps, for a title and its media
+## The five steps, for a title and its first line
 
 1. **Stop: earn the first second.** *(practitioner)*
    - Borrow a shape readers already know (a list, a before/after, "how much does X really cost", a
      challenge, a reaction) and put one thing in it they can't predict. A brand-new format confuses; a
      fully predictable one bores.
-   - Lead with the reader's gain or surprise, not the product. A line that reads like an ad gets
-     scrolled past; name the product after the hook or let the visual show it.
-   - The visual does half the stopping: one real artefact that reads in under a second at phone size
-     (the actual screen, a real number, a before/after, a face). Not a logo on a gradient, not stock art.
 2. **Stay: open a gap, then orient.** *(practitioner)*
+   - Lead with the reader's gain, surprise or a "that's me" moment, not the product. Once a line reads like
+     an ad, people scroll past; name the product after the hook.
    - Open a curiosity gap (Loewenstein's information-gap theory): a surprising number, a concrete
-     contrast, a "that's me" scene. Close it in the body, never in the title. Use a question only where
+     contrast, a "that's me" scene. Close it in the content, not in the title. Use a question only where
      this skill's own rules allow one (several ban rhetorical questions).
    - In the first line, or the first 2 seconds of a clip, the reader knows where they are, who is
      talking, what kind of thing this is and what to watch for.
@@ -37,11 +37,11 @@ three-options step are this skill's own additions.
    - Climb the why-ladder (means-end chain): feature, then benefit, then what the reader actually cares
      about (time, money, sleep, not being blocked). Title the deepest rung that is still true.
 4. **Finish: pay off every promise.** This is what keeps a hook from being clickbait.
-   - Chekhov's gun: everything the title or visual promises, the content delivers. Never promise what
-     the content, the product facts or the app don't contain: no invented numbers, no fake urgency, no
-     "you won't believe".
+   - *(practitioner)* Chekhov's gun: everything the title or visual sets up, the content delivers. Cut
+     every line that adds no new information; link beats with "but" or "therefore", not "and then".
+   - Never promise what the content, the product facts or the app don't contain: no invented numbers, no
+     fake urgency, no "you won't believe".
    - Accuracy beats hook. When the true version is less exciting, use the true version.
-   - Cut every line that adds no new information; link beats with "but" or "therefore", not "and then".
 5. **Send: make it worth forwarding.** *(practitioner)*
    - The sharer looks smart or generous for sharing it (Berger's social currency): a useful number, a
      free thing, a sharp insight.
@@ -50,24 +50,30 @@ three-options step are this skill's own additions.
 
 ## The title step
 
-For each title-like field this skill writes (title, headline, caption, pitch, post opener):
+For each title-like field this skill names (title, headline, caption, pitch, post opener):
 
 1. Write **3 options** that each fit the field's limit and every rule-1 rule. Vary the shape, not just
    the words (for example a number-led line, a before/after, a "that's me" scene).
-2. Run each option through the **checklist** below. An option that fails item 5 (pay-off) is out.
-3. Output the **chosen option** in the field, and keep the **other 2 as alternatives** where the skill
-   says (A/B ideas, a store experiment, the plan), each with its checklist result in a few words.
+2. Run each option through the **checklist** below. Score an item that cannot apply to the field as
+   `n/a` (item 6 when the field has no visual of its own, item 3 for a store name) and give the result
+   over the items that apply (`5/6`). An option that fails item 5 (pay-off) is out: write a new one in
+   its place, so 3 options always remain.
+3. Choose the option with the most passes; on a tie, the one that states its promise most plainly.
+   Output it in the field, and keep the **other 2 as alternatives** where *In this skill* says, each
+   with its checklist result in a few words.
 
 ## The visual step
 
 - **One real visual** per title or post: a screenshot of the real product, a demo clip, a before/after
-  with real data, or a real number shown large. It reads in under a second at phone size.
+  with real data, or a real number shown large. It reads in under a second at phone size. A logo on a
+  gradient, stock art or a decorative illustration does not count: it shows nothing the reader can check.
 - **Alt text** for every image the skill places or specifies: one or two plain sentences saying what
   the image shows and the point it makes ("The inbox with 3 AI draft replies ready to send"). Not
-  "image of", not a keyword list, never a claim the image doesn't show.
-- **No real visual available:** name the one to capture (which screen, which state) as a gap in the
-  skill's usual marker or report line. Never generate a fake screenshot, mock data or a stock image to
-  fill it.
+  "image of", not a keyword list, never a claim the image doesn't show. When you cannot open the image,
+  write the alt text from what the user or the source says it shows, and list it as unverified where the
+  skill reports uncertainty.
+- **No real visual available:** name the one to capture (which screen, which state) where *In this
+  skill* says. Never generate a fake screenshot, mock data or a stock image to fill it.
 
 ## Checklist
 
@@ -81,18 +87,21 @@ For each title-like field this skill writes (title, headline, caption, pitch, po
 
 ## In this skill (appstore-assets)
 
-- **Where the title step runs (Step 3):** the headline of frame 1 and, when creatives are in the plan,
-  the header creative's headline. These do most of the stopping: search shows the first frames, and the
+- **Where the title step runs (Step 3):** the headline of frame 1 and, once creatives are in the plan, the
+  header creative's headline. These do most of the stopping: search shows the first frames, and the
   header is the first thing a product page visitor sees. Write 3 options each; the chosen one goes in
   `config.js`, and `PLAN.md` records it with the 2 alternatives and their checklist results, as candidates
   for a later Product Page Optimization test or Custom Product Page. Other frames keep one headline each.
 - **Rules that win here:** the content rules C1–C9 and the overclaim traps (`apple-guidelines.md`), the
   brief's `limits` and `approved_wording`, the caption formula (a plain benefit in line one, the accent
   phrase in line two, about 12–28 characters per line), the legibility rules, and *Show only what the
-  shipped app does*. A hook option that names a feature the build lacks, a count the metadata does not
-  support, or a ranking is out.
+  shipped app does*. Also the Story table's frame 1 job (the core promise: what the app is, shown in use)
+  and *Search results: state the obvious*. Frame 1's gap is closed by the screen under it, never by
+  hiding what the app is. A hook option that names a feature the build lacks, a count the metadata does
+  not support, or a ranking is out.
 - **The visual is the real screen.** Each frame's screen comes from a clean capture or a grounded screen,
   so the hook's promise is shown in use, not described. Frame 1 shows the moment the headline promises.
+  Item 6 of the checklist is that screen.
 - **Alt text:** `PLAN.md` gives each frame and creative an `alt:` line (one or two sentences: the screen
   shown and the caption's point), so the frames carry alt text wherever they are reused outside the store
   (a landing page, a press kit, a launch post).

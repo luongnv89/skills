@@ -69,6 +69,7 @@ graph TD
 | `references/companion-pages.md` | Companion pages: sources, delivery, templates, and checks |
 | `references/page-build.md` | Page build: build decision, output folder, `frontend-design` brief, copy-only fallback, page checks |
 | `references/final-report.md` | Closing Final Report: status rule, PARTIAL/BLOCKED examples, fill rules, reader checks |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: the 5 steps, the checklist, 3 hero headline options, and the hero visual with alt text |
 
 ## Output
 

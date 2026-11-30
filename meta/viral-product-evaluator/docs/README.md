@@ -72,6 +72,7 @@ Then point it at a landing page (URL or file) and a codebase path. Add any strat
 | `references/step-reports.md` | Step Completion Report formats for the three phases |
 | `references/honest-evaluation.md` | The candor rules: no inflated scores, no invented flaws, labeled low-confidence |
 | `references/orchestrated-runs.md` | The member contract for orchestrators (`orchestrated-by`, `evidence-dir`, `skip-checks`, `output-dir`) |
+| `references/hooked-titles-and-media.md` | The 5-step hook check (Stop, Stay, Feel, Finish, Send) for the headline and hero visual, and the checklist headline fixes use |
 | `scripts/virality_score.py` | Deterministic Virality Score + tier helper, with unit tests in `tests/` |
 
 ## Output

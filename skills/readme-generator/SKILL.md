@@ -86,7 +86,7 @@ Skip this step in Create mode.
 ### Step 3: Write README.md
 
 1. Write the landing section from the Step 1 facts. Write 3 pitch options, check each against the checklist in `references/hooked-titles-and-media.md` (this skill's pitch, source and anti-slop rules win), and put the best in the file.
-2. When the repo already has a screenshot or demo GIF of the Quick start result (for an app, of its first screen), place it right after the landing section with alt text that says what it shows; an app's Quick start output may be that image. Never generate, mock, or download one.
+2. When the repo already has a screenshot or demo GIF of the Quick start result (for an app, of its first screen), place it right after the landing section, above anything Landing only mode moves there, with alt text that says what it shows; skip this when an app's Quick start output already is that image. Never generate, mock, or download one.
 3. Create and Rewrite: write the detail sections in the order in `references/section-templates.md`. Skip a section that has no source content.
 4. Rewrite: put every original section in the detail area, merged into its matching section or kept in a `<details>` block.
 5. Landing only: move everything else the old opening held (diagram, feature list, long intro) to the top of the detail area. Change nothing after the old opening.
@@ -108,7 +108,7 @@ Run each check on the written `README.md`. Fix each failure in the lines this ru
 
 ### Step 5: Present
 
-1. Summarize the mode, the three landing-section sources, where the original content went, and each `[placeholder]` left. List the 2 pitch alternatives with their checklist results, and, when the repo has no screenshot or GIF, the one to capture.
+1. Summarize the mode, the three landing-section sources, where the original content went, and each `[placeholder]` left. List the 2 pitch alternatives with their checklist results, and, when the repo has no screenshot or GIF, say so (also when the user asked for an image) and name the one to capture.
 2. Do not commit unless the user asks.
 3. Close with the Final Report.
 

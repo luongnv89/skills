@@ -4,7 +4,7 @@ description: "Audit and optimize websites for technical SEO, content SEO and AI 
 license: MIT
 effort: high
 metadata:
-  version: 1.9.0
+  version: 1.10.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -125,7 +125,7 @@ Present the audit report grouping findings by severity (Critical, Warning, Info)
 
 ## Step 5: Plan
 
-Present a prioritized improvement plan using the template in `references/workflow-detail.md`.
+Present a prioritized improvement plan using the template in `references/workflow-detail.md`. Each page title the plan adds or rewrites comes from the title step in `references/hooked-titles-and-media.md` (the chosen title plus 2 alternatives; the length, keyword and uniqueness rules in `references/technical-seo.md` win, and the title promises nothing the page does not say), and each `og:image` is a real screenshot with alt text, or a capture to make.
 
 Ask the user: "Which improvements should I implement? You can approve all, select specific items, or modify the plan."
 

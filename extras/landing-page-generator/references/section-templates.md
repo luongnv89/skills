@@ -381,8 +381,8 @@ Trust Bar: [proof needed — add user count or response-time metric, and a scree
 ...
 OPTIMIZATION NOTES
 A/B Test Ideas:
-• Headline A/B: "AI drafts the reply. You decide what to send." (6/7: opens no gap)
-• Headline A/B: "One shared support inbox, set up in 10 minutes" (6/7: the feature, not the founder's gain, comes first)
+• Headline A/B: "AI drafts the reply. You decide what to send." (5/6: opens no gap; item 6 n/a, the screenshot is a [proof needed] marker)
+• Headline A/B: "One shared support inbox, set up in 10 minutes" (5/6: the feature, not the founder's gain, comes first)
 • Test speed-focused vs founder-control CTAs.
 
 COMPANION PAGES

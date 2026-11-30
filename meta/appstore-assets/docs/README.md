@@ -70,6 +70,7 @@ graph TD
 | Path | Description |
 | --- | --- |
 | `references/` | Apple specs snapshot, guidelines and overclaim traps, input discovery, design direction, render pipeline and kit API |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: frame 1 and header headline options under Apple's rules, alt text per frame |
 | `agents/` | App explorer (builds the app brief) and asset reviewer (fresh-context compliance check) |
 | `scripts/` | `render.py` (headless Chrome renderer; videos via Chrome DevTools pipe + ffmpeg), `check_assets.py` (upload checks, ffprobe video checks, contact and video sheets, contrast), `fetch_font.py` (caption font + license) |
 | `assets/template/` | The HTML render kit: device frames, iOS/macOS UI primitives, caption layouts, sample `config.js` |

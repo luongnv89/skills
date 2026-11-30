@@ -88,6 +88,7 @@ Give it a landing page URL or file, and run it from the product's repository whe
 | `references/product-profile.md`         | The explorer's contract: Profile, Launch blockers and Assets tables                                  |
 | `references/launch-kit.md`              | Kit layout, field markers, copy rules, platform-guide and founder-voice templates, writer and reviewer contracts |
 | `references/launch-story.md`            | Launch story, the three-part copy test, the X launch-post checklist, opt-in campaign tracks and the L-day rule, the disclosure rule, supporter privacy |
+| `references/hooked-titles-and-media.md` | Hooked titles and media (after Tuan Le's storytelling article): the 5 steps, the checklist, title options with 2 alternatives, one real launch visual with alt text, and where each applies in the kit |
 | `scripts/check_kit.py`                  | Checks field limits, placeholders, vote requests and founder-voice files (`--self-test` included)    |
 
 The platform facts were verified on 2026-10-22 from each site's own pages. Each run re-checks the sites it shortlists.

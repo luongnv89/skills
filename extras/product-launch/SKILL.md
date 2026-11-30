@@ -236,24 +236,23 @@ catalog values, labeled with the catalog date.
 
 **5a. Copy bank.** Spawn the copy-bank writer.
 
-- **Input:** `references/launch-kit.md`, `references/launch-story.md` and
-  `launch-kit/launch-plan.md`.
+- **Input:** `references/launch-kit.md`, `references/launch-story.md`,
+  `references/hooked-titles-and-media.md` and `launch-kit/launch-plan.md`.
 - **Output:** `launch-kit/copy-bank.md`.
 
 **5b. Platform guides.** After 5a, spawn one platform writer per family that has
-approved platforms, all in one turn.
+approved platforms.
 
-- **Input:** `references/launch-kit.md`, `references/launch-story.md`, the family file,
+- **Input:** the 5a references, the family file,
   `launch-kit/launch-plan.md`,
   `launch-kit/copy-bank.md`, the writer's platform ids, and their Step 3 results.
 - **Output:** `launch-kit/platforms/<id>.md` for each id. The return shape is in
   `references/launch-kit.md`.
 - Own channels (x, linkedin, email-list) go to the core-family writer.
 
-**Hooks:** both writers also apply `references/hooked-titles-and-media.md`: 3 options per
-named title field, checked, then the chosen value plus 2 alternatives (none in
-founder-voice files); one real visual with alt text per post channel; nothing the Profile
-cannot back.
+**Hooks** (every writer, per the hooks reference): 3 options per named title field,
+checked, then the chosen value plus 2 alternatives (none in founder-voice files); one
+real visual with alt text per post channel; nothing the Profile cannot back.
 
 **5c. Assets and README.** Write these two files yourself.
 

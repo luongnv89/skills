@@ -78,6 +78,7 @@ asm install github:luongnv89/skills:extras/aso-marketing
 | `agents/executor.md` | Implement approved metadata changes into project files |
 | `agents/reviewer.md` | Run Phase 5 review checklist and Phase 6 best-practices verification |
 | `references/final-report.md` | Final Report status rules, examples, and reader checks |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: title options (2 alternatives per field) under the store and keyword rules, screenshot alt text |
 | `references/aso_best_practices.md` | Comprehensive ASO knowledge base covering keyword strategy, metadata rules, **store policy compliance (prohibited keywords, trademark rules, listing restrictions)**, conversion optimization, localization, and platform-specific techniques for 2025-2026 |
 
 ## Output

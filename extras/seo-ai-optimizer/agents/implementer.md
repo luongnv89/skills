@@ -55,6 +55,7 @@ Map approved improvements to implementation categories:
 - Canonical URLs
 - Open Graph tags (og:title, og:description, og:image, og:url, og:type)
 - Twitter Card tags (twitter:card, twitter:title, twitter:description, twitter:image)
+- Titles and share images: write only the title text the user approved in the plan (never a new wording here), and an `og:image` / `twitter:image` only when it points at a real screenshot that exists, with `og:image:alt` / `twitter:image:alt` (`references/hooked-titles-and-media.md`); otherwise leave the image tag out and report it
 - Viewport, charset, lang attribute
 
 **Implementation approach:**

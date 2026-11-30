@@ -58,7 +58,8 @@ Decision: Provide the product name, target audience, problem solved, and primary
   deliverable produced (the framework and sections delivered, and the pages built), or
   say `No copy written`.
 - `Evidence:` names each verification check that ran and its observed result: the
-  framework template applied, the hero headline word count, the CTA Button Rules check,
+  framework template applied, the hero headline word count, the headline options (3 checked, where the
+  2 alternatives went), the hero visual (the image with alt text, or its `[proof needed]` marker), the CTA Button Rules check,
   the `[proof needed]` markers placed, the anti-slop check, each companion page
   decision (delivered, or skipped with its reason; repeat them here even when
   `Result:` names them) and each companion check by its name in `references/companion-pages.md`

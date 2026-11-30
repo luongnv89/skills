@@ -16,6 +16,7 @@ without opening the file.
 ```
 Result: <PASS | PARTIAL> — <one-line reason when PARTIAL>
 Virality Score: <NN>/100 — <Tier>
+Hook check: <n>/5 PASS (not in the score) | not run (no landing page)
 Product: <name or one-line description>
 Evaluated: <landing page source> · <codebase path>
 

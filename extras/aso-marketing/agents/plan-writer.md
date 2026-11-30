@@ -67,7 +67,7 @@ For Android:
 - **Short Description**: Max 80 chars. Lead with value prop and fit a key benefit. Example: "Guided sleep meditation, bedtime stories and breathing for stress relief"
 - **Full Description**: Max 4000 chars. Open with hook, use bullets for key features, use target terms where they read naturally, never more than 5 times across all fields (`aso_best_practices.md` → Description-Specific Rules (Google Play))
 
-**Title options** (`references/hooked-titles-and-media.md` → *In this skill*): for the iOS name, subtitle and promotional text and the Android title and short description, write 3 options per field, check each against its checklist, and propose the best as `Proposed`. List the other 2 per field, with character counts and checklist results, in a `#### Title options` block under each metadata table. The rules above (limits, brand position, keyword placement, prohibited terms) win: an option that breaks one is dropped, never listed. Every listed option must also pass Phase 3.
+**Title options** (`references/hooked-titles-and-media.md` → *In this skill*): for the iOS name, subtitle and promotional text and the Android title and short description, in the primary locale, write 3 options per field, check each against its checklist, and propose the best as `Proposed`. List the other 2 per field, with character counts and checklist results, in a `#### Title options` table under each metadata table, with `pending` in the `Phase 3` column (Phase 3 fills it). The rules above (limits, brand position, keyword placement, prohibited terms) win: an option that breaks one is replaced, never listed.
 
 ### Step 4: Visual Asset Recommendations
 
@@ -179,12 +179,12 @@ Structure the plan as markdown:
 
 | Field | Alternative (chars) | Checklist | Phase 3 |
 |-------|---------------------|-----------|---------|
-| Name | "[alternative 1]" (N) | [e.g. 6/7: no real number] | [Phase 3 result] |
-| Name | "[alternative 2]" (N) | [result] | [Phase 3 result] |
-| Subtitle | "[alternative 1]" (N) | [result] | [Phase 3 result] |
-| Subtitle | "[alternative 2]" (N) | [result] | [Phase 3 result] |
-| Promotional Text | "[alternative 1]" (N) | [result] | [Phase 3 result] |
-| Promotional Text | "[alternative 2]" (N) | [result] | [Phase 3 result] |
+| Name | "[alternative 1]" (N) | [e.g. 5/6: no real number; item 3 n/a] | pending |
+| Name | "[alternative 2]" (N) | [result] | pending |
+| Subtitle | "[alternative 1]" (N) | [result] | pending |
+| Subtitle | "[alternative 2]" (N) | [result] | pending |
+| Promotional Text | "[alternative 1]" (N) | [result] | pending |
+| Promotional Text | "[alternative 2]" (N) | [result] | pending |
 
 #### Detailed Proposed Description
 
@@ -223,10 +223,10 @@ Start your first guided sleep session tonight and wake up rested.
 
 | Field | Alternative (chars) | Checklist | Phase 3 |
 |-------|---------------------|-----------|---------|
-| Title | "[alternative 1]" (N) | [result] | [Phase 3 result] |
-| Title | "[alternative 2]" (N) | [result] | [Phase 3 result] |
-| Short Description | "[alternative 1]" (N) | [result] | [Phase 3 result] |
-| Short Description | "[alternative 2]" (N) | [result] | [Phase 3 result] |
+| Title | "[alternative 1]" (N) | [result] | pending |
+| Title | "[alternative 2]" (N) | [result] | pending |
+| Short Description | "[alternative 1]" (N) | [result] | pending |
+| Short Description | "[alternative 2]" (N) | [result] | pending |
 
 ---
 
@@ -243,11 +243,11 @@ Start your first guided sleep session tonight and wake up rested.
 ### Screenshots
 
 **Recommended Order & Messaging**:
-1. **Screenshot 1**: Lead with strongest benefit — "Sleep Better Tonight" (hook user before they swipe)
-2. **Screenshot 2**: Feature showcase — "500+ Guided Meditations" + keyword-rich caption
-3. **Screenshot 3**: Conversion driver — "Reduce Stress & Anxiety" with a breathing-session demo
-4. **Screenshot 4**: Feature depth — "Breathing Exercises for Anxiety Relief" with demo
-5. **Screenshot 5**: Proof — a named award or press mention the user can source; with none, another core feature (never a rating or user count: the store shows those)
+1. **Screenshot 1** (the hook; the screen shows what it promises): Lead with strongest benefit — "Sleep Better Tonight" (hook user before they swipe) — alt: "[what the screen shows]"
+2. **Screenshot 2**: Feature showcase — "[count from the app's content] Guided Meditations" + keyword-rich caption — alt: "[what the screen shows]"
+3. **Screenshot 3**: Conversion driver — "Reduce Stress & Anxiety" with a breathing-session demo — alt: "[what the screen shows]"
+4. **Screenshot 4**: Feature depth — "Breathing Exercises for Anxiety Relief" with demo — alt: "[what the screen shows]"
+5. **Screenshot 5**: Proof — a named award or press mention the user can source; with none, another core feature (never a rating or user count: the store shows those) — alt: "[what the screen shows]"
 
 **Caption Guidelines for iOS**:
 - Include primary/secondary keywords naturally

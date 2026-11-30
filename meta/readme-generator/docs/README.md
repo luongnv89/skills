@@ -93,6 +93,7 @@ graph TD
 | `references/anti-slop-rules.md` | Banned phrases, structural slop, and the three-part copy test |
 | `references/step-reports.md` | The step completion report format and per-step checks |
 | `references/final-report.md` | The Final Report status rules, examples, and reader checks |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: the checklist behind the 3 pitch options, and the alt-text rule for the repo's own screenshot |
 
 ## Output
 

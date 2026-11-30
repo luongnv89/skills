@@ -136,7 +136,8 @@ the user, then stash, sync and pop before the write.
    visual plus `og:image` against the 5 steps (Stop, Stay, Feel, Finish, Send) in
    `references/hooked-titles-and-media.md`, PASS / PARTIAL / FAIL each with quoted evidence.
    Finish fails whenever the hook promises what the page or product does not deliver. Report
-   it as `Hook check: N/5 PASS` next to the Virality Score, never inside it.
+   it as `Hook check: N/5 PASS` under the Virality Score, never inside it; with no landing
+   page, `Hook check: not run (no landing page)`.
 
 ### Phase 3 — Prioritize fixes & write the report
 
