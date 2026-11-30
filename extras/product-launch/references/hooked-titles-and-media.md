@@ -18,9 +18,9 @@ checklist are this skill's own additions.
 ## The five steps, for a title and its first line
 
 1. **Stop: earn the first second.** *(practitioner)*
-   - Borrow a shape readers already know (a list, a before/after, "how much does X really cost", a
-     challenge, a reaction) and put one thing in it they can't predict. A brand-new format confuses; a
-     fully predictable one bores.
+   - Borrow a format people already know (the article's: a challenge, a reaction, a question put to a
+     stranger, "how much do you pay for rent?"; for titles also a list or a before/after) and put one
+     thing in it they can't predict. A brand-new format confuses; a fully predictable one bores.
 2. **Stay: open a gap, then orient.** *(practitioner)*
    - Lead with the reader's gain, surprise or a "that's me" moment, not the product. Once a line reads like
      an ad, people scroll past; name the product after the hook.
@@ -29,8 +29,9 @@ checklist are this skill's own additions.
      this skill's own rules allow one (several ban rhetorical questions).
    - In the first line, or the first 2 seconds of a clip, the reader knows where they are, who is
      talking, what kind of thing this is and what to watch for.
-   - Authority shortcut: one real credential up front ("12 years in network security", "a 47k-star
-     repo"), only when it is true, sourced and relevant.
+   - Authority shortcut: one credential up front ("Thai chef", "Harvard student" in the article; for a
+     product, "12 years in network security" or "a 47k-star repo"). This skill's condition: only when it
+     is true, sourced and relevant.
 3. **Feel: make it about them.** *(practitioner)*
    - Words a reader can picture: concrete nouns, numbers, scenes. If you can't picture the line,
      rewrite it.
@@ -43,10 +44,11 @@ checklist are this skill's own additions.
      fake urgency, no "you won't believe".
    - Accuracy beats hook. When the true version is less exciting, use the true version.
 5. **Send: make it worth forwarding.** *(practitioner)*
-   - The sharer looks smart or generous for sharing it (Berger's social currency): a useful number, a
-     free thing, a sharp insight.
+   - People share what makes them look good (Berger's social currency): the sharer should come across
+     as having great taste. Examples of ours: a useful number, a free thing, a sharp insight.
    - It can be retold in one sentence. If it can't, the title is unclear.
-   - Prefer high-energy emotion (surprise, humor, awe, a "finally") over flat information, kept honest.
+   - Strong emotion travels: humor and surprise in the article, high-energy emotions in Berger and
+     Milkman's study. Prefer them over flat information, kept honest.
 
 ## The title step
 
@@ -95,7 +97,8 @@ For each title-like field this skill names (title, headline, caption, pitch, pos
 - **How alternatives are written:** each alternative is its own field-marked block right after the chosen
   value, with the same limits and the id `<field id>.alt-1` and `<field id>.alt-2`
   (`<!-- field: copy.tagline-60.alt-1 max=60 -->`); LinkedIn alternatives replace only the post's first
-  two lines (`linkedin.opening.alt-1`, `launch-kit.md` → *Own channels*). Put one plain line under them,
+  two lines (`linkedin.opening.alt-1`, max=200, `launch-kit.md` → *Own channels*; the chosen post's first
+  two lines keep to the same 200 characters). Put one plain line under them,
   outside any fence:
   `Checklist: chosen 6/6; alt-1 5/6 (no real number); alt-2 5/6 (product first)` (item 6 is `n/a` for a
   line with no visual of its own). `check_kit.py` checks alternatives like any other field. Platform
@@ -103,7 +106,9 @@ For each title-like field this skill names (title, headline, caption, pitch, pos
 - **Where it does not run:** founder-voice files (hacker-news, r/programming, awesome-list pull requests)
   get no wording and no options; their brief keeps the platform's title rules. Each `reddit.md` section
   keeps one title in that subreddit's required format, as a draft the founder rewrites. Directory fields
-  are descriptions: the copy test applies to them, not the three options.
+  are descriptions: the copy test applies to them, not the three options. The same goes for the
+  secondary board and gallery copy (`copy.tagline-100`, `copy.pitch-80`, `copy.feature-1` to
+  `copy.feature-3`): one value each, still under the copy test.
 - **Rules that win here:** the Product Profile is the only source of facts (SKILL.md rule 4); no
   superlatives (copy rule 2 in `launch-kit.md`); the platform title rules in the family files (Show HN
   format, subreddit title formats, the Product Hunt tagline limit); no vote requests. The copy test

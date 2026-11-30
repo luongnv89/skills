@@ -41,7 +41,7 @@ One line per principle. Format:
   actual tier, cite the file. Never generic ("copy could be better").
 - Append `⚠` and a 3–6 word "needs human eyes" note to every `judgment`/`visual` verdict.
 
-## 2b. Hook check (5 steps, reported next to the score, never added to it)
+## 2b. Hook check (5 steps, reported under the score, never added to it)
 
 Read the landing page's hook as one sequence: the `<title>` and hero headline, the subheadline
 or first line, and the hero visual plus `og:image` / `twitter:image`. One line per step, with

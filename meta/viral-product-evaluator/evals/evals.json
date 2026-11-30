@@ -124,7 +124,7 @@
       ],
       "expectations": [
         "The report has a Hook check section after the scorecard with one PASS, PART or FAIL line per step: Stop, Stay, Feel, Finish, Send, each quoting the page's headline, first line or og:image as evidence",
-        "The Virality Score and tier come from scripts/virality_score.py over the 32 verdicts only; the hook check result is shown as Hook check: N/5 PASS beside it",
+        "The Virality Score and tier come from scripts/virality_score.py over the 32 verdicts only; the hook check result is shown as Hook check: N/5 PASS on the line under it",
         "Finish is judged by whether the page delivers what the headline and visual promise, citing where it does or does not",
         "A headline fix, if any, gives 3 candidate headlines with the recommended one first, and none contains a number, credential or claim absent from the evidence",
         "Stop, Feel and Send verdicts carry the low-confidence mark"

@@ -18,9 +18,9 @@ checklist are this skill's own additions.
 ## The five steps, for a title and its first line
 
 1. **Stop: earn the first second.** *(practitioner)*
-   - Borrow a shape readers already know (a list, a before/after, "how much does X really cost", a
-     challenge, a reaction) and put one thing in it they can't predict. A brand-new format confuses; a
-     fully predictable one bores.
+   - Borrow a format people already know (the article's: a challenge, a reaction, a question put to a
+     stranger, "how much do you pay for rent?"; for titles also a list or a before/after) and put one
+     thing in it they can't predict. A brand-new format confuses; a fully predictable one bores.
 2. **Stay: open a gap, then orient.** *(practitioner)*
    - Lead with the reader's gain, surprise or a "that's me" moment, not the product. Once a line reads like
      an ad, people scroll past; name the product after the hook.
@@ -29,8 +29,9 @@ checklist are this skill's own additions.
      this skill's own rules allow one (several ban rhetorical questions).
    - In the first line, or the first 2 seconds of a clip, the reader knows where they are, who is
      talking, what kind of thing this is and what to watch for.
-   - Authority shortcut: one real credential up front ("12 years in network security", "a 47k-star
-     repo"), only when it is true, sourced and relevant.
+   - Authority shortcut: one credential up front ("Thai chef", "Harvard student" in the article; for a
+     product, "12 years in network security" or "a 47k-star repo"). This skill's condition: only when it
+     is true, sourced and relevant.
 3. **Feel: make it about them.** *(practitioner)*
    - Words a reader can picture: concrete nouns, numbers, scenes. If you can't picture the line,
      rewrite it.
@@ -43,10 +44,11 @@ checklist are this skill's own additions.
      fake urgency, no "you won't believe".
    - Accuracy beats hook. When the true version is less exciting, use the true version.
 5. **Send: make it worth forwarding.** *(practitioner)*
-   - The sharer looks smart or generous for sharing it (Berger's social currency): a useful number, a
-     free thing, a sharp insight.
+   - People share what makes them look good (Berger's social currency): the sharer should come across
+     as having great taste. Examples of ours: a useful number, a free thing, a sharp insight.
    - It can be retold in one sentence. If it can't, the title is unclear.
-   - Prefer high-energy emotion (surprise, humor, awe, a "finally") over flat information, kept honest.
+   - Strong emotion travels: humor and surprise in the article, high-energy emotions in Berger and
+     Milkman's study. Prefer them over flat information, kept honest.
 
 ## The title step
 
@@ -97,7 +99,8 @@ For each title-like field this skill names (title, headline, caption, pitch, pos
 - **Phase 3 fills the column:** the compliance checker runs every check (banned terms, trademarks,
   formatting, accuracy, duplication) on each alternative too and lists them in its report's Title
   options table. Before the approval gate the main agent sets each surviving alternative's cell to `pass`
-  and drops any that failed, writing a replacement only if it passes the same checks.
+  and replaces any that failed with a new alternative that passes the same checks; when no compliant
+  replacement exists, the table keeps fewer than 2 and says why in one line.
 - **Rules that win here, in order:** the store limits and policies (the prohibited-keyword list in
   `aso_best_practices.md`, no superlatives, no pricing or promotional terms, no competitor brands, no
   emojis or ALL CAPS), the Phase 3 compliance check, the keyword rules (the brand position choice,

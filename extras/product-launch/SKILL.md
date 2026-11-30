@@ -241,7 +241,7 @@ catalog values, labeled with the catalog date.
 - **Output:** `launch-kit/copy-bank.md`.
 
 **5b. Platform guides.** After 5a, spawn one platform writer per family that has
-approved platforms.
+approved platforms, in parallel.
 
 - **Input:** the 5a references, the family file,
   `launch-kit/launch-plan.md`,

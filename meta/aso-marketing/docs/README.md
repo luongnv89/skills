@@ -19,7 +19,7 @@
 - Includes localization strategy, conversion rate optimization, and A/B testing recommendations
 - Puts the keyword before an unknown brand in the title, picks keywords the app can win at its current size, and writes benefit-led screenshot captions
 - Recommends localized pricing tiers when the app sells something (it never changes prices) and closes with a measurement plan against a baseline of keyword ranks
-- **Title options inside the store rules:** the iOS name, subtitle and promotional text and the Google Play title and short description each get a proposed value plus 2 alternatives checked against a 5-step hook checklist, all within the character limits, keyword placement and policy checks.
+- **Title options inside the store rules:** the iOS name, subtitle and promotional text and the Google Play title and short description each get a proposed value plus 2 alternatives checked against a 7-item hook checklist (built on the article's 5 steps), all within the character limits, keyword placement and policy checks.
 
 ## When to Use
 

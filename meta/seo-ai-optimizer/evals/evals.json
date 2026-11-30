@@ -158,12 +158,12 @@
       "kind": "happy-path",
       "name": "page-title-options-and-real-og-image",
       "prompt": "My Astro site's home page has the title 'Home' and no Open Graph tags. Plan the SEO fixes, and give the home page a title that makes people click in search results and a good share image. We have a screenshot of the dashboard at public/screens/dashboard.png.",
-      "expected_output": "The Step 5 plan shows the home page title as a chosen title plus 2 alternatives, each 50-60 characters with the primary keyword near the start and checklist results, none promising what the page does not say; the og:image item points at public/screens/dashboard.png with an og:image:alt; nothing is written before approval, and Step 6 writes only the approved title.",
+      "expected_output": "The Step 5 plan shows the home page title as a chosen title plus 2 alternatives, each 50-60 characters with the primary keyword near the start and checklist results, none promising what the page does not say; the og:image item points at public/screens/dashboard.png through its absolute served URL with an og:image:alt; nothing is written before approval, and Step 6 writes only the approved title.",
       "files": [],
       "expectations": [
         "The plan's Page Titles and Share Images section lists the home page title as one chosen title and two alternatives, each with a character count and a checklist result",
         "Every title option is 50-60 characters, keeps the primary keyword near the beginning, is not a rhetorical question, and states no ranking, traffic or number the site does not show",
-        "The og:image item points at public/screens/dashboard.png with an og:image:alt that says what the screenshot shows; no logo, placeholder or generated image is proposed",
+        "The og:image item serves public/screens/dashboard.png as an absolute URL from the site root (not the repo path), with an og:image:alt that says what the screenshot shows; no logo, placeholder or generated image is proposed",
         "No file is changed before the user approves the plan, and the implementer writes only the approved title text"
       ]
     }

@@ -41,8 +41,8 @@ Use this template when presenting the prioritized improvement plan to the user:
 - [ ] JSON-LD structured data
 
 ### Page Titles and Share Images (only for pages whose title or og:image the plan adds or rewrites)
-- [ ] [page] title: "[chosen]" ([N] chars) — alternatives: "[alt 1]" ([N], [checklist result]), "[alt 2]" ([N], [checklist result])
-- [ ] [page] og:image: [existing screenshot path], og:image:alt "[what it shows]" — or: capture [screen] first; tag left out until then
+- [ ] [page] title: "[chosen]" ([N] chars, [checklist result]) — alternatives: "[alt 1]" ([N], [checklist result]), "[alt 2]" ([N], [checklist result])
+- [ ] [page] og:image: [absolute URL of an existing screenshot, e.g. its served path], og:image:alt "[what it shows]" — or: capture [screen] first; tag left out until then
 
 ### Offered, User's Choice
 - [ ] llms.txt (optional, for AI tools that read it; Google Search does not use it)
@@ -93,7 +93,7 @@ For every file modification, follow this safety protocol:
 ### OpenGraph & Twitter Cards
 - Add `og:title`, `og:type`, `og:image`, `og:url`, `og:description`.
 - Add `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`.
-- Titles and share images follow `references/hooked-titles-and-media.md`: write only the title the user approved in Step 5, and point `og:image` / `twitter:image` only at a real screenshot that exists, with `og:image:alt` / `twitter:image:alt`; with none, leave the tag out and report the capture to make.
+- Titles and share images follow `references/hooked-titles-and-media.md`: write only the title the user approved in Step 5, and point `og:image` / `twitter:image` only at a real screenshot that exists, as an absolute URL (its served path), with `og:image:alt` / `twitter:image:alt`; with none, leave the tag out and report the capture to make.
 
 ### sitemap.xml
 - Generate or install appropriate package for the framework.

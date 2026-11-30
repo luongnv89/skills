@@ -196,7 +196,8 @@ alternatives as their own fields, then a `Checklist:` line. X and email alternat
 `x.post.alt-1`/`.alt-2` and `email-list.subject.alt-1`/`.alt-2` (the launch post's field is
 `x.post`, the subject's `email-list.subject`) with the same limits; LinkedIn alternatives
 replace only the first two lines, as `linkedin.opening.alt-1`/`.alt-2` (max=200, a house
-limit for about two feed lines). Each post names its visual from `assets.md`.
+limit for about two feed lines); the chosen post's own first two lines keep to the same
+200 characters. Each post names its visual from `assets.md`.
 
 **Long-form article (owned first):** a launch or build article (the hashnode guide's
 article, or a LinkedIn article or blog post the founder writes outside the kit) is
@@ -315,4 +316,5 @@ Blocking checks:
 
 Minor checks: tone (superlatives, hype), unverified facts without a label, duplicated
 text that should reuse copy-bank values (except across Reddit sections, see check 7), a
-title field the title step names without its two alternatives or `Checklist:` line.
+title field the title step names without its two alternatives or `Checklist:` line, a
+LinkedIn post whose first two lines run past 200 characters.

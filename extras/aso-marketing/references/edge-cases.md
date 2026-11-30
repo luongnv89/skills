@@ -84,7 +84,7 @@ Emit exactly 5 reports per run — `M` is always 5, and the groupings below are 
 ### Skill-specific checks per phase
 
 - **Phase: Analyze (Phase 1)** — `Current state analysis`, `Metadata audit complete`, `Competitive landscape identified`, `Baseline documented`
-- **Phase: Plan + Compliance (Phases 2-3)** — `Plan completeness`, `Title options` (2 alternatives per title field, each Phase 3 pass), `Policy compliance`, `Prohibited keyword scan`, `Trademark check`
+- **Phase: Plan + Compliance (Phases 2-3)** — `Plan completeness`, `Title options` (2 alternatives per title field, each Phase 3 pass, or fewer with the reason), `Policy compliance`, `Prohibited keyword scan`, `Trademark check`
 - **Phase: Execute (Phase 4)** — `Metadata fields updated`, `Character limits respected`, `Keywords correctly formatted`, `Implementation quality`
 - **Phase: Review + Verify (Phases 5-6)** — `No policy violations re-introduced`, `Best practices met`, `Cross-field keyword combinations valid`, `Localization market-aware`
 - **Phase: Summarize (Phase 7)** — `Summary report with Measurement Plan`, `Metadata comparison table present`, `Compliance status stated`, `Files modified listed`
