@@ -108,9 +108,9 @@ For each title-like field this skill names (title, headline, caption, pitch, pos
   `og:image:alt` (and `twitter:image:alt`) written by the visual step. The tag's value is an absolute URL,
   the site origin plus the served path of an image file that exists in the project (in Astro or Next.js,
   a file in `public/` is served from the site root, so `public/screens/dashboard.png` becomes
-  `<origin>/screens/dashboard.png`), or an image already published. Take the origin from the project
-  (Astro `site`, Next.js `metadataBase`, an existing canonical URL or sitemap, or the live URL this run
-  was given); when none is known, ask
+  `<origin>/screens/dashboard.png`), or an image already published. Take the origin from the project first
+  (Astro `site`, Next.js `metadataBase`, an existing canonical URL or sitemap), then from the public live
+  URL this run was given (never localhost, a private address or a preview host); when none is known, ask
   for it in Step 5. Never write a relative path, a `<site>` placeholder or example.com. When no image
   exists, the plan names the screenshot to capture and leaves the tag out rather than pointing at a
   logo, a placeholder or a generated image; the Final Report lists the left-out tag on `Uncertainty:` as

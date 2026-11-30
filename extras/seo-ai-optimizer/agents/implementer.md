@@ -423,7 +423,8 @@ title: Page Title
 description: Page description
 meta:
   ogTitle: Page Title
-  ogImage: /screens/dashboard.png   # the theme must output it as an absolute URL (absURL)
+images: ["/screens/dashboard.png"]   # _internal/opengraph.html outputs it with absURL (baseURL must be the site origin)
+image_alt: What the screenshot shows   # Hugo lowercases front-matter keys, so keep this one lowercase
 ---
 ```
 
@@ -431,6 +432,8 @@ meta:
 ```hugo
 {{ .Scratch.Set "title" .Title }}
 <meta name="description" content="{{ .Description }}" />
+{{ template "_internal/opengraph.html" . }}
+{{ with .Params.image_alt }}<meta property="og:image:alt" content="{{ . }}" />{{ end }}
 ```
 
 ### Static HTML Implementation
