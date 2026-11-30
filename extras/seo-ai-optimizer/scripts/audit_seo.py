@@ -104,7 +104,8 @@ class SEOAuditParser(HTMLParser):
         self._hidden_depth = 0
 
     def handle_starttag(self, tag, attrs):
-        attrs_dict = dict(attrs)
+        # A value-less attribute (`<meta property content>`) parses as None; in HTML it is the empty string.
+        attrs_dict = {key: ("" if value is None else value) for key, value in attrs}
 
         if tag == "head":
             self._in_head = True
@@ -125,7 +126,7 @@ class SEOAuditParser(HTMLParser):
         elif tag == "meta":
             name = attrs_dict.get("name", "").lower()
             prop = attrs_dict.get("property", "").lower()
-            content = attrs_dict.get("content") or ""  # a value-less `content` attribute parses as None
+            content = attrs_dict.get("content", "")
             charset = attrs_dict.get("charset")
 
             if charset:
