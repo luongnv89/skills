@@ -319,6 +319,31 @@ class ShareImageAltTests(AuditFixture):
         self.assertIn("twitter:image has no twitter:image:alt", issues[0])
 
 
+class ValuelessAttributeTests(AuditFixture):
+    def page_issues(self, head_tags, body=""):
+        page = PAGE.format(robots=head_tags)
+        if body:
+            page = page.replace("<p>Plain page.</p>", body)
+        self.write("index.html", page)
+        return [i["message"] for r in self.audit()["file_reports"] for i in r["issues"]]
+
+    def test_valueless_property_or_name_keeps_the_page_checks(self):
+        for tag in ('<meta property content="x">', '<meta name content="x">'):
+            with self.subTest(tag=tag):
+                issues = self.page_issues(tag)
+                self.assertFalse(any("parse error" in m.lower() for m in issues), issues)
+                self.assertFalse(any("Missing meta description" in m for m in issues), issues)
+
+    def test_valueless_rel_href_and_src_do_not_skip_the_page(self):
+        tags = '<link rel href="/x.css"><link rel="canonical" href>'
+        issues = self.page_issues(tags, body='<img src alt="Logo" width="10" height="10"><a href>x</a>')
+        self.assertFalse(any("parse error" in m.lower() for m in issues), issues)
+
+    def test_valueless_img_alt_is_an_empty_alt_not_a_missing_one(self):
+        issues = self.page_issues("", body='<img src="/a.png" alt width="10" height="10">')
+        self.assertFalse(any("missing alt" in m.lower() for m in issues), issues)
+
+
 class RawHtmlTests(AuditFixture):
     def live_evidence(self, page):
         self.write("manifest.json", json.dumps(MANIFEST))
