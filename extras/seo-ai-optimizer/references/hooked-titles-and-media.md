@@ -111,7 +111,9 @@ For each title-like field this skill names (title, headline, caption, pitch, pos
   `<origin>/screens/dashboard.png`), or an image already published. Take the origin from the project first
   (Astro `site`, Next.js `metadataBase`, an existing canonical URL or sitemap), then from the public live
   URL this run was given (never localhost, a private address or a preview host); when none is known, ask
-  for it in Step 5. Never write a relative path, a `<site>` placeholder or example.com. When no image
+  for it in Step 5. The rendered tag is never a relative URL: a root-relative source path is fine only
+  where the framework makes it absolute from that origin (Next.js `metadataBase`, Astro `site`, Hugo
+  `baseURL`). Never write a `<site>` placeholder or example.com. When no image
   exists, the plan names the screenshot to capture and leaves the tag out rather than pointing at a
   logo, a placeholder or a generated image; the Final Report lists the left-out tag on `Uncertainty:` as
   an intentional gap (it explains `audit_seo.py`'s missing-`og:image` warning) and the capture on

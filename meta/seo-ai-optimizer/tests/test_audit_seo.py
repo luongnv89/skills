@@ -261,6 +261,64 @@ class NoindexTests(AuditFixture):
         self.assertEqual(self.noindex_issues("index, follow"), [])
 
 
+class ShareImageAltTests(AuditFixture):
+    def alt_issues(self, tags):
+        self.write("index.html", PAGE.format(robots=tags))
+        report = self.audit()
+        return [
+            issue["message"]
+            for file_report in report["file_reports"]
+            for issue in file_report["issues"]
+            if "image:alt" in issue["message"]
+        ]
+
+    def test_og_image_without_alt_warns(self):
+        issues = self.alt_issues('<meta property="og:image" content="https://example.com/screens/a.png">')
+        self.assertEqual(len(issues), 1)
+        self.assertIn("og:image has no og:image:alt", issues[0])
+
+    def test_og_image_with_alt_is_quiet(self):
+        tags = ('<meta property="og:image" content="https://example.com/screens/a.png">'
+                '<meta property="og:image:alt" content="The dashboard">')
+        self.assertEqual(self.alt_issues(tags), [])
+
+    def test_og_image_with_blank_alt_warns(self):
+        tags = ('<meta property="og:image" content="https://example.com/screens/a.png">'
+                '<meta property="og:image:alt" content="   ">')
+        self.assertEqual(len(self.alt_issues(tags)), 1)
+
+    def test_valueless_content_attribute_does_not_crash(self):
+        self.assertEqual(len(self.alt_issues('<meta property="og:image" content>')), 0)
+        tags = ('<meta property="og:image" content="https://example.com/screens/a.png">'
+                '<meta property="og:image:alt" content>')
+        self.assertEqual(len(self.alt_issues(tags)), 1)
+        tags = ('<meta name="twitter:card" content="summary_large_image">'
+                '<meta name="twitter:image" content="https://example.com/screens/a.png">'
+                '<meta name="twitter:image:alt" content>')
+        self.assertEqual(len(self.alt_issues(tags)), 1)
+
+    def test_twitter_image_with_alt_is_quiet(self):
+        tags = ('<meta name="twitter:card" content="summary_large_image">'
+                '<meta name="twitter:image" content="https://example.com/screens/a.png">'
+                '<meta name="twitter:image:alt" content="The dashboard">')
+        self.assertEqual(self.alt_issues(tags), [])
+
+    def test_twitter_image_without_card_keeps_both_warnings(self):
+        self.write("index.html", PAGE.format(
+            robots='<meta name="twitter:image" content="https://example.com/screens/a.png">'))
+        messages = [i["message"] for r in self.audit()["file_reports"] for i in r["issues"]]
+        self.assertIn("Missing twitter:card tag", messages)
+        self.assertTrue(any("twitter:image has no twitter:image:alt" in m for m in messages))
+
+    def test_twitter_image_with_blank_alt_warns(self):
+        tags = ('<meta name="twitter:card" content="summary_large_image">'
+                '<meta name="twitter:image" content="https://example.com/screens/a.png">'
+                '<meta name="twitter:image:alt" content="  ">')
+        issues = self.alt_issues(tags)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("twitter:image has no twitter:image:alt", issues[0])
+
+
 class RawHtmlTests(AuditFixture):
     def live_evidence(self, page):
         self.write("manifest.json", json.dumps(MANIFEST))

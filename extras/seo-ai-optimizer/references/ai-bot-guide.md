@@ -254,15 +254,17 @@ List in `sameAs` only profiles the founder or company really owns and keeps up (
 ### OpenGraph Tags (Required)
 
 ```html
+<!-- Stand-in values: use the page's approved title and the screenshot the plan names. -->
 <meta property="og:title" content="Page Title">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://example.com/share.jpg">
+<meta property="og:image" content="https://example.com/screens/dashboard.png">
+<meta property="og:image:alt" content="What the screenshot shows">
 <meta property="og:url" content="https://example.com/page">
 <meta property="og:description" content="Page description">
 <meta property="og:site_name" content="Site Name">
 ```
 
-Image: 1200x630px recommended.
+Image: a real screenshot the plan names, as an absolute URL with alt text (`references/hooked-titles-and-media.md`); 1200x630px recommended. The URLs are stand-ins.
 
 ### Twitter Cards
 
@@ -270,8 +272,8 @@ Image: 1200x630px recommended.
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Page Title">
 <meta name="twitter:description" content="Description">
-<meta name="twitter:image" content="https://example.com/twitter.jpg">
-<meta name="twitter:image:alt" content="Image description">
+<meta name="twitter:image" content="https://example.com/screens/dashboard.png">
+<meta name="twitter:image:alt" content="What the screenshot shows">
 ```
 
 ## Emerging Standards (2025-2026)

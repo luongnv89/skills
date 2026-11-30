@@ -55,7 +55,7 @@ Map approved improvements to implementation categories:
 - Canonical URLs
 - Open Graph tags (og:title, og:description, og:image, og:url, og:type)
 - Twitter Card tags (twitter:card, twitter:title, twitter:description, twitter:image)
-- Titles and share images: write only the title text the user approved in the plan (never a new wording here), and an `og:image` / `twitter:image` only when it points at a real screenshot that exists, as an absolute URL (the site origin the plan names plus the file's served path, e.g. a `public/` file from the site root; never a relative path, a placeholder or example.com), with `og:image:alt` / `twitter:image:alt` (`references/hooked-titles-and-media.md`); otherwise leave the image tag out and report it
+- Titles and share images: write only the title text the user approved in the plan (never a new wording here), and an `og:image` / `twitter:image` only when it points at a real screenshot that exists, as an absolute URL (the site origin the plan names plus the file's served path, e.g. a `public/` file from the site root; the rendered tag is never relative, and a root-relative source path is fine only where the framework makes it absolute: Next.js `metadataBase`, Astro `site`, Hugo `baseURL`; never a placeholder or example.com), with `og:image:alt` / `twitter:image:alt` (`references/hooked-titles-and-media.md`); otherwise leave the image tag out and report it
 - Viewport, charset, lang attribute
 
 **Implementation approach:**
@@ -423,7 +423,7 @@ title: Page Title
 description: Page description
 meta:
   ogTitle: Page Title
-images: ["/screens/dashboard.png"]   # _internal/opengraph.html outputs it with absURL (baseURL must be the site origin)
+images: ["/screens/dashboard.png"]   # the embedded opengraph partial outputs it with absURL (baseURL must be the site origin)
 image_alt: What the screenshot shows   # Hugo lowercases front-matter keys, so keep this one lowercase
 ---
 ```
@@ -432,8 +432,10 @@ image_alt: What the screenshot shows   # Hugo lowercases front-matter keys, so k
 ```hugo
 {{ .Scratch.Set "title" .Title }}
 <meta name="description" content="{{ .Description }}" />
-{{ template "_internal/opengraph.html" . }}
+{{ partial "opengraph.html" . }}   {{/* Hugo 0.146+; older versions call template "_internal/opengraph.html" */}}
 {{ with .Params.image_alt }}<meta property="og:image:alt" content="{{ . }}" />{{ end }}
+{{ partial "twitter_cards.html" . }}
+{{ with .Params.image_alt }}<meta name="twitter:image:alt" content="{{ . }}" />{{ end }}
 ```
 
 ### Static HTML Implementation

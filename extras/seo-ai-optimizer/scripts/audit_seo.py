@@ -125,7 +125,7 @@ class SEOAuditParser(HTMLParser):
         elif tag == "meta":
             name = attrs_dict.get("name", "").lower()
             prop = attrs_dict.get("property", "").lower()
-            content = attrs_dict.get("content", "")
+            content = attrs_dict.get("content") or ""  # a value-less `content` attribute parses as None
             charset = attrs_dict.get("charset")
 
             if charset:
@@ -356,12 +356,20 @@ def audit_file(filepath):
                 "category": "structured-data",
                 "message": f"Missing OpenGraph tags: {', '.join(missing_og)}"
             })
+        if parser.og_tags.get("og:image", "").strip() and not parser.og_tags.get("og:image:alt", "").strip():
+            issues.append({
+                "severity": "warning",
+                "category": "structured-data",
+                "message": "og:image has no og:image:alt: describe what the screenshot shows"
+            })
 
     # Twitter Cards
     if not parser.twitter_tags:
         issues.append({"severity": "info", "category": "structured-data", "message": "No Twitter Card meta tags found"})
     elif "twitter:card" not in parser.twitter_tags:
         issues.append({"severity": "warning", "category": "structured-data", "message": "Missing twitter:card tag"})
+    if parser.twitter_tags.get("twitter:image", "").strip() and not parser.twitter_tags.get("twitter:image:alt", "").strip():
+        issues.append({"severity": "warning", "category": "structured-data", "message": "twitter:image has no twitter:image:alt: describe what the screenshot shows"})
 
     # --- Page Speed Hints ---
 
