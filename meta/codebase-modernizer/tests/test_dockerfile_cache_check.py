@@ -106,5 +106,99 @@ class OtherFindings(unittest.TestCase):
             self.assertEqual(before, sorted(p.relative_to(tmp) for p in Path(tmp).rglob("*")))
 
 
+class HostileInput(unittest.TestCase):
+    """The probe must never crash, hang, read outside the repo or echo terminal escapes."""
+
+    def run_bounded(self, repo):
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        result = subprocess.run([sys.executable, str(SCRIPT), str(repo)], capture_output=True, text=True,
+                                env=env, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_symlinks_out_of_the_repo_are_not_read(self):
+        with tempfile.TemporaryDirectory() as outside, tempfile.TemporaryDirectory() as tmp:
+            secret = Path(outside) / "secret.txt"
+            secret.write_text("FROM a\nCOPY TOPSECRET-TOKEN .\nRUN npm ci\n")
+            os.symlink(secret, Path(tmp) / "Dockerfile")
+            os.symlink("/dev/zero", Path(tmp) / "Containerfile")
+            os.symlink(Path(tmp) / "missing", Path(tmp) / "api.dockerfile")
+            out = self.run_bounded(tmp)
+            self.assertNotIn("TOPSECRET", out)
+            self.assertIn("# 0 Dockerfile(s) checked", out)
+
+    def test_fifo_and_directories_do_not_hang_or_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkfifo(Path(tmp) / "Dockerfile")
+            (Path(tmp) / ".github/workflows/x.yml").mkdir(parents=True)
+            (Path(tmp) / "Dockerfile.dev").mkdir()
+            self.assertIn("# 0 Dockerfile(s) checked", self.run_bounded(tmp))
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads mode-000 files")
+    def test_unreadable_file_is_reported_not_fatal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"a/Dockerfile": "FROM a\n", "b/Dockerfile": "FROM a\nCOPY . .\nRUN npm ci\n",
+                            "b/.dockerignore": ""})
+            os.chmod(Path(tmp) / "a/Dockerfile", 0)
+            try:
+                out = self.run_bounded(tmp)
+            finally:
+                os.chmod(Path(tmp) / "a/Dockerfile", 0o644)
+            self.assertIn("a/Dockerfile:1  UNREADABLE", out)
+            self.assertIn("b/Dockerfile:2  COPY-BEFORE-INSTALL", out)  # one bad file loses no other finding
+
+    def test_malformed_json_copy_and_oversized_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"a/Dockerfile": 'FROM a\nCOPY [1, "."]\nCOPY [null]\nCOPY [[".", "."]]\nRUN npm ci\n',
+                            "b/Dockerfile": "FROM a\n" + "#" * (1024 * 1024) + "\n"})
+            out = self.run_bounded(tmp)
+            self.assertIn("b/Dockerfile:1  UNREADABLE", out)
+            self.assertIn("# 2 Dockerfile(s) checked", out)
+
+    def test_control_characters_are_not_echoed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM a\nCOPY \x1b]8;;http://x\x07evil\u202e .\nRUN npm ci\n", ".dockerignore": ""})
+            out = self.run_bounded(tmp)
+            self.assertIn("COPY-BEFORE-INSTALL", out)
+            self.assertFalse(any(ord(c) < 32 and c != "\n" or c == "\u202e" for c in out))
+
+
+class Precision(unittest.TestCase):
+    def test_names_the_language_install_not_apt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM node:24\nCOPY . .\nRUN apt-get update && apt-get install -y curl\n"
+                                          "RUN npm ci\n", ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("before `npm ci` at line 4", out)
+            with tempfile.TemporaryDirectory() as tmp2:
+                repo_with(tmp2, {"Dockerfile": "FROM debian\nCOPY . .\nRUN apt-get install -y curl\n",
+                                 ".dockerignore": ""})
+                self.assertIn("before `apt-get install` at line 3", run(tmp2))
+
+    def test_per_build_arg_matches_whole_names_and_prints_no_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM a\nENV XDG_DATA_DIRS=/usr/share SHARP_IGNORE=1\nARG TINI_SHA256=abc\n"
+                                          "ENV GIT_TOKEN=hunter2\nRUN npm ci\n", ".dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("Dockerfile:4  PER-BUILD-ARG  `GIT_TOKEN`", out)
+            self.assertNotIn("hunter2", out)
+            self.assertNotIn("XDG_DATA_DIRS", out)
+            self.assertNotIn("TINI_SHA256", out)
+
+    def test_here_string_and_late_escape_directive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"a/Dockerfile": "FROM a\nRUN cat <<< hi\nCOPY . .\nRUN npm ci\n", "a/.dockerignore": "",
+                            "b/Dockerfile": "# syntax=docker/dockerfile:1\n# escape=`\nFROM a\nCOPY . .\nRUN npm `\n  ci\n",
+                            "b/.dockerignore": ""})
+            out = run(tmp)
+            self.assertIn("a/Dockerfile:3  COPY-BEFORE-INSTALL", out)
+            self.assertIn("b/Dockerfile:4  COPY-BEFORE-INSTALL", out)
+
+    def test_markdown_named_like_a_dockerfile_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"docs/Dockerfile.md": "COPY . .\nRUN npm ci\n"})
+            self.assertIn("# 0 Dockerfile(s) checked", run(tmp))
+
+
 if __name__ == "__main__":
     unittest.main()

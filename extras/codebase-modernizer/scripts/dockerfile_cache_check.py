@@ -40,8 +40,10 @@ INSTALL = re.compile(
     r")",
     re.I,
 )
+SYSTEM_INSTALL = re.compile(r"(apt-get|apt|apk|dnf|yum)\s", re.I)
+MAX_BYTES = 1024 * 1024
 PER_BUILD_ARG = re.compile(
-    r"(SHA|COMMIT|REVISION|BUILD_?(DATE|TIME|NUMBER|ID)|TIMESTAMP|GIT_|SOURCE_DATE_EPOCH|CACHEBUST)", re.I
+    r"(^|_)(SHA|COMMIT(_?SHA)?|REVISION|BUILD_?(DATE|TIME|NUMBER|ID)|TIMESTAMP|SOURCE_DATE_EPOCH|CACHEBUST)(_|$)|^GIT_", re.I
 )
 
 
@@ -49,9 +51,12 @@ def logical_lines(text):
     """Yield (first_line_number, instruction, rest) with continuations and heredocs joined."""
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     escape = "\\"
-    m = re.match(r"#\s*escape\s*=\s*(\S)", lines[0] if lines else "", re.I)
-    if m:
-        escape = m.group(1)
+    for head in lines:
+        d = re.match(r"#\s*(\w+)\s*=\s*(\S+)", head)
+        if not d:
+            break
+        if d.group(1).lower() == "escape":
+            escape = d.group(2)[0]
     i = 0
     while i < len(lines):
         start = i + 1
@@ -70,7 +75,7 @@ def logical_lines(text):
             parts.append(nxt)
         joined = " ".join(p.strip() for p in parts)
         # Heredocs: RUN <<EOF ... EOF (also <<-EOF, quoted delimiters).
-        for delim in re.findall(r"<<-?\s*[\"']?(\w+)[\"']?", joined):
+        for delim in re.findall(r"(?<!<)<<(?!<)-?\s*[\"']?(\w+)[\"']?", joined):
             body = []
             while i + 1 < len(lines):
                 i += 1
@@ -96,6 +101,8 @@ def copy_sources(rest):
             args = json.loads(rest)
         except ValueError:
             args = []
+        if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+            args = []
     else:
         try:
             args = shlex.split(rest, posix=True)
@@ -118,7 +125,23 @@ def is_context_copy(src):
     return not is_manifest(s)
 
 
+def clean(text):
+    """Drop control characters (terminal escapes, bidi controls) from echoed file text."""
+    return "".join(c for c in str(text) if c.isprintable())[:120]
+
+
+def report_copy(rel, dirty, inst, line, out):
+    rust = " (Rust: the stub-target variant)" if inst.lower().startswith("cargo") else ""
+    out.append(
+        f"{rel}:{dirty[0]}  COPY-BEFORE-INSTALL  copies `{clean(dirty[1])}` before `{clean(inst)}` at line {line};"
+        f" every change under it reinstalls (rule 2{rust})"
+    )
+
+
 def check_dockerfile(path, rel, out):
+    if os.path.getsize(path) > MAX_BYTES:
+        out.append(f"{rel}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB; read it by hand")
+        return
     with open(path, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
     stages = {}  # alias -> "dirty" (a source copy happened) state at end of stage
@@ -127,8 +150,12 @@ def check_dockerfile(path, rel, out):
     arg_line = None
     in_stage = False
     reported = False
+    pending = None  # (install, line): a system-package install seen after the copy
     for line, word, rest in logical_lines(text):
         if word == "FROM":
+            if pending is not None and not reported:
+                report_copy(rel, dirty, pending[0], pending[1], out)
+            pending = None
             if alias is not None:
                 stages[alias] = dirty
             toks = rest.split()
@@ -153,29 +180,35 @@ def check_dockerfile(path, rel, out):
             if PER_BUILD_ARG.search(name) and arg_line is None:
                 arg_line = (line, name)
             continue
-        if word == "ENV" and in_stage and PER_BUILD_ARG.search(rest) and arg_line is None:
-            arg_line = (line, rest.split()[0])
+        if word == "ENV" and in_stage:
+            names = re.findall(r"(\w+)=", rest) or rest.split()[:1]
+            hit = [n for n in names if PER_BUILD_ARG.search(n)]
+            if hit and arg_line is None:
+                arg_line = (line, hit[0])
             continue
         if word == "RUN":
             cmd = re.sub(r"--mount=\S+|--network=\S+|--security=\S+", "", rest)
             if re.search(r"apt(-get)?\s+update", cmd) and not re.search(r"apt(-get)?\s+install", cmd):
                 out.append(f"{rel}:{line}  APT-SPLIT  `apt-get update` without `install` in the same RUN (rule 4)")
-            m = INSTALL.search(cmd)
-            if m:
-                inst = m.group(0).strip()
+            installs = [x.group(0).strip() for x in INSTALL.finditer(cmd)]
+            if installs:
+                lang = [x for x in installs if not SYSTEM_INSTALL.match(x)]
+                inst = lang[0] if lang else installs[0]
                 if dirty is not None and not reported:
-                    rust = " (Rust: the stub-target variant)" if inst.lower().startswith("cargo") else ""
-                    out.append(
-                        f"{rel}:{dirty[0]}  COPY-BEFORE-INSTALL  copies `{dirty[1]}` before `{inst}` at line {line};"
-                        f" every change under it reinstalls (rule 2{rust})"
-                    )
-                    reported = True
+                    if lang:
+                        report_copy(rel, dirty, inst, line, out)
+                        reported = True
+                        pending = None
+                    elif pending is None:
+                        pending = (inst, line)  # keep looking for the language install the user cares about
                 if arg_line is not None:
                     out.append(
-                        f"{rel}:{arg_line[0]}  PER-BUILD-ARG  `{arg_line[1]}` is declared before `{inst}` at line {line};"
-                        " a new value reruns it (rule 6)"
+                        f"{rel}:{arg_line[0]}  PER-BUILD-ARG  `{clean(arg_line[1])}` is declared before"
+                        f" `{clean(inst)}` at line {line}; a new value reruns it (rule 6)"
                     )
                     arg_line = None
+    if pending is not None and not reported:
+        report_copy(rel, dirty, pending[0], pending[1], out)
     if alias is not None:
         stages[alias] = dirty
     d = os.path.dirname(path)
@@ -191,14 +224,22 @@ def check_workflows(root, out):
         if not name.endswith((".yml", ".yaml")):
             continue
         path = os.path.join(wdir, name)
+        if not inside_regular_file(path, root):
+            continue
         with open(path, encoding="utf-8", errors="replace") as fh:
             lines = fh.read().splitlines()
         text = "\n".join(lines)
         for n, l in enumerate(lines, 1):
             if re.search(r"docker/build-push-action|docker\s+(buildx\s+)?build\b|docker\s+compose\s+build", l):
                 if "cache-from" not in text and "--cache-from" not in text:
-                    out.append(f".github/workflows/{name}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer")
+                    out.append(f".github/workflows/{clean(name)}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer")
                 break
+
+
+def inside_regular_file(path, root):
+    """A regular file whose real path stays inside root (no symlink out, no FIFO or device)."""
+    real = os.path.realpath(path)
+    return os.path.isfile(real) and os.path.commonpath([real, os.path.realpath(root)]) == os.path.realpath(root)
 
 
 def main():
@@ -208,14 +249,19 @@ def main():
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for f in sorted(filenames):
             low = f.lower()
-            if low.endswith(".dockerignore"):
+            if low.endswith((".dockerignore", ".md")):
                 continue
             if low in ("dockerfile", "containerfile") or low.startswith("dockerfile.") or low.endswith(
                 (".dockerfile", ".containerfile")
             ):
-                found += 1
                 p = os.path.join(dirpath, f)
-                check_dockerfile(p, os.path.relpath(p, root), out)
+                if not inside_regular_file(p, root):
+                    continue
+                found += 1
+                try:
+                    check_dockerfile(p, clean(os.path.relpath(p, root)), out)
+                except OSError as exc:
+                    out.append(f"{clean(os.path.relpath(p, root))}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
     check_workflows(root, out)
     print(f"# {found} Dockerfile(s) checked; {len(out)} finding(s). Heuristic: read each cited line.")
     for line in out:
