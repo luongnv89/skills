@@ -7,7 +7,7 @@ dependencies:
   - code-review
   - dont-make-me-think
 metadata:
-  version: 1.5.2
+  version: 1.6.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "orchestrator (baseline gate → parallel dimension audits → evidence report → phased sprint plan → validation)"
 ---

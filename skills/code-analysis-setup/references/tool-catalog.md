@@ -21,6 +21,8 @@ Placement: **hook** = pre-commit on staged files; **CI** = pull requests and the
 | GitHub Actions | actionlint | MIT | yes | no | fast | hook + CI |
 | GitHub Actions | zizmor (workflow security) | MIT | yes | no | fast | CI |
 
+hadolint checks Dockerfile instruction hygiene (DL3009, for example, flags apt lists left in the image), not layer order: a Dockerfile that reinstalls its dependencies on every source change passes it. That review belongs to `devops-pipeline`'s CI speed audit or `codebase-modernizer`'s `CI` dimension; the plan names it as a gap instead of adding a tool.
+
 Prefer the linter a project already has. Never add a second linter for the same language and job (ESLint and Biome, Ruff and flake8) unless the user asks.
 
 ## SAST

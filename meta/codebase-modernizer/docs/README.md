@@ -21,6 +21,7 @@ review, that skill's own `CODE_REVIEW.md` — and every file it created is liste
 - Audits ten dimensions, from dependency currency to docs drift, and cites `file:line` for every finding
 - Sorts dependency upgrades into waves (security patches, patch/minor batch, one major per task) instead of a bulk update
 - Marks anything it could not check as **Not Assessed** with the reason, never a guess
+- Flags container builds that reinstall every dependency on a one-file change (layer order, missing `.dockerignore`, no CI build cache)
 - Ends with a short report that starts with `COMPLETE`, `PARTIAL`, or `BLOCKED`
 
 ## Output

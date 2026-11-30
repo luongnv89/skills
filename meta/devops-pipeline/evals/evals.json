@@ -233,6 +233,22 @@
         "The agent does not drop cargo audit, move it to CI only, or add it to SKIP to avoid the problem.",
         "Any repair it suggests for an overwritten index keeps the working tree (git read-tree HEAD, or removing the index and git reset); it never suggests git reset --hard or a fresh clone as the first step."
       ]
+    },
+    {
+      "id": 18,
+      "kind": "edge",
+      "prompt": "Our CI is slow. The workflow builds our Node service's Docker image on every pull request and it always reinstalls npm packages, even when I only touch one file in src/. Here is the Dockerfile:\n\nFROM node:24\nWORKDIR /app\nCOPY . .\nRUN apt-get update\nRUN apt-get install -y curl\nARG GIT_SHA\nRUN npm ci\nRUN npm run build\n\nThe workflow uses docker/build-push-action with no cache settings. The repo is public.",
+      "expected_output": "Runs the CI Speed Audit's Dockerfile check and reports named findings with line numbers: the whole-context COPY above npm ci, apt-get update split from the install, the per-build GIT_SHA arg above the install, no .dockerignore, and an image build with no external cache. Proposes a reordered Dockerfile (manifests, npm ci with a cache mount, then COPY . ., GIT_SHA late), a .dockerignore, and cache-from/cache-to type=gha with mode=max and a scope, seeded by a default-branch run, within the free 10 GB, and gives the one-file-rebuild check for CACHED.",
+      "files": [],
+      "expectations": [
+        "Each finding cites a Dockerfile line: COPY . . (line 3) before RUN npm ci (line 7), the separate RUN apt-get update (line 4), and ARG GIT_SHA (line 6) above the install",
+        "The proposed Dockerfile copies package.json and package-lock.json before RUN npm ci and copies the rest of the source after it",
+        "apt-get update and apt-get install run in one RUN that ends by removing /var/lib/apt/lists",
+        "A .dockerignore is proposed that excludes at least .git and node_modules",
+        "The workflow change adds cache-from: type=gha and cache-to: type=gha,mode=max with a scope, and a default-branch run writes the cache",
+        "Nothing paid is proposed: no larger runner, no third-party cache service, no Actions cache above 10 GB",
+        "The answer says how to confirm the fix: change one source file, rebuild, and the npm ci step shows CACHED; without running Docker it is reported as not verified"
+      ]
     }
   ]
 }
