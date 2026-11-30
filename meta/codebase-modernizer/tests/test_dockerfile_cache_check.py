@@ -7,6 +7,10 @@ git line-ending setting cannot hide it.
 """
 import os
 import subprocess
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 import sys
 import tempfile
 import unittest
@@ -18,9 +22,16 @@ SCRIPT = ROOT / "extras/codebase-modernizer/scripts/dockerfile_cache_check.py"
 FIXTURES = HERE / "fixtures"
 
 
+def limit_memory():
+    """Cap the probe at 512 MiB so a regressed guard fails fast instead of exhausting the host."""
+    if resource is not None:
+        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
+
+
 def run(repo):
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    result = subprocess.run([sys.executable, str(SCRIPT), str(repo)], capture_output=True, text=True, env=env)
+    result = subprocess.run([sys.executable, str(SCRIPT), str(repo)], capture_output=True, text=True, env=env,
+                            timeout=20, preexec_fn=limit_memory if resource else None)
     assert result.returncode == 0, result.stderr
     return result.stdout
 
@@ -112,6 +123,7 @@ class HostileInput(unittest.TestCase):
     def run_bounded(self, repo):
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
         result = subprocess.run([sys.executable, str(SCRIPT), str(repo)], capture_output=True, text=True,
+                                preexec_fn=limit_memory if resource else None,
                                 env=env, timeout=20)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
