@@ -334,6 +334,7 @@ Read each file only when its phase needs it; that keeps the agent's context budg
 - `references/output-format.md` — Step Completion Report checks, final-report fields, format rule.
 - `references/edge-cases.md` — the full edge-case list.
 - `scripts/dep_scan.sh` — read-only ecosystem and dependency probe; prints a markdown summary.
+- `scripts/dockerfile_cache_check.py` — read-only Dockerfile layer-cache probe for the `CI` dimension.
 
 Agents (spawn with the Agent tool; run inline if unavailable): `agents/dependency-auditor.md`
 (`DEP`), `agents/dimension-auditor.md` (one non-`DEP` dimension per invocation),

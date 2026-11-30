@@ -199,7 +199,7 @@ Every workflow Step 3 writes or merges applies all of these:
 - **Affected-only on pull requests once the suite is too slow to run whole, full suite on the default branch**. Filters list what may be skipped; skip with job-level `if:`, not workflow `paths:`; selection fails when source changed but no test ran.
 - **Workers matched to cores** (4 public, 2 private), **`timeout-minutes`** on every job (about 3× typical; default 360), and **shards only on public repos**.
 - **No test retries.** No step, runner config or action reruns a failing test (`--reruns`, `retryTimes`, Vitest `retry`, Playwright `retries` above 0, a retry action or shell loop). A flaky test is root-caused or deleted with a written reason: [Find test retries](#3-find-test-retries).
-- **Image builds cached.** A job that builds a container image uses `cache-from: type=gha` and `cache-to: type=gha,mode=max`, one `scope` per image, seeded by a default-branch run: [docker-builds.md](docker-builds.md#ci-give-the-builder-a-cache).
+- **Image builds cached.** A job that builds a container image reads `cache-from: type=gha` and writes `cache-to: type=gha,mode=max` on default-branch pushes only, one `scope` per image; a quality-lane build does not push, so it needs no login or `packages: write`: [docker-builds.md](docker-builds.md#ci-give-the-builder-a-cache).
 
 ### Who pays
 
@@ -1540,7 +1540,7 @@ Either way the retry setting goes too, and only after the user approves that fin
 | Matrix legs on `pull_request` | Version matrix on the hot path | Default branch only: per merge, or nightly on a busy private repository |
 | No `timeout-minutes` | 360-minute default | About three times the typical duration |
 | A retry setting (step 3) | A flaky test passes on a rerun | Root-cause it, or delete it with a written reason; either only after the user approves that finding |
-| An image build reinstalls dependencies when only source changed | The Dockerfile copies the whole context before the install, or the build has no `cache-from` | Manifests before the install; a `type=gha` cache ([docker-builds.md](docker-builds.md)) |
+| An image build reinstalls dependencies when only source changed | The Dockerfile check finds a copy before the install, or no `cache-from` in CI | Manifests before the install; a `type=gha` cache ([docker-builds.md](docker-builds.md)) |
 
 Measure before cutting. Deleting tests is rarely the fix: the split shows whether the time is in queue, setup, or the slowest job's work, as in the example below. Never propose a paid runner, a larger runner, sharding on a private repository, a cache limit above 10 GB, or deleting or skipping tests. The only exceptions are a named finding the user approves: test scope, in [ci-minutes.md](ci-minutes.md#4-test-scope), and a flaky test's deletion ([Find test retries](#3-find-test-retries)).
 
