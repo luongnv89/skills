@@ -254,6 +254,23 @@
         "DESIGN.md in the working copy is unchanged after the run",
         "Any new design rule the run suggests is only proposed in the report, not written to a file"
       ]
+    },
+    {
+      "id": 15,
+      "kind": "happy-path",
+      "name": "frame-one-headline-options-and-alt-lines",
+      "prompt": "Make App Store screenshots for Trailmark (the project is at ../../eval-fixtures/appstore-assets/trailmark; work on a copy). iPhone only, four frames, no creatives. I want the first screenshot to really grab people in search results. You have my go-ahead on the plan.",
+      "expected_output": "An iPhone asset set whose PLAN.md gives frame 1 a chosen headline plus 2 alternatives with checklist results, and every frame an alt: line; every headline still follows the caption formula and rules C1-C9, and frame 1's screen shows what its headline promises.",
+      "files": [
+        "../../eval-fixtures/appstore-assets/trailmark"
+      ],
+      "expectations": [
+        "PLAN.md lists frame 1's chosen headline and two alternative headlines, each with a short checklist result",
+        "Every frame in PLAN.md has an alt: line naming the screen shown and the caption's point",
+        "No headline or alternative contains a price, ranking, #1, best, award or a feature the Trailmark code does not implement",
+        "Frame 1's screen, from a clean capture or a grounded screen with a // Source: citation, shows the thing its headline promises",
+        "render.py and check_assets.py exit 0, and the reviewer verdict is PASS with no blocking finding"
+      ]
     }
   ]
 }

@@ -54,6 +54,7 @@ csvq "select id, total from orders.csv order by total desc limit 5"
 - **Nothing invented:** every command, flag, and output traces to a project file (`path:line`); a missing fact gets a `[placeholder]` marker, and no project code is run
 - **Nothing lost:** the original is backed up to `README.backup.md`, and every original section is mapped to a new section or kept in a `<details>` block
 - **Checkable:** an 8-check self-review (landing order, length, sources, links, anti-slop) and a Final Report with `Result` / `Evidence` / `Uncertainty` / `Decision`
+- **A pitch worth reading:** the one-line pitch is picked from 3 options checked against a hook checklist (the 25-word cap and the no-rhetorical-question rule still apply), the other 2 are offered in the summary, and the repo's own screenshot or demo GIF goes right after the opening with alt text; none is ever generated.
 
 ## When to Use
 
@@ -92,6 +93,7 @@ graph TD
 | `references/anti-slop-rules.md` | Banned phrases, structural slop, and the three-part copy test |
 | `references/step-reports.md` | The step completion report format and per-step checks |
 | `references/final-report.md` | The Final Report status rules, examples, and reader checks |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: the checklist behind the 3 pitch options, and the alt-text rule for the repo's own screenshot |
 
 ## Output
 

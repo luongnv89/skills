@@ -24,6 +24,7 @@
 - Default quality bar: professional, production-ready, elegant, and premium output without being asked
 - A/B test ideas and conversion optimization notes with every copy deliverable
 - Step Completion Reports per step and a closing Final Report (`Result` / `Evidence` / `Uncertainty` / `Decision`) with a COMPLETE / PARTIAL / BLOCKED status for every run, stops included
+- **A headline that stops the scroll:** the hero headline is picked from 3 options checked against a 7-item hook checklist (built on the article's 5 steps), the other 2 lead the A/B test ideas, and the hero image is your real screenshot or demo with alt text (or a `[proof needed]` marker naming the one to take).
 
 ## When to Use
 
@@ -68,6 +69,7 @@ graph TD
 | `references/companion-pages.md` | Companion pages: sources, delivery, templates, and checks |
 | `references/page-build.md` | Page build: build decision, output folder, `frontend-design` brief, copy-only fallback, page checks |
 | `references/final-report.md` | Closing Final Report: status rule, PARTIAL/BLOCKED examples, fill rules, reader checks |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: the 5 steps, the checklist, 3 hero headline options, and the hero visual with alt text |
 
 ## Output
 

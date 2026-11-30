@@ -3,7 +3,7 @@ name: readme-generator
 description: "Write or rewrite README.md that opens onboarding-first: pitch, install, a common-use example, then details. Use to create, restructure, or make a README sell (StoryBrand, PAS). Don't use for HTML landing pages, docs synced to code, or one-line fixes."
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -85,10 +85,11 @@ Skip this step in Create mode.
 
 ### Step 3: Write README.md
 
-1. Write the landing section from the Step 1 facts.
-2. Create and Rewrite: write the detail sections in the order in `references/section-templates.md`. Skip a section that has no source content.
-3. Rewrite: put every original section in the detail area, merged into its matching section or kept in a `<details>` block.
-4. Landing only: move everything else the old opening held (diagram, feature list, long intro) to the top of the detail area. Change nothing after the old opening.
+1. Write the landing section from the Step 1 facts. Write 3 pitch options, check each against the checklist in `references/hooked-titles-and-media.md` (this skill's pitch, source and anti-slop rules win), and put the best in the file.
+2. When the repo already has a screenshot or demo GIF of the Quick start result (for an app, of its first screen), place it right after the landing section, above anything Landing only mode moves there, with alt text that says what it shows; skip this when an app's Quick start output already is that image. Never generate, mock, or download one.
+3. Create and Rewrite: write the detail sections in the order in `references/section-templates.md`. Skip a section that has no source content.
+4. Rewrite: put every original section in the detail area, merged into its matching section or kept in a `<details>` block.
+5. Landing only: move everything else the old opening held (diagram, feature list, long intro) to the top of the detail area. Change nothing after the old opening.
 
 ### Step 4: Self-review
 
@@ -102,12 +103,12 @@ Run each check on the written `README.md`. Fix each failure in the lines this ru
 | Commands traced | Each landing-section command has a recorded `path:line` source |
 | Output honest | The Quick start output comes from a source, or is a one-sentence description listed under `Uncertainty:` |
 | Content kept | Rewrite and Landing only: each `##` heading, code block, and table row of the backup appears in the new file or a `<details>` block, and the heading mapping is listed. Landing only: each section after the old opening matches the backup byte for byte |
-| Links resolve | In lines this run wrote, `test -e` passes for each relative link target, and each `#anchor` matches a heading |
+| Links resolve | In lines this run wrote, `test -e` passes for each relative link target, each `#anchor` matches a heading, and each image has non-empty alt text |
 | No slop | Lines this run wrote hold no banned phrase (or its equivalent in the README's language), emoji, or rhetorical question from `references/anti-slop-rules.md` |
 
 ### Step 5: Present
 
-1. Summarize the mode, the three landing-section sources, where the original content went, and each `[placeholder]` left.
+1. Summarize the mode, the three landing-section sources, where the original content went, and each `[placeholder]` left. List the 2 pitch alternatives with their checklist results, and, when the repo has no screenshot or GIF, say so (also when the user asked for an image) and name the one to capture.
 2. Do not commit unless the user asks.
 3. Close with the Final Report.
 

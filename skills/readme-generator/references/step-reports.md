@@ -20,9 +20,9 @@ Use `√` for a pass, `×` for a fail, and `—` for brief context. List only ch
 | 0 Sync | `Sync` (pulled, or `sync: skipped (<reason>)`) |
 | 1 Gather facts | `Mode picked` (Create, Rewrite, or Landing only), `Install source` (`path:line`, or from source), `Common task source` (`path:line`, or the user's answer), `Output source` (`path:line`, or none) |
 | 2 Back up | `Backup written` (file name), or `—` skipped in Create mode |
-| 3 Write | `Landing section written`, `Detail sections written` (count), `Original sections placed` (N of N; Create: `—`) |
+| 3 Write | `Landing section written`, `Pitch options` (3 written and checked, best placed), `Visual` (repo image placed with alt text, or none in the repo), `Detail sections written` (count), `Original sections placed` (N of N; Create: `—`) |
 | 4 Self-review | One line per Step 4 check, then `Checks: N/8 passed` (`N/7` in Create mode) |
-| 5 Present | `Summary given`, `Placeholders listed` (count) |
+| 5 Present | `Summary given`, `Placeholders listed` (count), `Pitch alternatives listed` (2) |
 
 ## Example
 

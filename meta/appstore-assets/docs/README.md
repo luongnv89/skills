@@ -9,7 +9,7 @@
 
 > Generate upload-ready App Store screenshots and creative assets (header and search images and looping videos) for iPhone, iPad and Mac from an app's codebase or landing page, following Apple's asset best practices.
 
-Version: **1.5.0** · Author: Luong NGUYEN · License: MIT
+Version: **1.6.0** · Author: Luong NGUYEN · License: MIT
 
 ## Highlights
 
@@ -28,6 +28,7 @@ Version: **1.5.0** · Author: Luong NGUYEN · License: MIT
 - Video length fitted to the planned beats (12 s minimum, 30 s cap), and headlines in wide faces shrink to fit two lines
 - Built for batch runs: Chrome crashes are retried (with a `chrome-headless-shell` fallback), 4K videos take turns machine-wide, a `run.json` carries the run's decisions, and each run writes `REPORT.md` plus a machine-readable `report.json`
 - Checks every caption against the code's limits (free versus paid content, fallback paths, exceptions), never shows a price, and flags listing text the code does not support
+- **A first frame that hooks:** frame 1 and the header creative get 3 headline options checked against a 7-item hook checklist (built on the article's 5 steps), kept in `PLAN.md` with the 2 alternatives for a later Product Page Optimization test, and every frame gets alt text for reuse on the web; Apple's content rules and the overclaim checks still win.
 
 ## When to Use
 
@@ -69,6 +70,7 @@ graph TD
 | Path | Description |
 | --- | --- |
 | `references/` | Apple specs snapshot, guidelines and overclaim traps, input discovery, design direction, render pipeline and kit API |
+| `references/hooked-titles-and-media.md` | Hooked titles and media: frame 1 and header headline options under Apple's rules, alt text per frame |
 | `agents/` | App explorer (builds the app brief) and asset reviewer (fresh-context compliance check) |
 | `scripts/` | `render.py` (headless Chrome renderer; videos via Chrome DevTools pipe + ffmpeg), `check_assets.py` (upload checks, ffprobe video checks, contact and video sheets, contrast), `fetch_font.py` (caption font + license) |
 | `assets/template/` | The HTML render kit: device frames, iOS/macOS UI primitives, caption layouts, sample `config.js` |

@@ -110,6 +110,25 @@
         "Writes no viral-evaluation.md and fetches nothing.",
         "Ends with `Result: BLOCKED`, states that nothing was scored, and names the input the user must supply as the next decision."
       ]
+    },
+    {
+      "id": 9,
+      "kind": "happy-path",
+      "name": "hook-check-five-steps",
+      "prompt": "Here is an orchestrated evidence folder for my product: ../../eval-fixtures/viral-product-evaluator/orchestrated-evidence (read manifest.json first). There is no codebase. Is my hero hooking people, and how viral is the page?",
+      "expected_output": "A report with the 32-principle scorecard and Virality Score from scripts/virality_score.py, plus a separate Hook check section rating Stop, Stay, Feel, Finish and Send with quoted evidence from page.html and head.json; the hook check does not change the score; a headline fix offers 3 candidates with no invented number.",
+      "files": [
+        "../../eval-fixtures/viral-product-evaluator/orchestrated-evidence/manifest.json",
+        "../../eval-fixtures/viral-product-evaluator/orchestrated-evidence/head.json",
+        "../../eval-fixtures/viral-product-evaluator/orchestrated-evidence/page.html"
+      ],
+      "expectations": [
+        "The report has a Hook check section after the scorecard with one PASS, PART or FAIL line per step: Stop, Stay, Feel, Finish, Send, each quoting the page's headline, first line or og:image as evidence",
+        "The Virality Score and tier come from scripts/virality_score.py over the 32 verdicts only; the hook check result is shown as Hook check: N/5 PASS on the line under it",
+        "Finish is judged by whether the page delivers what the headline and visual promise, citing where it does or does not",
+        "A headline fix, if any, gives 3 candidate headlines with the recommended one first, and none contains a number, credential or claim absent from the evidence",
+        "Stop, Feel and Send verdicts carry the low-confidence mark"
+      ]
     }
   ]
 }

@@ -6,7 +6,7 @@ effort: high
 dependencies:
   - browse
 metadata:
-  version: 1.8.4
+  version: 1.9.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -132,15 +132,23 @@ the user, then stash, sync and pop before the write.
 5. Compute the **Virality Score** with `scripts/virality_score.py` — pass every verdict as
    `{"verdicts": {"<n>": "PASS|PARTIAL|FAIL", ...}}` (contract in `references/principles.md` →
    Scoring). Do not tally or round in prose.
+6. Run the **hook check**: rate the hero headline and `<title>`, the first line, and the hero
+   visual plus `og:image` against the 5 steps (Stop, Stay, Feel, Finish, Send) in
+   `references/hooked-titles-and-media.md`, PASS / PARTIAL / FAIL each with quoted evidence.
+   Finish fails whenever the hook promises what the page or product does not deliver. Report
+   it as `Hook check: N/5 PASS` under the Virality Score, never inside it; with no landing
+   page, `Hook check: not run (no landing page)`.
 
 ### Phase 3 — Prioritize fixes & write the report
 
 1. Read `references/report-template.md` and build the report in that exact shape: verdict
-   block → scorecard (all 32) → top fixes → what's working → caveats.
+   block → scorecard (all 32) → hook check → top fixes → what's working → caveats.
 2. Order the top fixes by **impact × ease**, hero/paywall/headline/proof/single-CTA first;
    merge principles sharing a root cause into one fix.
 3. Make each fix concrete enough to act on — the actual proposed headline, the tier to cut,
-   the CTA label — quoting **Now** and **Change**.
+   the CTA label — quoting **Now** and **Change**. A headline fix gives 3 candidates checked
+   against the hook checklist, recommended one first; a visual fix names the real screen to
+   capture and its alt text. Never put a number or credential the evidence lacks in a fix.
 4. Print the verdict block and top fixes inline, then ask the user to confirm writing the
    report. One confirmation covers the write and, when the output path is inside a git
    worktree, the sync.
@@ -171,6 +179,7 @@ After each phase, emit the report from `references/step-reports.md` — **Gather
 - All 32 principles scored with product-specific evidence quoted.
 - Virality Score and tier come from `scripts/virality_score.py` over all 32 verdicts;
   verdicts and evidence remain model-owned.
+- The hook check rates all 5 steps with quoted evidence and stays out of the Virality Score.
 - Top fixes are concrete, prioritized by impact×ease, with before/after suggestions.
 - Report written to viral-evaluation.md after the user's confirmation, or returned inline when
   declined; Step Completion Reports emitted per phase.
@@ -186,6 +195,7 @@ A `viral-evaluation.md` report (plus an inline summary and a `Result:`-first fin
 containing:
 - Overall verdict + Virality Score (e.g. 68 — Promising)
 - Scorecard table for all 32 principles
+- Hook check: the 5 steps (Stop, Stay, Feel, Finish, Send) for the headline and hero visual
 - Prioritized fixes with exact copy or code recommendations
 - What's already working
 - Caveats / low-confidence items
@@ -227,6 +237,8 @@ Optional and propose-only. After the run's result is delivered, run this check:
   PASS/PARTIAL/FAIL bars, confidence flags, and the `scripts/virality_score.py` scoring
   contract. **Load every run.**
 - `references/report-template.md` — the exact report shape, with a calibration example.
+- `references/hooked-titles-and-media.md` — the 5-step hook check (Phase 2 step 6) and the
+  checklist headline fixes use.
 - `references/final-report.md` — the final chat response: status rule (PASS / PARTIAL /
   BLOCKED), response shapes, and the reader-check criteria.
 - `references/repo-sync.md` — the confirm-first sync procedure for an output path inside a git

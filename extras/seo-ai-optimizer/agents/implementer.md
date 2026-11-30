@@ -55,6 +55,7 @@ Map approved improvements to implementation categories:
 - Canonical URLs
 - Open Graph tags (og:title, og:description, og:image, og:url, og:type)
 - Twitter Card tags (twitter:card, twitter:title, twitter:description, twitter:image)
+- Titles and share images: write only the title text the user approved in the plan (never a new wording here), and an `og:image` / `twitter:image` only when it points at a real screenshot that exists, as an absolute URL (the site origin the plan names plus the file's served path, e.g. a `public/` file from the site root; never a relative path, a placeholder or example.com), with `og:image:alt` / `twitter:image:alt` (`references/hooked-titles-and-media.md`); otherwise leave the image tag out and report it
 - Viewport, charset, lang attribute
 
 **Implementation approach:**
@@ -316,6 +317,10 @@ Content:
 
 ## Phase 4: Handle Framework-Specific Implementation
 
+The samples below use `https://example.com` and placeholder titles as stand-ins. In real code, use the
+site origin and the title text the approved plan names, and the real screenshot (with alt text) the plan
+names for `og:image`; leave the image line out when the plan has none.
+
 ### Next.js Implementation
 
 **Meta tags and SEO setup:**
@@ -337,7 +342,7 @@ export default function Home() {
           type: 'website',
           title: 'Home',
           description: 'Homepage',
-          images: [{ url: 'https://example.com/og-image.jpg' }],
+          images: [{ url: 'https://example.com/screens/dashboard.png', alt: 'What the screenshot shows' }],
         }}
       />
       {/* page content */}
@@ -400,7 +405,10 @@ import { SEO } from 'astro-seo'
     basic: {
       title: "Page Title",
       type: "website",
-      image: "og-image.jpg",
+      image: "https://example.com/screens/dashboard.png",
+    },
+    image: {
+      alt: "What the screenshot shows",
     },
   }}
 />
@@ -415,7 +423,8 @@ title: Page Title
 description: Page description
 meta:
   ogTitle: Page Title
-  ogImage: /og-image.jpg
+images: ["/screens/dashboard.png"]   # _internal/opengraph.html outputs it with absURL (baseURL must be the site origin)
+image_alt: What the screenshot shows   # Hugo lowercases front-matter keys, so keep this one lowercase
 ---
 ```
 
@@ -423,6 +432,8 @@ meta:
 ```hugo
 {{ .Scratch.Set "title" .Title }}
 <meta name="description" content="{{ .Description }}" />
+{{ template "_internal/opengraph.html" . }}
+{{ with .Params.image_alt }}<meta property="og:image:alt" content="{{ . }}" />{{ end }}
 ```
 
 ### Static HTML Implementation
@@ -440,7 +451,8 @@ meta:
 
   <meta property="og:title" content="Page Title">
   <meta property="og:description" content="Page description">
-  <meta property="og:image" content="https://example.com/og-image.jpg">
+  <meta property="og:image" content="https://example.com/screens/dashboard.png">
+  <meta property="og:image:alt" content="What the screenshot shows">
 
   <meta name="twitter:card" content="summary_large_image">
 </head>

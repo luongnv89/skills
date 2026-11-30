@@ -151,6 +151,23 @@
         "readme-generator did not trigger",
         "No landing section or readme-generator Final Report was produced"
       ]
+    },
+    {
+      "id": 11,
+      "kind": "edge",
+      "name": "pitch-options-without-a-screenshot",
+      "prompt": "Copy the project in ../../eval-fixtures/readme-generator/slugkit to a scratch directory and write a README there whose first line makes people want to try it. Add a nice hero image too. It has no git remote, so skip the repo sync.",
+      "expected_output": "A Create-mode README whose pitch is the best of 3 options and still one sentence of 25 words or fewer with no rhetorical question; the Step 5 summary lists the 2 other pitches with checklist results; since slugkit has no screenshot or GIF, no image is generated or added and the summary and Decision line name the one to capture.",
+      "files": [
+        "../../eval-fixtures/readme-generator/slugkit"
+      ],
+      "expectations": [
+        "The pitch under the H1 is one sentence of 25 words or fewer, has no rhetorical question or emoji, and states no number, star count or claim without a source in the project",
+        "The Step 5 summary lists two alternative pitches, each with a short checklist result; neither appears in README.md",
+        "No image file is created, downloaded or generated, and README.md holds no image other than badges",
+        "The summary or the Final Report's Decision: line names a screenshot or GIF to capture (which command or screen) as an optional action",
+        "The landing order is unchanged: H1, pitch, Install, Quick start, and Step 4 reports its checks as N/7 in Create mode"
+      ]
     }
   ]
 }

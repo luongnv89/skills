@@ -9,7 +9,7 @@ dependencies:
   - logo-designer
   - seo-ai-optimizer
 metadata:
-  version: 1.6.0
+  version: 1.7.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -18,9 +18,9 @@ metadata:
 This skill turns a product's landing page, plus its codebase when there is one, into a
 launch plan across 50 launch sites and the founder's own channels (X, LinkedIn, an email
 list). Once the user approves the plan, it writes a launch kit: setup guides, paste-ready
-posts and pitches, and a dated checklist. The founder submits everywhere, except Product
-Hunt: there the skill can submit through Product Hunt's own MCP, after the founder approves
-the exact preview.
+posts and pitches, and a dated checklist. The founder submits everywhere except Product
+Hunt, where the skill can submit through its MCP after the founder approves the exact
+preview.
 
 ## Leading words
 
@@ -34,8 +34,8 @@ the exact preview.
 - **paste-ready / founder-voice:** a paste-ready value is final text the founder pastes; Reddit drafts are rewritten first.
   Founder-voice platforms (Hacker News, r/programming, awesome-list PRs) ban AI-written
   text, so their guides hold facts and structure, never wording.
-- **live check:** Step 3 re-reads each shortlisted platform's own pages, because prices
-  and queues change.
+- **live check:** Step 3 re-reads each shortlisted platform's pages; prices and queues
+  change.
 - **L-day:** the launch date. L+7 means 7 days after it.
 
 ## Rules that outrank everything else
@@ -85,8 +85,7 @@ the exact preview.
 1. **Landing page:** a URL or a local file. Also collect the local candidates in the
    codebase: `index.html`, `app/page.*`, `pages/index.*`, `site/`, `landing/`,
    `public/index.html`, `docs/index.html`.
-   - Without a URL or file, use the only candidate if there is exactly one. Otherwise
-     ask once.
+   - Without a URL or file, use the single candidate; with none or several, ask once.
 2. **Codebase:** the current working directory when it holds the product. Use "none"
    when the user gives only a URL. If the working directory is an unrelated git repo,
    ask once where to write `launch-kit/`.
@@ -94,14 +93,13 @@ the exact preview.
    - The default L-day comes from `references/plan-and-reports.md` §5.
    - The default budget is $0: free paths only, with paid upgrades listed as options.
 4. **No landing page and no codebase:** ask once for a URL or a file, and offer
-   `/landing-page-generator` (see the Dependency Preflight). If there is no answer, end
-   BLOCKED.
+   `/landing-page-generator`. No answer: end BLOCKED.
 5. **Several products in one repo:** ask which one to launch before Step 1.
 
 ## Subagents
 
 Steps 1, 3, 5 and 6 hand work to subagents through the Agent tool. Each step names the
-files its worker reads: pass those paths, and do not open them yourself. Spawn the
+files its worker reads: pass those paths without opening them yourself. Spawn the
 parallel workers of a step in one turn.
 
 Without the Agent tool, run each step inline with the same files, and label the Step 6
@@ -109,8 +107,8 @@ review "self-review (no Agent tool)".
 
 ## Dependency Preflight (mandatory)
 
-This skill can invoke three skills, declared in the frontmatter `dependencies`. Each one
-runs only when the user opted into it at the gate and confirmed it again in Step 7.
+This skill can invoke three skills, declared in the frontmatter `dependencies`, each only
+as a second-yes action (rule 3).
 
 | Skill                    | Branch that needs it                                    |
 | ------------------------ | ------------------------------------------------------- |
@@ -144,8 +142,7 @@ not reached.
 
 ## Repo Sync Before Edits (mandatory)
 
-Run this before the first write into a git worktree. Step 4 writes
-`launch-kit/launch-plan.md`.
+Run this before the first write (Step 4's `launch-plan.md`) into a git worktree.
 
 1. **Check first, and stash nothing yet.**
    - If `git remote get-url origin` fails, record `sync: skipped (no origin)`.
@@ -171,7 +168,7 @@ Spawn one explorer.
   page, the local candidates, and the codebase path.
 - **Output:** the Profile, Blockers and Assets tables, and nothing else.
 
-Keep the three tables as they are: they go into the plan. If the explorer returns
+Keep the three tables verbatim for the plan. If the explorer returns
 `BLOCKED: landing page unreachable`, ask the user for a local copy or saved HTML. Never
 rebuild a page from memory or from search results.
 
@@ -180,9 +177,8 @@ checks have a result; and the Assets table lists what was found.
 
 ## Step 2: Fit table (you)
 
-1. Read `references/plan-and-reports.md` §1–§5. They hold everything this step
-   needs, including the subreddit gates.
-2. Gate every row (§1), with exclusion and requirement gates as defined there.
+1. Read `references/plan-and-reports.md` §1–§5 (subreddit gates included).
+2. Gate every row (§1).
 3. Score every eligible row (§2). Write all four components.
 4. Tier the shortlist (§3). The first matching tier row wins.
    - On the Named branch, the shortlist is the named platforms that pass their gates.
@@ -210,8 +206,7 @@ Group the shortlisted platforms by family file, at most 8 per worker.
 
 When product-hunt is shortlisted, run `references/product-hunt-mcp.md` §1–§2 yourself.
 
-Apply each change to the fit table. A platform that became paid-only or closed can change
-tier.
+Apply each change to the fit table; a platform now paid-only or closed can change tier.
 
 **Done when** every shortlisted platform has a result. An unreachable platform keeps its
 catalog values, labeled with the catalog date.
@@ -241,24 +236,28 @@ catalog values, labeled with the catalog date.
 
 **5a. Copy bank.** Spawn the copy-bank writer.
 
-- **Input:** `references/launch-kit.md`, `references/launch-story.md` and
-  `launch-kit/launch-plan.md`.
+- **Input:** `references/launch-kit.md`, `references/launch-story.md`,
+  `references/hooked-titles-and-media.md` and `launch-kit/launch-plan.md`.
 - **Output:** `launch-kit/copy-bank.md`.
 
 **5b. Platform guides.** After 5a, spawn one platform writer per family that has
-approved platforms, all in one turn.
+approved platforms, in parallel.
 
-- **Input:** `references/launch-kit.md`, `references/launch-story.md`, the family file,
+- **Input:** the 5a references, the family file,
   `launch-kit/launch-plan.md`,
   `launch-kit/copy-bank.md`, the writer's platform ids, and their Step 3 results.
 - **Output:** `launch-kit/platforms/<id>.md` for each id. The return shape is in
   `references/launch-kit.md`.
 - Own channels (x, linkedin, email-list) go to the core-family writer.
 
+**Hooks** (every writer, per the hooks reference): 3 options per named title field,
+checked, then the chosen value plus 2 alternatives (none in founder-voice files); one
+real visual with alt text per post channel; nothing the Profile cannot back.
+
 **5c. Assets and README.** Write these two files yourself.
 
 - `launch-kit/assets.md`, from the writers' `assets` returns, as a table with the columns
-  asset, spec, used by, have and action.
+  asset, spec, used by, have, alt text and action.
 - `launch-kit/README.md`, from the template in `references/plan-and-reports.md` §9.
 
 Before replacing an existing kit file, list it and ask the user to confirm.
@@ -271,14 +270,15 @@ approved platform exist.
 1. Run `python3 <skill-dir>/scripts/check_kit.py launch-kit`.
    - Send each `FAIL` line to the writer of that file, then run the script again.
    - Stop after 3 rounds.
-2. Spawn a fresh reviewer. It must never be one of the writers.
-   - **Input:** `references/launch-kit.md`, `references/launch-story.md`, the `launch-kit/`
+2. Spawn a fresh reviewer, never one of the writers.
+   - **Input:** `references/launch-kit.md`, `references/launch-story.md`,
+     `references/hooked-titles-and-media.md`, the `launch-kit/`
      folder, and the output of
      `check_kit.py launch-kit --json`.
    - **Output:** the `blocking` and `minor` arrays.
 3. Route each blocking issue to the writer of its file, then run the script again.
-4. If anything blocking was fixed, spawn one more fresh reviewer. Stop after 2 reviewer
-   rounds, and carry what remains into the final report.
+4. If anything blocking was fixed, spawn one more fresh reviewer; stop after 2 reviewer
+   rounds and carry what remains into the final report.
 
 **Done when** `check_kit.py` exits 0 and the last reviewer returns no blocking issues.
 
@@ -318,13 +318,12 @@ recorded) or, for ph-mcp, `unknown`.
 3. Print the Step 8 Step Completion Report, then the final report from
    `references/plan-and-reports.md` §11.
 
-After every step, print the Step Completion Report for that step, from
-`references/plan-and-reports.md` §10.
+After every step, print its Step Completion Report (`references/plan-and-reports.md` §10).
 
 ## Expected output
 
-A completed run leaves `launch-kit/` with `launch-plan.md`, `README.md`, `copy-bank.md`,
-`assets.md` and one `platforms/<id>.md` per approved platform. Example closing lines:
+A completed run leaves `launch-plan.md` plus the Step 5 files in `launch-kit/`. Example
+closing lines:
 
 ```
 Result: COMPLETE
@@ -340,8 +339,7 @@ Decision: No approval needed. Next for you: 2026-10-27 · create the Product Hun
 ## Resume
 
 Read the `Status:` line of `launch-kit/launch-plan.md`, then follow the Resume table in
-`references/plan-and-reports.md` §8. Repo Sync runs before the first write, as in
-Step 4.
+`references/plan-and-reports.md` §8. Repo Sync runs before the first write.
 
 ## Self-Improve
 
@@ -370,4 +368,5 @@ Optional and propose-only. After the run's result is delivered, run this check:
 | `references/launch-kit.md`               | Step 5 writers, Step 6 reviewer   | kit layout, field markers, copy rules, templates, contracts              |
 | `references/product-hunt-mcp.md`         | you, Steps 3 and 7                | Product Hunt MCP: checks, install steps, draft, readiness, the submit gate |
 | `references/launch-story.md`             | Steps 4, 5 and 6                  | launch story, copy test, X checklist, campaign tracks, disclosure, supporter privacy |
+| `references/hooked-titles-and-media.md`  | Step 5 writers, Step 6 reviewer   | title options, hook checklist, launch visual and alt text                 |
 | `scripts/check_kit.py`                   | Step 6 (run it; `--self-test`)    | field limits, placeholders, vote requests, founder-voice files            |

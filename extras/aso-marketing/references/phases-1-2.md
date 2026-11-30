@@ -124,6 +124,13 @@ Pick keywords the app can win at its current size (`aso_best_practices.md` → S
 - Proposed: "[proposed]"
 - Rationale: [keyword + conversion reasoning]
 
+#### Promotional Text (iOS)
+- Current: "[current]"
+- Proposed: "[proposed]"
+
+#### Title options
+- For the name, subtitle, promotional text and the Android title and short description: the 2 alternatives per field with character counts, checklist results and `Phase 3: pending` (`references/hooked-titles-and-media.md`)
+
 #### Keywords Field (iOS only)
 - Current: "[current]"
 - Proposed: "[proposed]"

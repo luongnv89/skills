@@ -29,6 +29,7 @@
   - Badge-gated free tiers are spelled out.
 - `scripts/check_kit.py` checks every field against its site's character limit before you paste anything.
 - **Product Hunt through its official MCP** (opt-in): when the MCP is connected, the skill builds a private draft from the approved kit, uploads the images, shows what is missing, and submits only after you answer "Submit exactly this" to the preview the MCP returns. Product Hunt's CEO says MCP launches are 3 times more likely to be featured (his claim, X, 2026-11-13). Without the MCP you get the install steps and the paste-ready guide.
+- **Hooked titles and launch visuals:** the Product Hunt tagline, the X post, the LinkedIn opening and the email subject each come as a chosen line plus 2 alternatives checked against a 7-item hook checklist (built on the 5 steps Stop, Stay, Feel, Finish, Send), and every post channel gets one real screenshot or demo with alt text. Founder-voice sites like Hacker News still get no wording, and no title promises what the product facts cannot back.
 
 ## When to Use
 
@@ -87,6 +88,7 @@ Give it a landing page URL or file, and run it from the product's repository whe
 | `references/product-profile.md`         | The explorer's contract: Profile, Launch blockers and Assets tables                                  |
 | `references/launch-kit.md`              | Kit layout, field markers, copy rules, platform-guide and founder-voice templates, writer and reviewer contracts |
 | `references/launch-story.md`            | Launch story, the three-part copy test, the X launch-post checklist, opt-in campaign tracks and the L-day rule, the disclosure rule, supporter privacy |
+| `references/hooked-titles-and-media.md` | Hooked titles and media (after Tuan Le's storytelling article): the 5 steps, the checklist, title options with 2 alternatives, one real launch visual with alt text, and where each applies in the kit |
 | `scripts/check_kit.py`                  | Checks field limits, placeholders, vote requests and founder-voice files (`--self-test` included)    |
 
 The platform facts were verified on 2026-10-22 from each site's own pages. Each run re-checks the sites it shortlists.

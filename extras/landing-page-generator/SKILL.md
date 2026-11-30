@@ -6,7 +6,7 @@ effort: high
 dependencies:
   - frontend-design
 metadata:
-  version: 2.2.0
+  version: 2.3.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -156,6 +156,7 @@ substitute a generic Hero/Problem/Solution layout when another framework applies
 
 **Content quality (all frameworks):**
 - Headlines: 10 words or fewer, value-led, specific to the audience
+- Hero headline and visual: run the title and visual steps in `references/hooked-titles-and-media.md`. Write 3 headline options and check each against its checklist; the chosen one goes in `Headline:`, the other 2 lead the A/B Test Ideas (a single-section request: `Alternatives:` lines). The hero visual is one real screenshot or demo from the brief, with alt text, or a `[proof needed]` marker naming it. The headline promises nothing the brief cannot back
 - Hero and marketing lines: the hero rules and copy test in `references/section-templates.md` → *Copywriting Best Practices*
 - Subheadlines: 1–2 sentences that expand the headline without repeating it
 - Body copy: active voice, benefit-led; address pain points with concrete scenarios where the template calls for them
@@ -250,6 +251,7 @@ Verify before delivering. When the run delivers companion pages only, only the c
   subset.
 - Chosen framework is named and consistently applied.
 - Hero headline is 10 words or fewer, specific, and value-led; the hero follows the hero rules and marketing lines pass the copy test.
+- The hero headline was chosen from 3 options checked against `references/hooked-titles-and-media.md`, the other 2 lead the A/B test ideas (or follow the section as `Alternatives:` lines), and the hero visual is a real image with alt text or a `[proof needed]` marker.
 - Every CTA starts with an action verb and states the outcome.
 - Unsupported proof is labeled `[proof needed]`; no fake claims are present.
 - Copy passes `references/anti-slop-rules.md`.

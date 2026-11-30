@@ -18,6 +18,7 @@
 - **Flags low-confidence verdicts** (OG-image punch, founder presence, emotional headline, novelty) so you know what still needs a human's eye
 - Honors **strategic context** ("our free tier is intentional") without quietly inflating the score
 - Every run ends with a `Result: PASS | PARTIAL | BLOCKED` line plus Evidence, Uncertainty and Decision
+- **Hook check:** rates the headline, first line and hero image or `og:image` against 5 steps (Stop, Stay, Feel, Finish, Send), with Finish failing any hook the page does not pay off; it sits next to the Virality Score and never changes it.
 
 ## When to Use
 
@@ -71,6 +72,7 @@ Then point it at a landing page (URL or file) and a codebase path. Add any strat
 | `references/step-reports.md` | Step Completion Report formats for the three phases |
 | `references/honest-evaluation.md` | The candor rules: no inflated scores, no invented flaws, labeled low-confidence |
 | `references/orchestrated-runs.md` | The member contract for orchestrators (`orchestrated-by`, `evidence-dir`, `skip-checks`, `output-dir`) |
+| `references/hooked-titles-and-media.md` | The 5-step hook check (Stop, Stay, Feel, Finish, Send) for the headline and hero visual, and the checklist headline fixes use |
 | `scripts/virality_score.py` | Deterministic Virality Score + tier helper, with unit tests in `tests/` |
 
 ## Output
