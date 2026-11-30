@@ -332,16 +332,26 @@ class ValuelessAttributeTests(AuditFixture):
             with self.subTest(tag=tag):
                 issues = self.page_issues(tag)
                 self.assertFalse(any("parse error" in m.lower() for m in issues), issues)
-                self.assertFalse(any("Missing meta description" in m for m in issues), issues)
+                self.assertIn("No JSON-LD structured data found", issues)  # the page's own checks ran
 
     def test_valueless_rel_href_and_src_do_not_skip_the_page(self):
         tags = '<link rel href="/x.css"><link rel="canonical" href>'
         issues = self.page_issues(tags, body='<img src alt="Logo" width="10" height="10"><a href>x</a>')
         self.assertFalse(any("parse error" in m.lower() for m in issues), issues)
 
+    def test_valueless_script_type_does_not_give_a_parse_error(self):
+        issues = self.page_issues("", body="<script type>var a = 1;</script>")
+        self.assertFalse(any("parse error" in m.lower() for m in issues), issues)
+        self.assertIn("No JSON-LD structured data found", issues)
+
     def test_valueless_img_alt_is_an_empty_alt_not_a_missing_one(self):
         issues = self.page_issues("", body='<img src="/a.png" alt width="10" height="10">')
         self.assertFalse(any("missing alt" in m.lower() for m in issues), issues)
+
+    def test_img_without_any_alt_is_still_missing(self):
+        issues = self.page_issues("", body='<img src="/a.png" alt width="10" height="10">'
+                                           '<img src="/b.png" width="10" height="10">')
+        self.assertIn("1 image(s) missing alt attribute", issues)
 
 
 class RawHtmlTests(AuditFixture):
@@ -349,6 +359,12 @@ class RawHtmlTests(AuditFixture):
         self.write("manifest.json", json.dumps(MANIFEST))
         self.write("page.html", page)
         return self.audit()
+
+    def test_valueless_href_and_script_type_in_live_page_do_not_abort_the_run(self):
+        report = self.live_evidence(CONTENT_PAGE.replace('<a href="#top">Top</a>', '<a href>x</a><script type>var a = 1;</script>'))
+        self.assertIn("raw_html", report)
+        baseline = self.live_evidence(CONTENT_PAGE)["raw_html"]["internal_links"]
+        self.assertEqual(report["raw_html"]["internal_links"], baseline)  # an empty href adds no link
 
     def shell_warnings(self, report):
         return [c for c in report["project_checks"] if "app shell" in c["message"]]
