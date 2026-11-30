@@ -149,13 +149,9 @@ def check_dockerfile(path, rel, out):
     alias = None
     arg_line = None
     in_stage = False
-    reported = False
-    pending = None  # (install, line): a system-package install seen after the copy
+    copies = {}  # copy line -> (src, install, install line, is a language install); one finding per copy
     for line, word, rest in logical_lines(text):
         if word == "FROM":
-            if pending is not None and not reported:
-                report_copy(rel, dirty, pending[0], pending[1], out)
-            pending = None
             if alias is not None:
                 stages[alias] = dirty
             toks = rest.split()
@@ -163,7 +159,6 @@ def check_dockerfile(path, rel, out):
             base = toks[0].lower() if toks else ""
             alias = toks[2].lower() if len(toks) >= 3 and toks[1].lower() == "as" else f"#{len(stages)}"
             dirty = stages.get(base)  # FROM an earlier stage inherits its copies
-            reported = False
             arg_line = None
             in_stage = True
             continue
@@ -194,23 +189,19 @@ def check_dockerfile(path, rel, out):
             if installs:
                 lang = [x for x in installs if not SYSTEM_INSTALL.match(x)]
                 inst = lang[0] if lang else installs[0]
-                if dirty is not None and not reported:
-                    if lang:
-                        report_copy(rel, dirty, inst, line, out)
-                        reported = True
-                        pending = None
-                    elif pending is None:
-                        pending = (inst, line)  # keep looking for the language install the user cares about
+                if dirty is not None:
+                    seen = copies.get(dirty[0])
+                    # Prefer the language install (the one the user waits on) over an earlier apt/apk line.
+                    if seen is None or (lang and not seen[3]):
+                        copies[dirty[0]] = (dirty[1], inst, line, bool(lang))
                 if arg_line is not None:
                     out.append(
                         f"{rel}:{arg_line[0]}  PER-BUILD-ARG  `{clean(arg_line[1])}` is declared before"
                         f" `{clean(inst)}` at line {line}; a new value reruns it (rule 6)"
                     )
                     arg_line = None
-    if pending is not None and not reported:
-        report_copy(rel, dirty, pending[0], pending[1], out)
-    if alias is not None:
-        stages[alias] = dirty
+    for copy_line, (src, inst, inst_line, _) in sorted(copies.items()):
+        report_copy(rel, (copy_line, src), inst, inst_line, out)
     d = os.path.dirname(path)
     if not (os.path.exists(os.path.join(d, ".dockerignore")) or os.path.exists(path + ".dockerignore")):
         out.append(f"{rel}:1  NO-DOCKERIGNORE  no .dockerignore beside it (assumes the build context is its folder; rule 3)")
@@ -218,16 +209,30 @@ def check_dockerfile(path, rel, out):
 
 def check_workflows(root, out):
     wdir = os.path.join(root, ".github", "workflows")
-    if not os.path.isdir(wdir):
+    real_root = os.path.realpath(root)
+    real_wdir = os.path.realpath(wdir)
+    if not os.path.isdir(real_wdir) or os.path.commonpath([real_wdir, real_root]) != real_root:
+        return  # absent, or a symlink out of the repo
+    try:
+        names = sorted(os.listdir(wdir))
+    except OSError as exc:
+        out.append(f".github/workflows:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
         return
-    for name in sorted(os.listdir(wdir)):
+    for name in names:
         if not name.endswith((".yml", ".yaml")):
             continue
         path = os.path.join(wdir, name)
         if not inside_regular_file(path, root):
             continue
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.read().splitlines()
+        try:
+            if os.path.getsize(path) > MAX_BYTES:
+                out.append(f".github/workflows/{clean(name)}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB")
+                continue
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().splitlines()
+        except OSError as exc:
+            out.append(f".github/workflows/{clean(name)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
+            continue
         text = "\n".join(lines)
         for n, l in enumerate(lines, 1):
             if re.search(r"docker/build-push-action|docker\s+(buildx\s+)?build\b|docker\s+compose\s+build", l):

@@ -127,6 +127,34 @@ class HostileInput(unittest.TestCase):
             self.assertNotIn("TOPSECRET", out)
             self.assertIn("# 0 Dockerfile(s) checked", out)
 
+    def test_workflows_folder_out_of_repo_or_unreadable(self):
+        build = "jobs:\n  b:\n    steps:\n      - run: docker build -t TOPSECRET .\n"
+        with tempfile.TemporaryDirectory() as outside, tempfile.TemporaryDirectory() as tmp:
+            (Path(outside) / "leak.yml").write_text(build)
+            (Path(tmp) / ".github").mkdir()
+            os.symlink(outside, Path(tmp) / ".github/workflows")
+            out = self.run_bounded(tmp)
+            self.assertNotIn("leak.yml", out)
+            self.assertNotIn("TOPSECRET", out)
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            return  # root reads mode-000 folders and files
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {".github/workflows/a.yml": build, "Dockerfile": "FROM a\nCOPY . .\nRUN npm ci\n"})
+            os.chmod(Path(tmp) / ".github/workflows/a.yml", 0)
+            try:
+                out = self.run_bounded(tmp)
+            finally:
+                os.chmod(Path(tmp) / ".github/workflows/a.yml", 0o644)
+            self.assertIn(".github/workflows/a.yml:1  UNREADABLE", out)
+            self.assertIn("Dockerfile:2  COPY-BEFORE-INSTALL", out)
+            os.chmod(Path(tmp) / ".github/workflows", 0)
+            try:
+                out = self.run_bounded(tmp)
+            finally:
+                os.chmod(Path(tmp) / ".github/workflows", 0o755)
+            self.assertIn(".github/workflows:1  UNREADABLE", out)
+            self.assertIn("Dockerfile:2  COPY-BEFORE-INSTALL", out)
+
     def test_fifo_and_directories_do_not_hang_or_crash(self):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkfifo(Path(tmp) / "Dockerfile")
@@ -174,6 +202,14 @@ class Precision(unittest.TestCase):
                 repo_with(tmp2, {"Dockerfile": "FROM debian\nCOPY . .\nRUN apt-get install -y curl\n",
                                  ".dockerignore": ""})
                 self.assertIn("before `apt-get install` at line 3", run(tmp2))
+
+    def test_one_finding_per_copy_across_inheriting_stages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {"Dockerfile": "FROM node:24 AS base\nCOPY . .\nRUN apt-get install -y curl\n"
+                                          "FROM base\nRUN npm ci\n", ".dockerignore": ""})
+            out = run(tmp)
+            self.assertEqual(out.count("COPY-BEFORE-INSTALL"), 1, out)
+            self.assertIn("Dockerfile:2  COPY-BEFORE-INSTALL  copies `.` before `npm ci` at line 5", out)
 
     def test_per_build_arg_matches_whole_names_and_prints_no_value(self):
         with tempfile.TemporaryDirectory() as tmp:
