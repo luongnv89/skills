@@ -243,6 +243,37 @@ class Precision(unittest.TestCase):
             self.assertIn("b/Dockerfile:2  COPY-BEFORE-INSTALL", out)
             self.assertIn("c/Dockerfile:2  COPY-BEFORE-INSTALL", out)
 
+    def test_two_phase_install_needs_the_same_tool_before_the_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {
+                "a/Dockerfile": "FROM python:3.13\nCOPY requirements.txt ./\nRUN python3 -m pip install -r requirements.txt\n"
+                                "COPY . .\nRUN pip3 install .\n",
+                "b/Dockerfile": "FROM node:24\nRUN npm install -g npm@10\nCOPY . .\nRUN npm ci\n",
+                "c/Dockerfile": "FROM python:3.13\nRUN pip install --upgrade pip\nCOPY . .\nRUN pip install -r requirements.txt\n",
+                "d/Dockerfile": "FROM rust:1.83\nRUN cargo install cargo-chef\nCOPY . .\nRUN cargo build --release\n",
+                "e/Dockerfile": "FROM python:3.13 AS deps\nCOPY uv.lock pyproject.toml ./\nRUN uv sync --no-install-project\n"
+                                "FROM deps\nCOPY . .\nRUN uv sync\n",
+            })
+            out = run(tmp)
+            self.assertNotIn("a/Dockerfile:4  COPY-BEFORE-INSTALL", out)
+            self.assertIn("b/Dockerfile:3  COPY-BEFORE-INSTALL", out)  # a global tool is not the project's deps
+            self.assertIn("c/Dockerfile:3  COPY-BEFORE-INSTALL", out)
+            self.assertIn("d/Dockerfile:3  COPY-BEFORE-INSTALL", out)
+            self.assertNotIn("e/Dockerfile:5  COPY-BEFORE-INSTALL", out)  # inherited from the deps stage
+
+    def test_apt_options_before_the_subcommand(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_with(tmp, {
+                "a/Dockerfile": "FROM debian:12\nRUN apt-get update && apt-get -y install curl\n",
+                "b/Dockerfile": "FROM debian:12\nRUN apt-get -qq update\nRUN apt-get -qq -y install curl\n",
+                "c/Dockerfile": "FROM debian:12\nCOPY . .\nRUN apt-get -y --no-install-recommends install curl\n",
+            })
+            out = run(tmp)
+            self.assertNotIn("a/Dockerfile:2  APT-SPLIT", out)
+            self.assertIn("b/Dockerfile:2  APT-SPLIT", out)
+            self.assertNotIn("b/Dockerfile:3  APT-SPLIT", out)
+            self.assertIn("c/Dockerfile:2  COPY-BEFORE-INSTALL", out)
+
     def test_names_the_language_install_not_apt(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo_with(tmp, {"Dockerfile": "FROM node:24\nCOPY . .\nRUN apt-get update && apt-get install -y curl\n"

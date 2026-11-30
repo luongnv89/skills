@@ -25,3 +25,7 @@
 26-global-tool-first	flag
 24-uv-pip	flag
 27-copy-glob-manifest	ok
+28-rust-stub-two-phase	ok
+29-uv-two-phase-sync	ok
+30-pip-requirements-then-project	ok
+31-poetry-no-root	ok

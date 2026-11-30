@@ -37,15 +37,41 @@ INSTALL = re.compile(
     r"|poetry\s+install|pipenv\s+(install|sync)|go\s+mod\s+download|bundle\s+install"
     r"|composer\s+install|cargo\s+(build|fetch|install)|dotnet\s+restore"
     r"|mvn\b[^;&|\n]{0,300}?dependency:(go-offline|resolve)|gradlew?\b[^;&|\n]{0,300}?\bdependencies|mix\s+deps\.get"
-    r"|apt-get\s+install|apt\s+install|apk\s+add|dnf\s+install|yum\s+install"
+    r"|(apt-get|apt|dnf|yum)(?:\s+-\S+){0,20}\s+install|apk(?:\s+-\S+){0,20}\s+add"
     r")",
     re.I,
 )
 SYSTEM_INSTALL = re.compile(r"(apt-get|apt|apk|dnf|yum)\s", re.I)
+# Option tokens (`-y`, `-qq`) may sit between apt-get and its subcommand; at most 20, so no runaway backtracking.
+APT_UPDATE = re.compile(r"(?<![\w-])apt(-get)?(?:\s+-\S+){0,20}\s+update")
+APT_INSTALL = re.compile(r"(?<![\w-])apt(-get)?(?:\s+-\S+){0,20}\s+install")
 MAX_BYTES = 1024 * 1024
 PER_BUILD_ARG = re.compile(
     r"(^|_)(SHA|COMMIT(_?SHA)?|REVISION|BUILD_?(DATE|TIME|NUMBER|ID)|TIMESTAMP|SOURCE_DATE_EPOCH|CACHEBUST)(_|$)|^GIT_", re.I
 )
+
+
+def tool_key(inst):
+    """The package manager an install line runs (`pip3`, `python -m pip` -> pip; `gradlew` -> gradle)."""
+    word = inst.lower().split()[0]
+    if word.startswith(("pip", "python")):
+        return "pip"
+    return "gradle" if word == "gradlew" else word
+
+
+def dependency_tool(match, cmd):
+    """tool_key of an install that fetches the project's dependencies, or None (system package, global tool)."""
+    inst = match.group(0).strip()
+    if SYSTEM_INSTALL.match(inst):
+        return None
+    # Arguments up to the next command separator, at most 300 chars: bounded work per install.
+    words = re.split(r"&&|;|\|\||\n", cmd[match.end():match.end() + 300], maxsplit=1)[0].split()
+    low = inst.lower()
+    if "-g" in words or "--global" in words or low.startswith("cargo install"):
+        return None  # a global tool, not the project's dependencies
+    if re.match(r"pip|python|uv\s+pip", low) and not any(w.startswith(("-r", "--requirement")) for w in words):
+        return None  # `pip install <tool>`; only `-r <file>` installs the project's dependencies
+    return tool_key(inst)
 
 
 def logical_lines(text):
@@ -178,17 +204,19 @@ def check_dockerfile(path, rel, out):
     pending = []  # per-build ARG/ENV (line, name) not yet reported against any install
     waiting = []  # per-build ARG/ENV reported against a system install, awaiting a language install
     in_stage = False
+    installed = set()  # tools that installed dependencies in this stage before its first source copy
     copies = {}  # copy line -> (src, install, install line, is a language install); one finding per copy
     args = {}  # per-build ARG/ENV line -> (name, install, install line, is a language install)
     for line, word, rest in logical_lines(text):
         if word == "FROM":
             if alias is not None:
-                stages[alias] = dirty
+                stages[alias] = (dirty, installed)
             toks = rest.split()
             toks = [t for t in toks if not t.startswith("--")]
             base = toks[0].lower() if toks else ""
             alias = toks[2].lower() if len(toks) >= 3 and toks[1].lower() == "as" else f"#{len(stages)}"
-            dirty = stages.get(base)  # FROM an earlier stage inherits its copies
+            dirty, installed = stages.get(base, (None, set()))  # FROM an earlier stage inherits its copies
+            installed = set(installed)
             pending, waiting = [], []
             in_stage = True
             continue
@@ -220,13 +248,18 @@ def check_dockerfile(path, rel, out):
             continue
         if word == "RUN":
             cmd = re.sub(r"--mount=\S+|--network=\S+|--security=\S+", "", rest)
-            if re.search(r"apt(-get)?\s+update", cmd) and not re.search(r"apt(-get)?\s+install", cmd):
+            if APT_UPDATE.search(cmd) and not APT_INSTALL.search(cmd):
                 out.append(f"{rel}:{line}  APT-SPLIT  `apt-get update` without `install` in the same RUN (rule 4)")
-            installs = [x.group(0).strip() for x in INSTALL.finditer(cmd)]
+            found = list(INSTALL.finditer(cmd))
+            installs = [x.group(0).strip() for x in found]
             if installs:
                 lang = [x for x in installs if not SYSTEM_INSTALL.match(x)]
                 inst = lang[0] if lang else installs[0]
-                if dirty is not None:
+                if dirty is None:
+                    installed.update(t for t in (dependency_tool(x, cmd) for x in found) if t)
+                elif lang and {tool_key(x) for x in lang} <= installed:
+                    pass  # two-phase layout: dependencies were installed before the source copy (rule 2)
+                else:
                     seen = copies.get(dirty[0])
                     # Prefer the language install (the one the user waits on) over an earlier apt/apk line.
                     if seen is None or (lang and not seen[3]):
