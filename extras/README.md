@@ -1,7 +1,7 @@
 # lstack-extras
 
 lstack-extras is the companion Claude Code plugin to
-[lstack](../skills/README.md): 32 first-party Agent Skills for product
+[lstack](../skills/README.md): 33 first-party Agent Skills for product
 planning, marketing and launch, App Store work, design and UX audits, SEO,
 agent fleets and machine setup. Many of them ship helper scripts (Python, shell,
 HTML/JS templates), so this plugin is offered only from this repository's
@@ -57,6 +57,7 @@ working in. That is the only network access many skills make.
 | aso-marketing | your git remote | none | none; store uploads are left to you | git |
 | brand-name-checker | web search/fetch: npm, PyPI, Homebrew, Debian/Ubuntu packages, social sites, domain registrars, WIPO, EUIPO, INPI | the candidate name | none | web search/fetch, git |
 | codebase-modernizer | package registries and advisory databases (npm, PyPI, Go proxy and vuln DB, crates.io and RustSec, RubyGems, Maven, Packagist, NuGet, pub.dev, Hex) unless `--offline`; Context7 (optional); your git remote | dependency names, versions and lockfile trees | none; read-only, never installs or upgrades | `dep_scan.sh` with npm, pip-audit, govulncheck, cargo audit and similar; local `tsc` |
+| codebase-optimizer | your git remote (sync before the baseline); GitHub via `gh` for linked issue text (optional); your package registry only for a dev dependency or verifier you approve at the gate | issue numbers to `gh`; package names to the registry | after your approval at the gate: creates the `optimize/<date>` branch and commits to it (new tests, benchmark harness, `verification/` files, removals of dead code and unused dependencies); never pushes, force-pushes, rewrites history, or edits or skips existing tests | git, python3, your project's own test, build and benchmark commands, and profilers or verifiers already installed (for example hyperfine, py-spy, pprof, TLC, Dafny, Kani, Z3); `gh` (optional) |
 | design-optimizer | the target URL and its robots.txt, sitemap.xml and llms.txt; headless browser via `browse`; isitagentready.com only through `website-agent-readiness` after you approve | HTTP requests for the public pages; the target URL | git fetch/pull in apply mode; no push | curl, python3, asm, git, delegated review skills |
 | dev-machine-setup | OS package repositories, npm registry, raw.githubusercontent.com, deb.nodesource.com, astral.sh, starship.rs, github.com plugin clones, claude.ai/install.sh | package and download requests only | each item needs your yes: `sudo` installs, `curl \| sh` and `irm \| iex` installers, `npm install -g`, `chsh`, shell rc edits (with backup), global git config, Windows app removal | brew, apt, dnf, pacman, winget, npm, curl, git, PowerShell |
 | dont-make-me-think | the target URL via `browse` (live-URL path only); your git remote (redesign mode) | page loads; screenshots are processed locally | UI edits after you confirm the diff; no commit | browse, asm, python3 (Pillow, OpenCV), git |

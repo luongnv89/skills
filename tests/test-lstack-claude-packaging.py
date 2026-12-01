@@ -276,7 +276,7 @@ class ClaudePackagingTests(unittest.TestCase):
         self.assertEqual((companion["name"], companion["source"]), ("lstack-extras", "./extras"))
         extras = json.loads((ROOT / "extras/.claude-plugin/plugin.json").read_bytes())
         self.assertEqual(extras["name"], "lstack-extras")
-        self.assertEqual(len(list((ROOT / "extras").glob("*/SKILL.md"))), 32)
+        self.assertEqual(len(list((ROOT / "extras").glob("*/SKILL.md"))), 33)
 
     def test_companion_plugin_entries_are_validated(self):
         manifest = json.loads((ROOT / BUILDER.MANIFEST).read_bytes())
