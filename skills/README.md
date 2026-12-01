@@ -24,7 +24,7 @@ when your request matches the skill's description. There is no `/lstack` entry
 point. To update, run `claude plugin marketplace update lstack`, then
 `claude plugin update lstack@lstack --scope user`.
 
-The same marketplace offers **lstack-extras**, 32 more skills for product,
+The same marketplace offers **lstack-extras**, 33 more skills for product,
 marketing, App Store, design/UX, agent fleets and machine setup, many with
 helper scripts: `claude plugin install lstack-extras@lstack --scope user`.
 

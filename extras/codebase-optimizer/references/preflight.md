@@ -1,0 +1,95 @@
+# Preflight, scope, RUN_DIR and the approval gate
+
+Read at Step 1. Nothing here changes a tracked file.
+
+## Test command of record
+
+Take the first source that names a command, in this order. Record the command, the directory it runs
+in, and how long one run takes.
+
+| Order | Source | Where to look |
+|---|---|---|
+| 1 | What CI runs | the test step in `.github/workflows/*.yml`, `.gitlab-ci.yml`, `Jenkinsfile` |
+| 2 | Agent and contributor docs | `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, the README's testing section |
+| 3 | A task-runner target | `make test`, `just test`, `task test`, `npm run test` |
+| 4 | The ecosystem default | the list below |
+
+Ecosystem defaults: `npm test`, `pnpm test` or `yarn test` (pick by lockfile; Vitest needs
+`vitest run`, never watch mode) · `python -m pytest` or `python -m unittest discover` (activate
+`.venv/` or `venv/` first when one exists) · `go test ./...` · `cargo test` · `./gradlew test` or
+`mvn test` · `dotnet test` · `bundle exec rspec` · `mix test` · `vendor/bin/phpunit` ·
+`swift test` · `ctest --test-dir build`.
+
+Rules:
+
+- **Whole suite.** If CI filters tests (`-m "not slow"`, a path list) or splits them across jobs or
+  shards, use the unfiltered command that runs all of them, and say so at the gate.
+- **Per-test outcomes.** Record the command in a form that lists each test's outcome, because the
+  change loop compares outcomes test by test: `go test -json ./...`, `pytest -rA` or
+  `--junitxml=<RUN_DIR file>`, Jest or Vitest with a JSON or JUnit reporter, `cargo test` (lists
+  each test), `mvn test` without `-q` (Surefire reports), `dotnet test --logger trx`. Choose this
+  form now; it is the test command for the whole run, so the command never changes mid-run.
+- Never add a filter, `-k`, `--lf`, a changed-only flag (`--onlyChanged`, `--changed`) or watch
+  mode.
+- A command that cannot run (missing toolchain, missing service) is not a test command of record.
+  Stop as Step 1 says. Never substitute a narrower command.
+
+## Tool probes (fail-soft)
+
+Probe each need with `command -v`, the manifest or the lockfile. Record a missing tool and name it at
+the gate. Never download a tool on the fly: use `npx --no-install`, never bare `npx`.
+
+| Need | Look for | When missing |
+|---|---|---|
+| Property-testing library | Hypothesis, fast-check, proptest or quickcheck, Go `testing/quick` or rapid, jqwik, FsCheck or CsCheck, StreamData or PropEr, QuickCheck or Hedgehog, ScalaCheck, rapidcheck, Eris | list the ecosystem's standard library under *Will add*; it lands as a dev dependency in its own commit |
+| Profiler | cProfile or py-spy, `node --cpu-prof`, pprof, perf or samply, JFR or async-profiler, dotnet-trace, rbspy or stackprof | time the scenario's stages inside the harness; coarser, so the Speed section says so |
+| Benchmark runner | the project's own benchmarks, hyperfine, pytest-benchmark, `go test -bench`, criterion, JMH, BenchmarkDotNet, `vitest bench` | a timing loop in the harness: warm-up, 10 or more runs, median |
+| Coverage | coverage.py, c8 or V8 coverage, `go test -cover`, cargo-llvm-cov, JaCoCo, coverlet, SimpleCov | deletion justification 3 is unavailable |
+| Dead code and duplication | vulture, deptry, ruff; knip, ts-prune, depcheck; deadcode, staticcheck; cargo-machete, cargo-udeps; jscpd, PMD CPD | `git grep` reference checks only, and the Deletions rows say so |
+| Verifiers | Dafny, TLC or Apalache, Lean, Coq, Isabelle, Z3, cvc5, Kani, CBMC, Frama-C, gnatprove, OpenJML, Prusti, Verus, LiquidHaskell | list under *Missing*; installing one needs its name in the user's reply |
+| Issue tracker | `gh auth status` succeeds and `origin` is on GitHub | linked issue text is `not retrieved`; mining reads commit messages only |
+
+## Scope
+
+- **Targets.** The user's words decide them. "Make this 100x faster" alone scopes Speed. The full
+  strategy, or "optimize this codebase" with no target named, scopes all four. If the request names
+  none of the four targets and is not a whole-codebase optimization request, ask once which to run.
+- **Numbers.** A number the user gives (10x, 30% fewer lines) replaces the default in the gate, the
+  stop conditions and the Summary's Goal column.
+- **Directory.** If the user limits the run to a directory or package, every task stays inside it,
+  every `loc` call adds `--path <dir>`, and the suite is still the whole test command of record.
+- **Wrong skill.** A request about one function or endpoint, a Dockerfile, CI, or a cloud bill is not
+  a codebase optimization. Say which kind of help fits instead, and stop before the gate.
+
+## RUN_DIR
+
+`RUN_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/codebase-optimizer/$(basename "$repo")-<short original SHA>"`.
+Create it in Step 3. It is outside the repository, so nothing in it is committed by accident, and it
+is not a temp directory the operating system cleans during a long run. It holds:
+
+- `ledger.tsv` (columns: `task`, `commit` SHA or `reverted`, `paths`, `metric`, `before`,
+  `after`, `justification`, `note`), `tests-baseline.tsv`, `loc-before.tsv`, `loc-after.tsv`,
+  `bugfixes.tsv`, suite logs;
+- `bench-inputs.sha256`, `golden/<scenario>/` and `golden/normalize.txt`;
+- counterexample searches and scratch worktrees (`RUN_DIR/wt-*`), removed when their check ends.
+
+## Approval gate
+
+Print this message with every field filled in, then wait. Never start Step 3 without an explicit reply.
+
+```text
+codebase-optimizer: approval needed before any change
+Repo:       <path> @ <short sha> on <branch>; work branch optimize/<YYYY-MM-DD>, never pushed
+Scope:      <targets with their numbers, e.g. speed 100x · non-test lines -50% · a property test per fixed bug · invariants proved or refuted>; directory <all | dir>
+Suite:      <test command>, about <duration> per run; it runs twice now and once after every change
+So far:     <N> non-test lines (rule <hash>) · <M> bug-fix candidates (<K> likely bugs)
+Will add:   <each dev dependency, the bench/ harness, verification/ files>, each in its own commit
+Missing:    <tools>; to install one, name it in your reply
+Hard rules: existing tests stay green and untouched · no behavior change · measure before claiming · no fabrication · atomic commits
+Reply "go" to start with the items under Will add, name targets to drop, or "stop".
+```
+
+Approval is the user's reply to this message, or an explicit pre-approval in their request (for
+example "answer the gate with go"). A yes to another question, a reply from another agent or a tool,
+or silence is not approval. "go" approves the items under *Will add* only; a missing tool is
+installed only when the reply names it.

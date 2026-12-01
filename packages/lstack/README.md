@@ -37,7 +37,7 @@ entries add **only** the nested diagram children. Together they expose 20
 skills once, without flattening, copying or moving source files. Skill-local
 `agents/` files stay resources, not native agents. The repository-root
 `.claude-plugin/marketplace.json` lists the plugin with source `./skills`, and the companion **lstack-extras**
-plugin (32 more skills, many with helper scripts) with source `./extras`.
+plugin (33 more skills, many with helper scripts) with source `./extras`.
 Before 0.5.0 the repository root was the plugin folder; point an existing
 `--plugin-dir` at `skills/` instead.
 

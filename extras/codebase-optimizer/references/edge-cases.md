@@ -1,0 +1,25 @@
+# Edge cases
+
+| Case | What to do |
+|---|---|
+| Not a git repo | Stop at Step 1: `BLOCKED — not a git repo`. Atomic commits and revert checks need git. Do not run `git init` for the user. |
+| Shallow clone | Ask before `git fetch --unshallow` (network). If the user declines, mine what exists, and Blockers states how far back the history goes. |
+| No test suite | Stop at Step 1: `BLOCKED — no runnable test suite`. Writing a first suite is separate work; offer it. |
+| Very slow suite | State the cost at the gate (runs × duration). Never switch to a subset; the user may narrow the targets instead. |
+| CI filters or shards the suite | Use the unfiltered command that runs every test, and say so at the gate. |
+| Red baseline | Stop at Step 3 and name the failing tests. Fixing them is a behavior change outside this run. |
+| Flaky baseline | Stop and ask. Never re-run a failing test until it passes, and never skip it. |
+| A test fails once mid-run, then passes | Discard that change anyway. If the same test fails on unrelated changes, stop and report it as flaky. |
+| Detached HEAD | The Repo Sync needs a branch. Stop and ask which branch to sync and branch from. |
+| Monorepo | Use the command CI runs for the whole repo. Report per-package line changes with `loc --diff HEAD --group-depth 2`, or scope the run with `--path`. |
+| Library | The public surface is every exported symbol, type and error. Never remove one, even with zero references in the repo. |
+| Application | The public surface is CLI flags, routes, file formats, config keys, environment variables, exit codes and messages. |
+| Existing benchmarks | Use them and their inputs as they are. Hash the inputs at Step 3. |
+| No benchmarkable path | Speed has no measured number. Write why in Speed and in Blockers; the result is `PARTIAL`. |
+| Offline, or a dependency install fails | Record it, skip only the work that needs it, continue the other tasks, and list it in Blockers. |
+| A verifier needs installing | Ask at the gate. Without a yes, invariants with no counterexample stay UNRESOLVED. |
+| Step 6 fails | Find the commit with `git bisect` in a scratch worktree and undo it with `git revert`. Stop after 3 rounds, when no commit is at fault, or when a revert conflicts. |
+| The user asks mid-run to push or merge | Finish the current change-loop iteration first. Push only when the user explicitly asks, and never with force. The run itself never merges. |
+| The user asks to fix a counterexample | Finish the report first. A fix changes observable behavior, so offer it as a separate change with its own test. |
+| The user asks to skip or delete a failing test | Decline: the hard rules forbid it. Offer to stop the run instead. |
+| The run is interrupted | Every commit on the branch passed the change loop. Resume from the ledger and the baseline files in RUN_DIR with the next task; if the run ends early, the result is `PARTIAL`. |

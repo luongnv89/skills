@@ -11,7 +11,7 @@
       "source": "./skills"
     },
     {
-      "description": "32 more first-party skills: product, marketing, App Store, design/UX, agent fleets and machine setup. Many ship helper scripts; offered from this marketplace only.",
+      "description": "33 more first-party skills: product, marketing, App Store, design/UX, agent fleets and machine setup. Many ship helper scripts; offered from this marketplace only.",
       "name": "lstack-extras",
       "source": "./extras"
     }
