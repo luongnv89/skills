@@ -276,6 +276,34 @@ class GuardTests(unittest.TestCase):
         self.assertIn("removed assertion or error-handling lines in non-test code: 1", out)
         self.assertIn("raise ValueError(x)", out)
 
+    def test_diff_prefix_config_does_not_hide_removals(self):
+        for key, value, extra in (("diff.noprefix", "true", ()),
+                                  ("diff.mnemonicPrefix", "true", ("--worktree",))):
+            with self.subTest(key=key):
+                self.repo.git("config", key, value)
+                try:
+                    if extra:
+                        self.repo.write("src/core.py", "def f(x):\n    return x\n")
+                    else:
+                        self.repo.commit("simplify " + key,
+                                         {"src/core.py": "def f(x):\n    return x\n"})
+                    code, out, _ = self.guard(*extra)
+                    self.assertEqual(code, 0, out)
+                    self.assertIn("removed assertion or error-handling lines in non-test code: 1",
+                                  out)
+                    self.assertIn("raise ValueError(x)", out)
+                finally:
+                    self.repo.git("config", "--unset", key)
+
+    def test_path_with_space_is_still_source(self):
+        self.repo.commit("spaced", {"src/my mod.py": "def g(x):\n    assert x\n    return x\n"})
+        base = self.repo.git("rev-parse", "HEAD").strip()
+        self.repo.commit("simplify", {"src/my mod.py": "def g(x):\n    return x\n"})
+        code, out, _ = self.repo.run("guard", "--base", base)
+        self.assertEqual(code, 0, out)
+        self.assertIn("removed assertion or error-handling lines in non-test code: 1", out)
+        self.assertIn("assert x", out)
+
     def test_removed_dash_dash_comment_does_not_hide_later_removals(self):
         self.repo.commit("lua", {"src/b.lua": "local function load(cfg)\n-- validate\n"
                                               "  assert(cfg)\n  return cfg\nend\n"})
