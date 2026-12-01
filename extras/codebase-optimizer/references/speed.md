@@ -25,7 +25,8 @@ when Speed is.
    value the scenario exists to produce.
 6. If Speed is in scope, measure: 2 warm-up runs, then at least 10 measured runs per scenario. Record
    the median, minimum and maximum, and the machine (OS, CPU model, core count). If max minus min
-   exceeds 10% of the median, add runs. If it stays noisy, say so under Uncertainty.
+   exceeds 10% of the median, add 10 runs once (at most 20 measured runs per scenario). If it stays
+   noisy, stop adding runs and say so under Uncertainty. Never wait or poll for machine load to drop.
 
 ## Profile, then optimize in order of measured impact
 
@@ -67,7 +68,8 @@ In Step 6:
 2. Create a worktree of the baseline commit, and build or install it from its own files.
 3. Run each scenario once on each side and compare with the golden outputs, to prove each side runs
    its own code.
-4. Measure both sides on the same machine, alternating worktree and `HEAD`, at least 10 runs each.
+4. Measure both sides on the same machine, alternating worktree and `HEAD`: 10 runs each, one round.
+   Apply the noise rule above once; keep the raw per-run times in `RUN_DIR/step6-bench.*`.
 
 Print the formula in the report.
 
@@ -77,3 +79,7 @@ Stop when the overall speedup reaches the target, or when every hotspot above 5%
 time was attempted with each applicable lever. For each hotspot left, Blockers gives its share, what
 was tried and the concrete reason, for example: "62% is network wait at `client.py:88`; requests are
 already batched; one round trip per call remains".
+
+Try each lever on a hotspot at most once; a reverted attempt is a Blockers line, not a reason to retry.
+Once Step 6 starts, the change loop is closed: an idea found later goes under Blockers as a next step,
+never a new commit.

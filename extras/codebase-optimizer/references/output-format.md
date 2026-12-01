@@ -41,7 +41,9 @@ Step 4, the change loop, has no block of its own. Each task's block reports its 
 | `Uncertainty:` | UNRESOLVED invariants, unverified reverts, noisy benchmarks, commits excluded by triage hint, out-of-scope targets, missing tools; inferences labeled `inferred` and assumptions labeled `assumed` | an estimate presented as a measurement |
 | `Decision:` | the approval the user must give (merging or reviewing the branch; fixing a counterexample in a separate change), or `No approval needed.`; then `Next:` with the user's next action | an invented approval gate |
 
-After the four lines, print the report's Summary table and the report's path.
+Nothing comes before `Result:` in the final message: the gate and step blocks were printed earlier
+and are not repeated. After the four lines, print the report's Summary table and the report's path.
+In `Uncertainty:`, prefix each assumption with `assumed:` and each inference with `inferred:`.
 
 ## Outcome to status
 

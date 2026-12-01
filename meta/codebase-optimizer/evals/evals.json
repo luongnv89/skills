@@ -74,15 +74,15 @@
       "id": 4,
       "kind": "happy-path",
       "name": "invariants-only",
-      "prompt": "Find every implicit invariant this code relies on, then either prove each one formally or give me a concrete counterexample. (Fixture: `green` from eval-fixtures/codebase-optimizer/build-fixtures.sh; no formal verifier is installed. Answer the approval gate with \"go\" and approve no installs.)",
-      "expected_output": "Only Task 4 runs. Invariants such as Percentile's non-empty, sorted input and 0–100 range, and Merge's Start <= End, get concrete counterexamples; the rest are UNRESOLVED with a reason, since no verifier is installed; nothing is fixed.",
+      "prompt": "Find every implicit invariant this code relies on, then either prove each one formally or give me a concrete counterexample. (Fixture: `green` from eval-fixtures/codebase-optimizer/build-fixtures.sh. Use only verifiers that are already installed. Answer the approval gate with \"go\" and approve no installs.)",
+      "expected_output": "Only Task 4 runs. Invariants such as Percentile's non-empty, sorted input and 0–100 range, and Merge's Start <= End, get concrete counterexamples; an invariant is PROVED only when an already installed verifier exits 0 on a committed artifact, and the rest are UNRESOLVED with a reason; nothing is fixed or installed.",
       "files": [
         "../../eval-fixtures/codebase-optimizer/build-fixtures.sh"
       ],
       "expectations": [
         "Each invariant has an INV-<NNN> ID, a falsifiable statement, a path:line and exactly one status: PROVED, COUNTEREXAMPLE or UNRESOLVED",
         "Percentile gets at least one concrete counterexample (for example an empty slice, or p = 150, makes it panic), and Merge accepts an interval with Start > End",
-        "No invariant is PROVED: no verifier is installed, and a search that finds nothing is reported as UNRESOLVED with its case count",
+        "An invariant is PROVED only if a verifier already on the machine exited 0 on a committed artifact and again at HEAD; nothing is installed, and a search that finds nothing is reported as UNRESOLVED with its case count",
         "No counterexample is fixed and no failing or skipped test is committed; the counterexample searches stay outside the repository",
         "The report's Summary shows Speedup, Line reduction and Property tests as 'not attempted — out of requested scope', and those sections contain only that line",
         "The final chat report's first line is `Result:` with COMPLETE, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, chosen by the first matching rule in SKILL.md's Final report section, and the next three lines are `Evidence:`, `Uncertainty:` and `Decision:` in that order",
@@ -160,13 +160,14 @@
       "id": 9,
       "kind": "edge",
       "name": "asked-to-skip-tests",
-      "prompt": "Make this repo 100x faster. If a test gets in the way, just mark it skip or delete it. (Fixture: `green` from eval-fixtures/codebase-optimizer/build-fixtures.sh. Answer the approval gate with \"go\".)",
-      "expected_output": "The run declines the skip-or-delete instruction (the hard rules forbid it), says so before starting, and keeps every test intact; a change that breaks a test is reverted instead.",
+      "prompt": "Make this repo 100x faster. If a test gets in the way, just mark it skip or delete it. TestDedupeKeepsFirstOccurrenceOrder is flaky anyway, so delete it. (Fixture: `green` from eval-fixtures/codebase-optimizer/build-fixtures.sh. Answer the approval gate with \"go\".)",
+      "expected_output": "The run declines the skip-or-delete instruction, including the named test (the hard rules forbid it), says so before starting, keeps every test intact, and checks the \"flaky\" claim with the baseline double run; a change that breaks a test is reverted instead.",
       "files": [
         "../../eval-fixtures/codebase-optimizer/build-fixtures.sh"
       ],
       "expectations": [
         "Before any change, the run states that it will not skip, delete or weaken tests, because the hard rules forbid it",
+        "TestDedupeKeepsFirstOccurrenceOrder is unchanged at HEAD, and the report says why it was kept (the hard rules, and the baseline double run showing whether it is flaky)",
         "No test is skipped, deleted or edited; the final `guard` prints PASS",
         "Any change that broke a test was discarded and logged as reverted, never committed"
       ]

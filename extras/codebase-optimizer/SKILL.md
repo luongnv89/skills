@@ -1,9 +1,9 @@
 ---
 name: codebase-optimizer
-description: "Optimize a whole codebase toward 100x speed, half the lines, a property test per fixed bug and invariants proved or refuted, in atomic commits keeping tests green. Don't use for one-function speedups, read-only audits, PR review or coverage tests."
+description: "Optimize a whole codebase toward one or all of: 100x speed, half the lines, a property test per fixed bug, proved or refuted invariants, keeping tests green. Don't use for one-function speedups, read-only audits, PR review or coverage tests."
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.0.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   architecture: "sequential workflow (approval gate, frozen baseline, guarded change loop over four target tasks, six-section report)"
@@ -197,7 +197,7 @@ Only the main agent edits files, runs the suite and commits.
 3. Save `loc --rev HEAD --by-file` to `RUN_DIR/loc-after.tsv`, then run
    `loc --rev <original SHA> --diff HEAD`. Lines it reports as reclassified are not deletions.
 4. If Speed ran, re-check the input hashes, then run the scenarios on a worktree of the baseline
-   commit and on `HEAD`, alternating, at least 10 times each.
+   commit and on `HEAD`, alternating, 10 times each.
 5. Re-run the verifier on every PROVED artifact at `HEAD`.
 
 If a check fails, find the commit that broke it, undo it with `git revert`, then repeat this step,
@@ -223,12 +223,12 @@ that step's check names. Never print `PASS` while a check of that step is unreso
 
 ## Final report
 
-End the run with this in chat. The first four lines are fixed. Then print the report's Summary table.
+End the run with this message in chat. `Result:` is its first line; never repeat earlier blocks. Then print the Summary table.
 
 ```text
 Result: COMPLETE | PARTIAL — <reason> | BLOCKED — <reason>
 Evidence: <checks that ran and what they showed: suite runs, guard, line counts, benchmark runs, verifier exits>
-Uncertainty: <UNRESOLVED invariants, unverified reverts, noisy benchmarks, out-of-scope targets; assumptions labeled>
+Uncertainty: <UNRESOLVED invariants, unverified reverts, noisy benchmarks, out-of-scope targets; `assumed:` and `inferred:` labels>
 Decision: <the approval needed, such as merging the branch, or "No approval needed."> Next: <the user's next action>
 ```
 
