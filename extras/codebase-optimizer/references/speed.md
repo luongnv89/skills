@@ -50,8 +50,9 @@ Extra checks for two levers:
 
 - **Caching** — the key covers every input the result depends on, invalidation is correct, memory is
   bounded, and nothing leaks between users or requests.
-- **Concurrency** — output order, the first error reported and shared-state safety stay the same. Run
-  the suite twice for each concurrency change, because a race can pass once.
+- **Concurrency** — output order, the first error reported, when it is reported (streaming input fails
+  as early as before) and shared-state safety stay the same. Run the suite twice for each concurrency
+  change, because a race can pass once.
 
 ## Measure each change
 

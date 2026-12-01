@@ -3,7 +3,7 @@ name: codebase-optimizer
 description: "Optimize a whole codebase toward one or all of: 100x speed, half the lines, a property test per fixed bug, proved or refuted invariants, keeping tests green. Don't use for one-function speedups, read-only audits, PR review or coverage tests."
 license: MIT
 metadata:
-  version: 1.0.1
+  version: 1.0.2
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   architecture: "sequential workflow (approval gate, frozen baseline, guarded change loop over four target tasks, six-section report)"
@@ -170,9 +170,8 @@ and the ledger has its row.
 
 ### Step 5 — The four tasks
 
-Run the tasks in this order; the report keeps the user's order. Deleting first spends no test or
-optimization on dead code. Property tests then guard the speed work. Invariants come last, so each
-status describes the final code.
+Run the tasks in this order; the report keeps the user's order. Deletion first avoids optimizing dead
+code, property tests then guard the speed work, and invariants last describe the final code.
 
 | Order | Task | Read first | Done when |
 |---|---|---|---|
@@ -188,6 +187,8 @@ Workers (Agent tool) may triage bug-fix commits or sweep modules for invariant c
 Only the main agent edits files, runs the suite and commits.
 
 ### Step 6 — Final verification at HEAD
+
+The change loop is closed: later ideas go under Blockers.
 
 1. Run the test command of record. Every test that passed at baseline must pass, no test may be
    skipped that was not skipped at baseline, and the collected count must be at least the baseline

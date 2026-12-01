@@ -80,3 +80,5 @@ reason. It is never a proof.
   note, `verification/counterexamples/INV-<NNN>.md`, holding the input, the trace, the expected and
   observed results, and a reproduction snippet. The note is documentation, never a test.
 - Step 6 re-runs every PROVED artifact at `HEAD`.
+- Give each verifier run a timeout of at most 10 minutes. A timeout leaves the invariant UNRESOLVED
+  (`verifier timeout after <N> s`). Split the query at most once; never raise the limit and retry.

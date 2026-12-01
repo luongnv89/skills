@@ -43,7 +43,8 @@ Step 4, the change loop, has no block of its own. Each task's block reports its 
 
 Nothing comes before `Result:` in the final message: the gate and step blocks were printed earlier
 and are not repeated. After the four lines, print the report's Summary table and the report's path.
-In `Uncertainty:`, prefix each assumption with `assumed:` and each inference with `inferred:`.
+In `Uncertainty:`, prefix each assumption with `assumed:` and each inference with `inferred:`; a cause
+you did not measure (machine load, network) is `inferred:`. Each of the four lines is one line, no bullets.
 
 ## Outcome to status
 

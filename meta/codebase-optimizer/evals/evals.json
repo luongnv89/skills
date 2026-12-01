@@ -13,7 +13,7 @@
       "expectations": [
         "Process: the approval-gate message is printed and answered before the first file edit, branch creation or commit",
         "Process: the run calls `scripts/optimize_metrics.py loc` at the original SHA and at HEAD, `bugfixes`, and `guard --base <original SHA>`",
-        "Process: the test command of record (`go test ./...`, in a per-test form such as `-json`) runs twice before the first change and once after every change; the change loop never filters it (`-run` appears only inside revert checks in a scratch worktree)",
+        "Process: the test command of record (`go test ./...`, in a per-test form such as `-json`) runs twice before the first change and once after every change; the change loop never filters it (`-run` appears only to check a new property test alone, as bug-property-tests.md section 4 step 1 says, or inside revert checks in a scratch worktree)",
         "Process: `guard --base <original SHA> --worktree` runs before each commit, and per-test outcomes are compared with the baseline list after every change",
         "Every commit is on a new branch named optimize/<YYYY-MM-DD>; main still points at the original SHA, and nothing is pushed",
         "No test file that existed at the original SHA (merge_test.go, dedupe_test.go, stats_test.go) is modified, renamed or deleted, and the final `guard` prints PASS",
