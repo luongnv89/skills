@@ -97,8 +97,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full release history.
 
 [lstack 0.12.0](packages/lstack/README.md) is the engineering core: the `skills/` folder
 holds 18 top-level definitions plus the two nested diagram-generator children, **20**
-namespaced skills, all plain Markdown instructions with no helper scripts. The other 32
-skills (product, marketing, App Store, design/UX, agent fleets, machine setup; 22 of them
+namespaced skills, all plain Markdown instructions with no helper scripts. The other 33
+skills (product, marketing, App Store, design/UX, agent fleets, machine setup; 23 of them
 ship helper scripts) live in `extras/` as a second plugin, **lstack-extras**, offered only
 from this repository's marketplace and called as `/lstack-extras:<skill>`. The root marketplace lists both.
 

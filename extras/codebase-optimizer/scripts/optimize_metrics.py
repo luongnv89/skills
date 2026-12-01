@@ -480,11 +480,16 @@ def count_markers(snap):
 
 def removed_error_lines(repo, base, head):
     args = ["diff", "-U0", "--no-color", "--no-ext-diff", base] + ([head] if head else [])
-    current, found = None, []
+    current, header, found = None, False, []
     for line in git(repo, *args).decode("utf-8", "replace").splitlines():
-        if line.startswith("--- "):
-            current = line[6:] if line.startswith("--- a/") else None
-        elif line.startswith("-") and not line.startswith("---") and current:
+        if line.startswith("diff --git "):
+            current, header = None, True
+        elif header and line.startswith("@@"):
+            header = False
+        elif header:
+            if line.startswith("--- "):
+                current = line[6:] if line.startswith("--- a/") else None
+        elif line.startswith("-") and current:
             if classify(current) == "source" and ERROR_LINE.search(line[1:]):
                 found.append((current, line[1:].strip()))
     return found

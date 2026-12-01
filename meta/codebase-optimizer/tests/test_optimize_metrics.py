@@ -276,6 +276,17 @@ class GuardTests(unittest.TestCase):
         self.assertIn("removed assertion or error-handling lines in non-test code: 1", out)
         self.assertIn("raise ValueError(x)", out)
 
+    def test_removed_dash_dash_comment_does_not_hide_later_removals(self):
+        self.repo.commit("lua", {"src/b.lua": "local function load(cfg)\n-- validate\n"
+                                              "  assert(cfg)\n  return cfg\nend\n"})
+        base = self.repo.git("rev-parse", "HEAD").strip()
+        self.repo.commit("simplify", {"src/b.lua": "local function load(cfg)\n"
+                                                   "  return cfg\nend\n"})
+        code, out, _ = self.repo.run("guard", "--base", base)
+        self.assertEqual(code, 0, out)
+        self.assertIn("removed assertion or error-handling lines in non-test code: 1", out)
+        self.assertIn("assert(cfg)", out)
+
     def test_worktree_mode_sees_uncommitted_and_untracked_changes(self):
         self.repo.write("tests/property/test_new.py", "def test_n():\n    pass\n")
         code, out, _ = self.guard("--worktree")
