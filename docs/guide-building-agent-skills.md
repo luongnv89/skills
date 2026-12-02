@@ -47,7 +47,7 @@ A skill is a folder containing:
 | `scripts/` | Optional | Executable code (Python, Bash, etc.) |
 | `references/` | Optional | Documentation loaded as needed |
 | `agents/` | Optional | Subagent prompts (`CLAUDE.md:19`) |
-| `docs/README.md` | Optional | Human-only catalog page; must start with AI-skip HTML comment (`CLAUDE.md:20`). In this repo it lives at `meta/<name>/docs/README.md`, outside the 512-file plugin folder |
+| `docs/README.md` | Optional | Human-only catalog page; must start with AI-skip HTML comment (`CLAUDE.md:20`). In this repo it lives at `meta/<name>/docs/README.md`, outside the installed skill folder |
 | `assets/` | Optional | Templates, fonts, icons used in output |
 
 ### Progressive Disclosure (Three Levels)

@@ -100,14 +100,14 @@ Hard rules for this catalog (`CLAUDE.md:28-42`):
 6. Never hand-edit `dist/`; regenerate via `package_skill.py`.
 7. Do not commit `*-workspace/` contents or secrets.
 8. Run `quick_validate.py` on any skill you touched before opening a PR.
-9. **`skills/` vs `extras/`.** `skills/` is the **lstack** plugin and is submitted to the Claude plugin directory as is, so everything in it must pass the directory's community rules: only Markdown, text, JSON, YAML and PNG/JPEG/GIF/WebP/ICO files; nothing that starts with `#!`; no package-manager configuration. A skill that needs scripts, HTML/JS/CSS templates or other code goes in `extras/` (the **lstack-extras** plugin, offered only from this repository's marketplace). `tests/test-lstack-claude-packaging.py` enforces this.
-10. **Frontmatter keys in `skills/`.** Top level of a `SKILL.md`: only `name`, `description`, `license` and `metadata`. Everything else (`version`, `author`, `effort`, `dependencies` as one comma-separated string, `compatibility`) is a quoted value under `metadata`, one level deep. Skill-local `agents/*.md`: only `name` and `description` at the top level, with `role`, `wave` and `version` under `metadata`. Skills in `extras/` may keep the older top-level `effort`, `dependencies` and `compatibility`; released asm versions read `dependencies` only at the top level.
+9. **One folder.** Every skill lives in `skills/<name>/` (suite children in `skills/<umbrella>/<child>/`), scripts and templates included. Keep only runtime files there: everything under a skill's folder ships with each installed copy.
+10. **Frontmatter keys.** Prefer only `name`, `description`, `license` and `metadata` at the top level of a `SKILL.md`, with `version`, `author`, `effort`, `dependencies` (one comma-separated string) and `compatibility` as quoted values under `metadata`. Older skills that keep `effort`, `dependencies` or `compatibility` at the top level are fine; released asm versions read `dependencies` only there. Skill-local `agents/*.md`: `name` and `description` at the top level, with `role`, `wave` and `version` under `metadata`.
 
 ### Eval Suites (`evals/evals.json`)
 
 A skill may ship a test set at `meta/<name>/evals/evals.json` (suite children: `meta/<umbrella>/<child>/evals/evals.json`). The canonical shape is defined by **skill-creator**, which is external to this repo (`CONTRIBUTING.md:18`, `:24-27`) — see `~/.claude/skills/skill-creator/references/schemas.md:9-45`.
 
-Suites and their input fixtures live outside the plugin folder, because `skills/` is the Claude plugin folder and the directory portal caps it at 512 files. Fixtures go in `eval-fixtures/<name>/` at the repository root. `meta/<name>/` sits at the same depth as `skills/<name>/`, so a case's `files` entries read `../../eval-fixtures/<name>/<fixture>` from either one.
+Suites and their input fixtures live outside `skills/`, so they never ship with installed copies. Fixtures go in `eval-fixtures/<name>/` at the repository root. `meta/<name>/` sits at the same depth as `skills/<name>/`, so a case's `files` entries read `../../eval-fixtures/<name>/<fixture>` from either one.
 
 The suite itself looks like this:
 

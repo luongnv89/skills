@@ -1,4 +1,4 @@
-"""Tests for extras/codebase-modernizer/scripts/dockerfile_cache_check.py.
+"""Tests for skills/codebase-modernizer/scripts/dockerfile_cache_check.py.
 
 Run: python3 -m unittest discover -s meta/codebase-modernizer/tests -p 'test_*.py' -v
 Fixtures: one Dockerfile per case, expected COPY-BEFORE-INSTALL verdict in
@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SCRIPT = ROOT / "extras/codebase-modernizer/scripts/dockerfile_cache_check.py"
+SCRIPT = ROOT / "skills/codebase-modernizer/scripts/dockerfile_cache_check.py"
 FIXTURES = HERE / "fixtures"
 
 

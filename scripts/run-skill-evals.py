@@ -95,11 +95,11 @@ def main() -> int:
                     help="write the full result set here")
     a = ap.parse_args()
 
-    matches = [p for root in ("skills", "extras")
+    matches = [p for root in ("skills",)
                for p in [REPO / root / a.skill, *REPO.glob(f"{root}/*/{a.skill}")]
                if (p / "SKILL.md").is_file()]
     if not matches:
-        print(f"✗ no skill at skills/{a.skill} or extras/{a.skill}", file=sys.stderr)
+        print(f"✗ no skill at skills/{a.skill}", file=sys.stderr)
         return 2
     repo_skill = matches[0]
 

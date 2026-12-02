@@ -25,7 +25,7 @@ Or via [agent-skill-manager (asm)](https://www.npmjs.com/package/agent-skill-man
 asm install github:luongnv89/skills:skills/automation-ready
 ```
 
-It runs five other lstack skills, so install them too: devops-pipeline, code-analysis-setup, verify-setup, agent-config and test-coverage. With `asm` on your PATH, a missing one is fetched only when its step runs.
+It runs five other skills from this catalog, so install them too: devops-pipeline, code-analysis-setup, verify-setup, agent-config and test-coverage. With `asm` on your PATH, a missing one is fetched only when its step runs.
 
 ## Usage
 
