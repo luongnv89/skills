@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Validates: every meta/*/evals/evals.json against the canonical eval schema
-# (suites live outside the skills/ plugin folder, which is capped at 512 files)
+# (suites live in meta/, outside the skills/ runtime folders)
 # Usage: python3 scripts/validate-evals.py [--path meta]
 #
 # The canonical shape is defined by skill-creator, which is external to this repo

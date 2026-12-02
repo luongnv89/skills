@@ -21,7 +21,7 @@ Skills are independent files. Works with Claude Code, Cursor, Windsurf, GitHub C
 
 ## What's New in 7.1.0
 
-This catalog release ships lstack and lstack-extras 0.13.0, and lstack-extras grows to 33 skills. [codebase-optimizer](extras/codebase-optimizer/) 1.0.2 is a new lstack-extras skill that pushes a repo toward four targets: faster code, fewer lines, a property test for each past bug fix, and proved or refuted invariants. It freezes a measured baseline, works on an `optimize/<date>` branch one atomic commit at a time with every existing test passing after each change, never weakens or skips a test, and ends with a measured `OPTIMIZATION_REPORT.md` that reports a missed target with its number. [devops-pipeline](skills/devops-pipeline/) 2.9.0 and [codebase-modernizer](extras/codebase-modernizer/) 1.6.0 now review Dockerfiles for layer caching: they flag builds that rebuild every layer after a one-file change and show how to fix the layer order, cache mounts and the GitHub Actions build cache, and [code-analysis-setup](skills/code-analysis-setup/) 1.0.1 notes that hadolint does not check layer order. [product-launch](extras/product-launch/) 1.7.0, [landing-page-generator](extras/landing-page-generator/) 2.3.0, [appstore-assets](extras/appstore-assets/) 1.6.0, [aso-marketing](extras/aso-marketing/) 1.9.0, [viral-product-evaluator](extras/viral-product-evaluator/) 1.9.0, [readme-generator](skills/readme-generator/) 1.2.0 and [seo-ai-optimizer](extras/seo-ai-optimizer/) pick each public title or first line from three options and keep two alternatives to test, put platform, store and accuracy rules ahead of the hook, and use one real screenshot or demo with alt text instead of generated media. seo-ai-optimizer 1.10.2 also no longer aborts its audit on HTML attributes written without a value, and its share-image samples use a real screenshot with alt text as an absolute URL. Nothing breaks an existing workflow, which is why this release is minor. Individual skills keep their own versions; the catalog release does not reset them to 7.1.0.
+This catalog release ships lstack and lstack-extras 0.13.0, and lstack-extras grows to 33 skills. [codebase-optimizer](skills/codebase-optimizer/) 1.0.2 is a new lstack-extras skill that pushes a repo toward four targets: faster code, fewer lines, a property test for each past bug fix, and proved or refuted invariants. It freezes a measured baseline, works on an `optimize/<date>` branch one atomic commit at a time with every existing test passing after each change, never weakens or skips a test, and ends with a measured `OPTIMIZATION_REPORT.md` that reports a missed target with its number. [devops-pipeline](skills/devops-pipeline/) 2.9.0 and [codebase-modernizer](skills/codebase-modernizer/) 1.6.0 now review Dockerfiles for layer caching: they flag builds that rebuild every layer after a one-file change and show how to fix the layer order, cache mounts and the GitHub Actions build cache, and [code-analysis-setup](skills/code-analysis-setup/) 1.0.1 notes that hadolint does not check layer order. [product-launch](skills/product-launch/) 1.7.0, [landing-page-generator](skills/landing-page-generator/) 2.3.0, [appstore-assets](skills/appstore-assets/) 1.6.0, [aso-marketing](skills/aso-marketing/) 1.9.0, [viral-product-evaluator](skills/viral-product-evaluator/) 1.9.0, [readme-generator](skills/readme-generator/) 1.2.0 and [seo-ai-optimizer](skills/seo-ai-optimizer/) pick each public title or first line from three options and keep two alternatives to test, put platform, store and accuracy rules ahead of the hook, and use one real screenshot or demo with alt text instead of generated media. seo-ai-optimizer 1.10.2 also no longer aborts its audit on HTML attributes written without a value, and its share-image samples use a real screenshot with alt text as an absolute URL. Nothing breaks an existing workflow, which is why this release is minor. Individual skills keep their own versions; the catalog release does not reset them to 7.1.0.
 
 **Upgrading from 7.0.0:**
 
@@ -88,7 +88,7 @@ This catalog release ships lstack and lstack-extras 0.13.0, and lstack-extras gr
 
 **Earlier upgrade guidance (from 2.0.0):**
 
-- `herdr-agent-comms` is now [**herdr-agent**](extras/herdr-agent/). Reinstall under the new name and update prompts; installers do not automatically remove the old installed copy, which can still trigger.
+- `herdr-agent-comms` is now [**herdr-agent**](skills/herdr-agent/). Reinstall under the new name and update prompts; installers do not automatically remove the old installed copy, which can still trigger.
 - `plan-to-issues` moved to [luongnv89/idd](https://github.com/luongnv89/idd); see the [installation note](#product-planning). Its epic output is now a static plan map with status maintained through native GitHub sub-issues. Update parsers expecting `- [x] #N — <id>` to accept `- #N — <id>`.
 - [**cleanup-project**](meta/cleanup-project/docs/README.md#migrating-from-branch-inspector) replaces `branch-inspector`. `convert-documents-to-markdown`, `fork-upstream-sync`, `opencode-sandbox`, `opencode-handoff`, `subagent-creator`, and the `website-cloner` suite are retired from this catalog. Existing installed copies are not automatically removed.
 
@@ -100,43 +100,15 @@ See [CHANGELOG.md](CHANGELOG.md) for the full release history.
 
 > Validate this runbook: `./scripts/validate-install.sh --check`
 
-### lstack: direct Claude Code plugin
+Every skill lives in [`skills/`](skills/), one folder per skill (suite children one level down).
+Install one, several or all of them with `npx skills`, agent-skill-manager, or the install scripts below.
 
-[lstack 0.13.0](packages/lstack/README.md) is the engineering core: the `skills/` folder
-holds 19 top-level definitions plus the two nested diagram-generator children, **21**
-namespaced skills, all plain Markdown instructions with no helper scripts. The other 33
-skills (product, marketing, App Store, design/UX, agent fleets, machine setup; 21 of them
-ship helper scripts) live in `extras/` as a second plugin, **lstack-extras**, offered only
-from this repository's marketplace and called as `/lstack-extras:<skill>`. The root marketplace lists both.
-
-```bash
-claude plugin marketplace add luongnv89/skills
-claude plugin install lstack@lstack --scope user
-claude plugin install lstack-extras@lstack --scope user   # optional
-```
-
-For one session from a trusted local checkout, run
-`claude --plugin-dir /absolute/path/to/checkout/skills` (add a second
-`--plugin-dir …/extras` for lstack-extras). Skills appear as
-`/lstack:code-review`, `/lstack:drawio-generator`, and so on. Upgrading from lstack
-0.4.0 or earlier: `--plugin-dir` now takes the checkout's `skills/` folder, not the
-repository root.
-
-Some members edit files, commit and push, install tools, call APIs or open GitHub
+Some skills edit files, commit and push, install tools, call APIs or open GitHub
 issues and PRs, each behind its own approval gates.
 [skills/README.md](skills/README.md#what-each-skill-runs-sends-or-fetches) lists what
 each skill runs, sends or fetches.
 
-Updates, Codex builds, ZIP exports, external prerequisites and directory-portal caveats
-are in the [lstack runbook](packages/lstack/README.md). Maintainers regenerate and check
-the plugin metadata from `packages/lstack/manifest.json` with:
-
-```bash
-python3 scripts/build-lstack.py --write-plugin-metadata
-python3 scripts/build-lstack.py --check-plugin-metadata
-```
-
-### Standalone skills (other agents or selected members)
+### npx skills (any agent)
 
 Pick one, several, or the whole catalog:
 
@@ -234,9 +206,9 @@ row per defect.
 
 | Task | Invoke | It runs |
 |---|---|---|
-| Optimize a website/app design | [**design-optimizer**](extras/design-optimizer/) | dont-make-me-think · ux-ax-review · viral-product-evaluator · website-agent-readiness, then frontend-design only if you opt in to apply fixes |
-| Optimize for SEO, AI-bot or app-store search | [**search-optimizer**](extras/search-optimizer/) | Web: seo-ai-optimizer · website-agent-readiness · viral-product-evaluator. App store: aso-marketing · viral-product-evaluator |
-| Take an idea to a build plan | [**product-planner**](extras/product-planner/) | idea-validator → prd-generator → (brand-name-checker) → tad-generator → tasks-generator, resuming from the furthest existing artifact |
+| Optimize a website/app design | [**design-optimizer**](skills/design-optimizer/) | dont-make-me-think · ux-ax-review · viral-product-evaluator · website-agent-readiness, then frontend-design only if you opt in to apply fixes |
+| Optimize for SEO, AI-bot or app-store search | [**search-optimizer**](skills/search-optimizer/) | Web: seo-ai-optimizer · website-agent-readiness · viral-product-evaluator. App store: aso-marketing · viral-product-evaluator |
+| Take an idea to a build plan | [**product-planner**](skills/product-planner/) | idea-validator → prd-generator → (brand-name-checker) → tad-generator → tasks-generator, resuming from the furthest existing artifact |
 | Review or improve code | [**code-review**](skills/code-review/) | One skill, four modes: review, perf, clean, cleanup |
 | Make a repo ready for agent automation | [**automation-ready**](skills/automation-ready/) | Surveys the repo, then runs only the steps you pick: devops-pipeline → code-analysis-setup → verify-setup → agent-config → test-coverage |
 | Draw a diagram | [**diagram-generator**](skills/diagram-generator/) | Routes to drawio-generator or excalidraw-generator |
@@ -270,13 +242,13 @@ These other task areas don't have a task skill. Each skill in them stands alone,
 |---|---|---|---|
 | [**code-review**](skills/code-review/) | 2.10.0 | high | Review or improve code — 4 modes: bugs/security, performance, clean-code audit, slop cleanup |
 | [**comment-audit**](skills/comment-audit/) | 1.0.0 | high | Sort every code comment as Tautology, Excuse, Stale or Decision Record; delete, file issues, write ADRs and ratchet a comment ban, each after your approval |
-| [**codebase-modernizer**](extras/codebase-modernizer/) | 1.6.0 | max | Whole-repo audit + phased, testable plan to modernize a stale or messy codebase |
-| [**codebase-optimizer**](extras/codebase-optimizer/) | 1.0.2 | max | Push a repo toward 100x speed, half the lines, a property test per past bug fix and proved-or-refuted invariants, in atomic commits that keep tests green, with a measured six-section report |
+| [**codebase-modernizer**](skills/codebase-modernizer/) | 1.6.0 | max | Whole-repo audit + phased, testable plan to modernize a stale or messy codebase |
+| [**codebase-optimizer**](skills/codebase-optimizer/) | 1.0.2 | max | Push a repo toward 100x speed, half the lines, a property test per past bug fix and proved-or-refuted invariants, in atomic commits that keep tests green, with a measured six-section report |
 | [**test-coverage**](skills/test-coverage/) | 1.10.0 | low | Target untested branches and edge cases |
-| [**user-test**](extras/user-test/) | 1.1.0 | high | Launch an app, API or CLI and test every feature as a real user; log bugs, perf and UX issues with evidence; fix and verify simple ones; report with a plan |
+| [**user-test**](skills/user-test/) | 1.1.0 | high | Launch an app, API or CLI and test every feature as a real user; log bugs, perf and UX issues with evidence; fix and verify simple ones; report with a plan |
 | [**verify-setup**](skills/verify-setup/) | 1.0.0 | high | Write a repo-local verify skill that boots and drives your web app, API or CLI end to end, with a feature map as its pass/fail rubric; run it three times and report flaky steps |
-| [**dont-make-me-think**](extras/dont-make-me-think/) | 1.8.0 | medium | Usability review using Krug's principles |
-| [**ux-ax-review**](extras/ux-ax-review/) | 1.4.0 | high | Evidence-backed human UX + AI/search AX audit and approval-gated improvement plan |
+| [**dont-make-me-think**](skills/dont-make-me-think/) | 1.8.0 | medium | Usability review using Krug's principles |
+| [**ux-ax-review**](skills/ux-ax-review/) | 1.4.0 | high | Evidence-backed human UX + AI/search AX audit and approval-gated improvement plan |
 
 **`code-review` has four modes** — pick by intent or pass `mode:<name>`:
 
@@ -305,22 +277,22 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**cleanup-project**](skills/cleanup-project/) | 1.1.2 | high | Review uncommitted changes, update ignore files, delete merged branches locally and on origin, end on clean main |
 | [**code-analysis-setup**](skills/code-analysis-setup/) | 1.0.1 | high | Plan a free static-analysis layer (lint, SAST, secrets, deps) across one or more repos, then merge it into existing hooks and CI after approval, with baselines and a timed hook |
 | [**devops-pipeline**](skills/devops-pipeline/) | 2.9.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
-| [**github-pages-publish**](extras/github-pages-publish/) | 1.1.2 | high | Publish or update a static site on GitHub Pages via GitHub Actions in any repo; URL returned only after a live check |
-| [**security-setup**](extras/security-setup/) | 1.6.4 | high | Local pre-commit secret scans, dep checks, static analysis, gated CI |
+| [**github-pages-publish**](skills/github-pages-publish/) | 1.1.2 | high | Publish or update a static site on GitHub Pages via GitHub Actions in any repo; URL returned only after a live check |
+| [**security-setup**](skills/security-setup/) | 1.6.4 | high | Local pre-commit secret scans, dep checks, static analysis, gated CI |
 | [**cut-release**](skills/cut-release/) | 4.0.0 | max | Autonomous release: version bumped everywhere, changelog, docs and landing page, tag, GitHub release, publish |
 
 ### Product Planning
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**product-planner**](extras/product-planner/) | 1.2.1 | high | One run from idea to sprint tasks: idea-validator → prd-generator → tad-generator → tasks-generator, resuming from existing files |
-| [**idea-validator**](extras/idea-validator/) | 1.11.0 | max | Market, feasibility, competitor checks for ideas |
-| [**viral-product-evaluator**](extras/viral-product-evaluator/) | 1.9.0 | high | Score codebase + landing page vs 32 viral principles |
-| [**product-launch**](extras/product-launch/) | 1.7.0 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
-| [**brand-name-checker**](extras/brand-name-checker/) | 1.9.0 | max | Trademark, domain, social, registry conflicts |
-| [**prd-generator**](extras/prd-generator/) | 1.7.0 | max | Structured PRD from idea or validate notes |
+| [**product-planner**](skills/product-planner/) | 1.2.1 | high | One run from idea to sprint tasks: idea-validator → prd-generator → tad-generator → tasks-generator, resuming from existing files |
+| [**idea-validator**](skills/idea-validator/) | 1.11.0 | max | Market, feasibility, competitor checks for ideas |
+| [**viral-product-evaluator**](skills/viral-product-evaluator/) | 1.9.0 | high | Score codebase + landing page vs 32 viral principles |
+| [**product-launch**](skills/product-launch/) | 1.7.0 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
+| [**brand-name-checker**](skills/brand-name-checker/) | 1.9.0 | max | Trademark, domain, social, registry conflicts |
+| [**prd-generator**](skills/prd-generator/) | 1.7.0 | max | Structured PRD from idea or validate notes |
 | [**tad-generator**](skills/tad-generator/) | 1.8.2 | max | Technical architecture document from PRD |
-| [**tasks-generator**](extras/tasks-generator/) | 1.7.0 | max | Sprint tasks and plan from PRD |
+| [**tasks-generator**](skills/tasks-generator/) | 1.7.0 | max | Sprint tasks and plan from PRD |
 
 > **`plan-to-issues` moved to [luongnv89/idd](https://github.com/luongnv89/idd)** (idd#502), next to the `issue-creator` it depends on: `asm install https://github.com/luongnv89/idd --skill plan-to-issues`, or the idd Claude Code plugin.
 
@@ -328,16 +300,16 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**ai-job-scout**](extras/ai-job-scout/) | 1.2.2 | high | Rank open AI roles for a candidate; verify location and application links; assess each company's product, project, and technical interest with cited evidence; filterable HTML report for larger searches |
+| [**ai-job-scout**](skills/ai-job-scout/) | 1.2.2 | high | Rank open AI roles for a candidate; verify location and application links; assess each company's product, project, and technical interest with cited evidence; filterable HTML report for larger searches |
 
 ### Frontend & Design
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
 | [**frontend-design**](skills/frontend-design/) | 1.6.0 | high | Production UIs with usability-first approach |
-| [**logo-designer**](extras/logo-designer/) | 1.11.0 | medium | 7 SVG logo variants plus PNG exports from project context |
+| [**logo-designer**](skills/logo-designer/) | 1.11.0 | medium | 7 SVG logo variants plus PNG exports from project context |
 | [**diagram-generator**](skills/diagram-generator/) | 1.5.1 | high | One entry point for diagrams — routes to draw.io XML or Excalidraw JSON |
-| [**design-optimizer**](extras/design-optimizer/) | 1.3.0 | high | One run to optimize a website/app design: usability, UX/AX, virality, agent readiness, opt-in fixes |
+| [**design-optimizer**](skills/design-optimizer/) | 1.3.0 | high | One run to optimize a website/app design: usability, UX/AX, virality, agent readiness, opt-in fixes |
 
 **Diagram generator engines** (install the umbrella or a single engine):
 
@@ -352,10 +324,10 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 |---|---|---|---|
 | [**doc-manager**](skills/doc-manager/) | 2.2.1 | medium | Generate/update docs to match code, cited to path:line, never invented |
 | [**readme-generator**](skills/readme-generator/) | 1.2.0 | high | Write or rewrite a README onboarding-first: pitch, install, the most common use with its output, then every detail |
-| [**landing-page-generator**](extras/landing-page-generator/) | 2.3.0 | high | Landing pages: marketing copy from a brief or a README (read only), with privacy, terms, changelog, and docs pages, built as HTML with frontend-design |
-| [**search-optimizer**](extras/search-optimizer/) | 1.3.0 | high | One run to optimize SEO, AI-bot and app-store search: web or store branch, one merged report |
-| [**seo-ai-optimizer**](extras/seo-ai-optimizer/) | 1.10.2 | high | Technical SEO + AI-bot directives |
-| [**website-agent-readiness**](extras/website-agent-readiness/) | 1.5.0 | high | Scan a live site for agent readiness, plan the gaps, file them as issues |
+| [**landing-page-generator**](skills/landing-page-generator/) | 2.3.0 | high | Landing pages: marketing copy from a brief or a README (read only), with privacy, terms, changelog, and docs pages, built as HTML with frontend-design |
+| [**search-optimizer**](skills/search-optimizer/) | 1.3.0 | high | One run to optimize SEO, AI-bot and app-store search: web or store branch, one merged report |
+| [**seo-ai-optimizer**](skills/seo-ai-optimizer/) | 1.10.2 | high | Technical SEO + AI-bot directives |
+| [**website-agent-readiness**](skills/website-agent-readiness/) | 1.5.0 | high | Scan a live site for agent readiness, plan the gaps, file them as issues |
 | [**oss-ready**](skills/oss-ready/) | 1.5.1 | low | Add OSS files and templates |
 | [**agent-config**](skills/agent-config/) | 2.4.0 | medium | AGENTS.md by default (CLAUDE.md on request), shadow-checked and evidence-pruned |
 
@@ -363,25 +335,25 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**aso-marketing**](extras/aso-marketing/) | 1.9.0 | max | App Store + Google Play keyword and metadata optimization |
-| [**appstore-assets**](extras/appstore-assets/) | 1.6.0 | high | Upload-ready App Store screenshots and creative assets for iPhone, iPad and Mac, including looping header and search videos, from code or a landing page |
-| [**appstore-review-checker**](extras/appstore-review-checker/) | 1.8.1 | high | Pre-submission audit vs Apple guidelines |
+| [**aso-marketing**](skills/aso-marketing/) | 1.9.0 | max | App Store + Google Play keyword and metadata optimization |
+| [**appstore-assets**](skills/appstore-assets/) | 1.6.0 | high | Upload-ready App Store screenshots and creative assets for iPhone, iPad and Mac, including looping header and search videos, from code or a landing page |
+| [**appstore-review-checker**](skills/appstore-review-checker/) | 1.8.1 | high | Pre-submission audit vs Apple guidelines |
 
 ### Tooling
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
 | [**cli-builder**](skills/cli-builder/) | 1.4.1 | high | 5-step CLI tool builder with approval gates and btop-inspired output |
-| [**ollama-optimizer**](extras/ollama-optimizer/) | 1.4.1 | medium | Hardware-aware Ollama tuning |
-| [**install-script-generator**](extras/install-script-generator/) | 2.4.0 | high | Cross-platform install.sh with env detection |
+| [**ollama-optimizer**](skills/ollama-optimizer/) | 1.4.1 | medium | Hardware-aware Ollama tuning |
+| [**install-script-generator**](skills/install-script-generator/) | 2.4.0 | high | Cross-platform install.sh with env detection |
 | [**opencode-runner**](skills/opencode-runner/) | 1.7.1 | medium | Delegate work to opencode free cloud models |
-| [**agent-profile**](extras/agent-profile/) | 1.1.0 | medium | Run a task with a saved agent profile (harness, harness profile, model, thinking level) built from the CLIs installed on this machine |
-| [**herdr-agent**](extras/herdr-agent/) | 3.3.2 | medium | Manage Herdr TUI agent fleets: tile panes, message/wait/read, steer, `help` |
-| [**hc-agent**](extras/hc-agent/) | 1.0.0 | medium | Manage Herdr desktop app agent fleets via hc and herdr-app: split, prompt/wait/read, steer, `help` |
-| [**rex-agent**](extras/rex-agent/) | 1.1.0 | medium | Manage Rex agent fleets: equal columns, prompt/wait/read via program status, steer, `help` |
-| [**issue-work-loop**](extras/issue-work-loop/) | 1.10.0 | max | Resolve one GitHub issue via a Herdr (TUI or desktop app) implementer→reviewer loop until CLEAN |
-| [**tmux-agent-comms**](extras/tmux-agent-comms/) | 2.5.0 | medium | Spawn, message, read CLI agents in tmux |
-| [**dev-machine-setup**](extras/dev-machine-setup/) | 0.11.1 | high | Gap-driven dev machine setup/tune-up across macOS, Linux, Windows |
+| [**agent-profile**](skills/agent-profile/) | 1.1.0 | medium | Run a task with a saved agent profile (harness, harness profile, model, thinking level) built from the CLIs installed on this machine |
+| [**herdr-agent**](skills/herdr-agent/) | 3.3.2 | medium | Manage Herdr TUI agent fleets: tile panes, message/wait/read, steer, `help` |
+| [**hc-agent**](skills/hc-agent/) | 1.0.0 | medium | Manage Herdr desktop app agent fleets via hc and herdr-app: split, prompt/wait/read, steer, `help` |
+| [**rex-agent**](skills/rex-agent/) | 1.1.0 | medium | Manage Rex agent fleets: equal columns, prompt/wait/read via program status, steer, `help` |
+| [**issue-work-loop**](skills/issue-work-loop/) | 1.10.0 | max | Resolve one GitHub issue via a Herdr (TUI or desktop app) implementer→reviewer loop until CLEAN |
+| [**tmux-agent-comms**](skills/tmux-agent-comms/) | 2.5.0 | medium | Spawn, message, read CLI agents in tmux |
+| [**dev-machine-setup**](skills/dev-machine-setup/) | 0.11.1 | high | Gap-driven dev machine setup/tune-up across macOS, Linux, Windows |
 
 ---
 
@@ -391,7 +363,7 @@ Most skills are `skills/<name>/`. Multi-phase products live under a suite folder
 
 Current suite: [diagram-generator](skills/diagram-generator/) (draw.io + Excalidraw engines behind one router). Install the umbrella or any child. Installers discover both levels.
 
-Task orchestrators ([design-optimizer](extras/design-optimizer/), [search-optimizer](extras/search-optimizer/), [product-planner](extras/product-planner/)) stay flat at `skills/<name>/`. Their members are ordinary top-level skills, and a member can belong to more than one task: viral-product-evaluator and website-agent-readiness serve both design and search. Each orchestrator checks for its members in a Dependency Preflight and tells you how to install any that are missing.
+Task orchestrators ([design-optimizer](skills/design-optimizer/), [search-optimizer](skills/search-optimizer/), [product-planner](skills/product-planner/)) stay flat at `skills/<name>/`. Their members are ordinary top-level skills, and a member can belong to more than one task: viral-product-evaluator and website-agent-readiness serve both design and search. Each orchestrator checks for its members in a Dependency Preflight and tells you how to install any that are missing.
 
 Mirror the layout for your own multi-skill products.
 
@@ -447,29 +419,22 @@ No. They only guide the agent during development.
 
 ```
 .
-├── skills/                  # lstack plugin: engineering skills, no code files (directory-submittable)
+├── skills/                  # Every skill, one folder each
 │   ├── <name>/
 │   │   ├── SKILL.md         # Required: frontmatter + instructions
 │   │   ├── references/      # Loaded on demand
-│   │   └── agents/          # Optional subagent prompts
+│   │   ├── agents/          # Optional subagent prompts
+│   │   └── scripts/         # Optional helpers
 │   ├── <umbrella>/<child>/  # Suite children (install.sh discover_skills)
-│   ├── README.md            # Plugin directory listing page
-│   └── .claude-plugin/      # Generated plugin.json
-├── extras/                  # lstack-extras plugin: the other skills, scripts allowed
-│   ├── <name>/scripts/      # Optional helpers
-│   ├── README.md            # Listing page and data-handling table
-│   └── .claude-plugin/      # Hand-written plugin.json
-├── meta/<name>/             # Non-runtime files, kept out of the 512-file plugin folder
+│   └── README.md            # Catalog listing and data-handling table
+├── meta/<name>/             # Non-runtime files, kept out of installed copies
 │   ├── docs/README.md       # Human-facing docs
 │   ├── evals/evals.json     # Trigger/behavior suites
 │   └── tests/               # Tests for the skill's scripts
 ├── eval-fixtures/<name>/    # Eval input fixtures
-├── packages/lstack/         # lstack manifest + runbook
-├── scripts/                 # Build, validation and eval runners
-├── tests/                   # lstack packaging tests
+├── scripts/                 # Validation and eval runners
 ├── docs/                    # GitHub Pages site, guides, brand assets
 ├── examples/                # Worked examples (logo-designer case study)
-├── .claude-plugin/          # Root marketplace.json
 ├── .claude/agents/          # Maintainer subagents for this repo
 └── install.sh / remote-install.sh
 ```

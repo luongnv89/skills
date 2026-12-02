@@ -3,18 +3,18 @@ name: rex-agent tests
 on:
   pull_request:
     paths:
-      - "extras/rex-agent/scripts/**"
+      - "skills/rex-agent/scripts/**"
       - "meta/rex-agent/tests/**"
-      - "extras/rex-agent/SKILL.md"
-      - "extras/rex-agent/references/**"
+      - "skills/rex-agent/SKILL.md"
+      - "skills/rex-agent/references/**"
       - ".github/workflows/rex-agent-tests.yml"
   push:
     branches: [main]
     paths:
-      - "extras/rex-agent/scripts/**"
+      - "skills/rex-agent/scripts/**"
       - "meta/rex-agent/tests/**"
-      - "extras/rex-agent/SKILL.md"
-      - "extras/rex-agent/references/**"
+      - "skills/rex-agent/SKILL.md"
+      - "skills/rex-agent/references/**"
       - ".github/workflows/rex-agent-tests.yml"
 
 permissions:
@@ -35,10 +35,10 @@ jobs:
       - name: Byte-compile Python scripts
         run: |
           python3 -m py_compile \
-            extras/rex-agent/scripts/agent.py \
-            extras/rex-agent/scripts/grid.py \
-            extras/rex-agent/scripts/launch_profile.py \
-            extras/rex-agent/scripts/rexlib.py \
+            skills/rex-agent/scripts/agent.py \
+            skills/rex-agent/scripts/grid.py \
+            skills/rex-agent/scripts/launch_profile.py \
+            skills/rex-agent/scripts/rexlib.py \
             meta/rex-agent/tests/fake_rex.py
 
       - name: Run unit tests (fake rex CLI, no Rex app needed)

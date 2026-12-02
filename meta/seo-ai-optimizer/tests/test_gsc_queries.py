@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 
-SKILL_DIR = Path(__file__).resolve().parents[3] / "extras" / "seo-ai-optimizer"
+SKILL_DIR = Path(__file__).resolve().parents[3] / "skills" / "seo-ai-optimizer"
 SCRIPT = SKILL_DIR / "scripts" / "gsc_queries.py"
 sys.path.insert(0, str(SCRIPT.parent))
 

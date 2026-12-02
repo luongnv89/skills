@@ -20,7 +20,7 @@ import unittest
 from pathlib import Path
 
 
-SCRIPT = (Path(__file__).resolve().parents[3] / "extras" / "website-agent-readiness"
+SCRIPT = (Path(__file__).resolve().parents[3] / "skills" / "website-agent-readiness"
           / "scripts" / "render_plan.py")
 sys.path.insert(0, str(SCRIPT.parent))
 

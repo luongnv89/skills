@@ -1,4 +1,4 @@
-"""Tests for extras/codebase-optimizer/scripts/optimize_metrics.py.
+"""Tests for skills/codebase-optimizer/scripts/optimize_metrics.py.
 
 Run: python3 -m unittest discover -s meta/codebase-optimizer/tests -p 'test_*.py' -v
 Each test builds a throwaway git repository in a temporary directory, so the
@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SCRIPT = ROOT / "extras/codebase-optimizer/scripts/optimize_metrics.py"
+SCRIPT = ROOT / "skills/codebase-optimizer/scripts/optimize_metrics.py"
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "Fixture", "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
     "GIT_COMMITTER_NAME": "Fixture", "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
