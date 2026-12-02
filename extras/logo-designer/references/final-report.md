@@ -18,10 +18,12 @@ Apply the first row that matches:
 |--------|------|
 | `COMPLETE` | All 7 SVGs, every Phase 3b PNG at its measured size, and `brand-showcase.html` are written, the Phase 3 geometry verification passed (the `d=""` strings match across variants, or are correctly scaled via `transform`), and render Gates 1–3 ran and passed with no open finding (`references/render-inspect.md`). |
 | `PARTIAL` | Files were written and at least one holds: a variant is missing, the geometry verification still fails after re-running it, the showcase page was not written, an SVG contains an embedded raster, `<text>` or an effect the bans forbid, no rasterizer was found, a PNG is missing or has the wrong size, or a render gate could not run or still has an open finding (`references/render-inspect.md`, *When a gate cannot run*). |
-| `BLOCKED` | No files were written: the user gave no product context after one request, the decision-sheet or wordmark-casing confirmation went unanswered and the user ended the run, or Repo Sync stopped on a conflict. |
+| `BLOCKED` | No files were written: the user gave no product context after one request, the concept pick, the decision-sheet or the wordmark-casing confirmation went unanswered and the user ended the run, or Repo Sync stopped on a conflict. |
 
-A question that awaits the user's answer (product context, decision-sheet approval,
-wordmark casing) does not end the run. If the user ends the run without answering, the status is
+Files written means deliverables in `/assets/logo/`; the concept board's previews in
+`$preview` (`references/concept-board.md`) never count. A question that awaits the
+user's answer (product context, the concept pick, decision-sheet approval, wordmark
+casing) does not end the run. If the user ends the run without answering, the status is
 `BLOCKED`.
 
 ## PARTIAL example
@@ -70,8 +72,9 @@ Decision: Resolve the conflict on the branch or tell me to continue without sync
   3 read-back of the five compared variants, the svg-reviewer's findings, the rasterizer
   used and each PNG's measured dimensions (from `file` or `magick identify`, never copied
   from the size table), the effects-and-bans check of the SVGs (svg-reviewer) and of
-  `brand-showcase.html` (the page check in `references/brand-showcase.md`), the
-  canonical mark's layer count against the confirmed decision, each render gate that ran
+  `brand-showcase.html` (the page check in `references/brand-showcase.md`), the concept
+  board (the concepts shown, the round and the user's pick), the canonical mark's layer
+  count against the confirmed decision, each render gate that ran
   (sizes, backgrounds, the findings it fixed and any layer it cut), and the `sync:` record (`sync: skipped (...)` or `sync: failed
   (...)`; a failed sync that stopped the run is the `BLOCKED` reason). Cite a file name
   for each failure. Cite only checks that ran, never an adjective ("elegant",

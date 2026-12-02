@@ -15,15 +15,20 @@ read a PNG as an image. `svg-reviewer` stays a markup review.
 A render nobody looked at is not a pass. Open every preview with the image-reading
 tool (Read on the PNG). Name each finding by file, size and background.
 
-## Setup (start of Phase 3)
+## Setup (start of Phase 2)
 
-Detect the rasterizer once, by `references/png-export.md` *Step 2*, and reuse it in
-Phase 3b. Also look for a Chrome or Chromium binary whichever rasterizer won, by the
-same list in *Step 2*, and set `CHROME` to it: Gate 3's screenshots need it. Previews go to a temporary directory, never into `/assets/logo/` or `png/`,
-which hold only deliverables:
+Detect the rasterizer once, by `references/png-export.md` *Step 2*, and reuse it for
+the concept board (`references/concept-board.md`), the gates and Phase 3b. Also look
+for a Chrome or Chromium binary whichever rasterizer won, by the same list in *Step 2*, and set `CHROME` to it: the concept board and Gate 3's screenshots need it. Previews go to a temporary directory, never into `/assets/logo/` or `png/`,
+which hold only deliverables. Shell variables may not survive between commands, and the
+concept board waits for the user, so print both paths and write every later command
+with them:
 
 ```bash
-preview="$(mktemp -d)"
+CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+mac_chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+[ -z "$CHROME" ] && [ -x "$mac_chrome" ] && CHROME="$mac_chrome"
+preview="$(mktemp -d)"; echo "preview=$preview CHROME=$CHROME"
 ```
 
 Render an SVG at `S`×`S` px on background `BG`:
@@ -78,6 +83,9 @@ Run it as soon as `logo-mark.svg` exists, before `svg-generator` derives anythin
 4. **Fail:** redraw `logo-mark.svg` and run Gate 1 again. After three failed redraws,
    show the user the findings with the renders and ask for a direction. A changed
    decision goes back through Phase 2. Never derive variants from a failing mark.
+   A redraw is a mark the user has not seen: show the passing redraw on a one-card
+   board and get the user's yes before deriving variants (`references/concept-board.md`,
+   *Step 6*).
 5. **Pass:** give `svg-generator` the gated mark's literal `d=""` strings.
 
 ## Gate 2: favicon, before svg-reviewer
@@ -158,7 +166,7 @@ written. `$CHROME` is the Chrome or Chromium binary found in *Setup*.
 
 | Missing | What still runs | Final status |
 |---------|-----------------|--------------|
-| No rasterizer | Gates 1 and 2 check geometry only: clearance in units, contrast by the formula, the layer cut by reasoning. Gate 3 has no PNGs. Say the renders did not run | `PARTIAL` (already, for the missing PNGs) |
+| No rasterizer | Gates 1 and 2 check geometry only: clearance in units, contrast by the formula, the layer cut by reasoning. Gate 3 has no PNGs. Say the renders did not run. The concept board still opens: the browser draws its SVGs | `PARTIAL` (already, for the missing PNGs) |
 | `magick` | Every render, viewed unenlarged | Unchanged; `Uncertainty:` names it |
 | Chrome | The PNG check of Gate 3; no screenshots | `PARTIAL`; `Decision:` names installing Chrome or Chromium |
 | A way to view images | Renders written but not viewed | `PARTIAL`; `Uncertainty:` says the gates rendered but nobody looked |

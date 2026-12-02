@@ -8,7 +8,7 @@ Every logo variant must use the **exact same mark geometry**. The svg-generator 
 
 ## Step 1: Create the canonical mark (logo-mark.svg)
 
-Generate `logo-mark.svg` first — this is the **single source of truth** for the mark's geometry. Use a `viewBox="0 0 64 64"` base canvas. Design the mark using `<path>` elements so the exact `d=""` attribute strings can be copy-pasted into every other variant.
+Generate `logo-mark.svg` first — this is the **single source of truth** for the mark's geometry. Start from the picked concept's file (`references/concept-board.md`, *Step 6*) and copy its paths unchanged. Use a `viewBox="0 0 64 64"` base canvas. Design the mark using `<path>` elements so the exact `d=""` attribute strings can be copy-pasted into every other variant.
 
 Use the fewest layers that carry the idea, and separate them by geometry (gaps and knockouts, so no two layers overlap without a gap), never by a filter, shadow or opacity steps (`references/design-principles.md`, *Fewest layers* and *AI-default bans*). The depth lives in these paths, so every variant inherits it.
 
@@ -25,7 +25,7 @@ These exact strings must be reused verbatim in every subsequent file.
 
 ## Step 1b: Render and inspect the canonical mark (Gate 1)
 
-Before Step 2, render `logo-mark.svg` at 16, 32, 64 and 512 px on the brand background and look at each render (`references/render-inspect.md`, *Gate 1*). Cut every layer or accent whose removal changes neither the 64 nor the 16 px render, update `brief.decisions.layers`, and redraw a mark that fails. Step 2 starts only from a mark that passed, with its paths re-extracted.
+Before Step 2, render `logo-mark.svg` at 16, 32, 64 and 512 px on the brand background and look at each render (`references/render-inspect.md`, *Gate 1*). Cut every layer or accent whose removal changes neither the 64 nor the 16 px render, update `brief.decisions.layers`, and redraw a mark that fails, showing the redraw to the user before Step 2. Step 2 starts only from a mark that passed, with its paths re-extracted.
 
 ## Step 2: Derive all variants from the canonical paths
 

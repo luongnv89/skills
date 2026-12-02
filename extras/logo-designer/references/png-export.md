@@ -27,7 +27,7 @@ Re-run the Phase 3 read-back on any file you changed, then run the `grep` again.
 
 ## Step 2: Detect a rasterizer
 
-Run this once, at the start of Phase 3: the render gates (`references/render-inspect.md`) use the same tool before any variant exists, and Phase 3b reuses the result. Use the first tool found, in this order:
+Run this once, at the start of Phase 2: the concept board (`references/concept-board.md`) and the render gates (`references/render-inspect.md`) use the same tool before any variant exists, and Phase 3b reuses the result. Use the first tool found, in this order:
 
 ```bash
 command -v rsvg-convert || command -v magick || command -v inkscape

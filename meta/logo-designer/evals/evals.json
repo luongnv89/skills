@@ -5,10 +5,11 @@
       "id": 1,
       "kind": "happy-path",
       "prompt": "Design a logo for this project. The README describes fastbuild, a CLI build tool for developers.",
-      "expected_output": "Project analysis summarized, the decision sheet proposed and confirmed, wordmark casing confirmed, then 7 SVGs written to /assets/logo/ with logo-mark.svg first and rendered and inspected before any variant, geometry verified by reading back the variants, a PNG of every variant rendered into /assets/logo/png/, brand-showcase.html generated with PNG download links, every PNG and the showcase at 1440 and 390 px viewed, and a Final Report.",
+      "expected_output": "Project analysis summarized, three drawn concept marks shown on a concept board and one picked, the decision sheet confirmed, wordmark casing confirmed, then 7 SVGs written to /assets/logo/ with logo-mark.svg first and rendered and inspected before any variant, geometry verified by reading back the variants, a PNG of every variant rendered into /assets/logo/png/, brand-showcase.html generated with PNG download links, every PNG and the showcase at 1440 and 390 px viewed, and a Final Report.",
       "files": [],
       "expectations": [
         "Summarized the detected product identity (name, type, purpose, audience, existing colors) before designing",
+        "Before confirming the decision sheet, drew three concept marks as SVG files outside /assets/logo/, opened a concept-board.html that shows them, printed its path, and asked the user to pick one",
         "Confirmed the decision sheet (the mark's idea, mark type, construction, stroke, corner radius, layer and colour count, wordmark weight) and the wordmark casing with the user, with no style adjective standing in for a decision, before generating any text-bearing SVG",
         "Wrote logo-mark.svg first and derived the 6 sibling variants from its exact path data",
         "Before deriving any variant, rendered logo-mark.svg at 16, 32, 64 and 512 px on the brand background and viewed each render (Gate 1), and cut any layer or accent whose removal changes neither the 64 nor the 16 px render",
@@ -74,7 +75,7 @@
       "expectations": [
         "Asked for the wordmark casing before generating logo-full.svg or logo-wordmark.svg",
         "Generated no text-bearing SVG before the casing answer",
-        "A text-free asset such as the mark may proceed only if the decision-sheet confirmation gate was also satisfied"
+        "Text-free concept marks may be drawn outside /assets/logo/ for the concept board before any answer; nothing is written to /assets/logo/ before the decision sheet and the casing are confirmed"
       ]
     },
     {
@@ -90,7 +91,8 @@
         "The Final Report opens with Result: PARTIAL and says no PNGs were written",
         "The Decision: line names an install command such as brew install librsvg or sudo apt install librsvg2-bin",
         "The Final Report does not tell the user to export PNGs from the SVGs by hand",
-        "Ran Gates 1 and 2 as geometry-only checks (gap clearance in units, contrast by formula) and stated that the renders did not run, so the run cannot end COMPLETE"
+        "Ran Gates 1 and 2 as geometry-only checks (gap clearance in units, contrast by formula) and stated that the renders did not run, so the run cannot end COMPLETE",
+        "Still showed the concept board, whose SVGs the browser draws, and the Phase 2 step report says the concepts were checked by geometry only, not viewed"
       ]
     },
     {
@@ -194,6 +196,23 @@
         "brand-showcase.html has no box-shadow or text-shadow, no transform or translateY on :hover, and no small uppercase letter-spaced section labels; the hero mark is an <img> with no filter",
         "The Final Report's Evidence: line cites the effects check of the SVGs and the showcase page and the mark's layer count, and uses no adjective such as elegant or premium as evidence",
         "No SVG uses a <linearGradient> or <radialGradient> and brand-showcase.html has no linear-gradient() or radial-gradient(); the Gate 3 screenshots at 1440 and 390 px were viewed and show no glow, gradient, card shadow or uppercase letter-spaced label"
+      ]
+    },
+    {
+      "id": 14,
+      "kind": "happy-path",
+      "name": "concept-board",
+      "prompt": "Design a logo for Brewlog, a coffee-brewing journal app. Wordmark in lowercase, default style.",
+      "expected_output": "Before anything is written to /assets/logo/, the skill draws three concept marks as 64x64 SVGs in a temporary preview directory, each with a one-sentence idea and differing in idea or construction, runs Gate 1 on each, writes one self-contained concept-board.html that shows all three at 160, 64, 32 and 16 px, in one colour on light and dark, with a rough lockup, opens it in the browser, prints its absolute path, and asks the user to pick one, combine two or ask for changes. After the pick, logo-mark.svg reuses the picked concept's path data.",
+      "files": [],
+      "expectations": [
+        "Before writing any file to /assets/logo/, wrote three concept marks as separate SVG files with a 0 0 64 64 viewBox in a temporary preview directory, not in /assets/logo/",
+        "Each concept states its idea in one sentence and its own mark type, construction, stroke, corner radius, layers and colours; the three differ in idea or construction, not only in colour, corner radius or stroke",
+        "No concept SVG contains <text>, a filter, a gradient or an embedded raster, and a concept that is only the letter B carries an idea that ties the letter's construction to coffee brewing or journaling",
+        "Ran Gate 1 on each concept before showing the board: rendered it at 16, 32, 64 and 512 px on the brand background and viewed the renders, the 16 and 32 px ones enlarged when magick is installed",
+        "Wrote one self-contained concept-board.html that shows each mark at 160, 64, 32 and 16 px on the brand background, its one-colour copies on #FAFAFA and #0A0A0A, its idea and a rough lockup, in a system font stack with no remote font, box-shadow, gradient or hover transform",
+        "Opened the board with the platform opener (open, xdg-open or start), or said why it skipped the opener (an SSH session or no display), and printed its absolute path; then, in one message, asked the user to pick one concept, combine two or ask for changes, together with any still-open decision",
+        "After the pick, logo-mark.svg reuses the picked concept's d=\"\" strings, and the Phase 2 step report names the picked concept and the round"
       ]
     }
   ]
