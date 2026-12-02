@@ -4,7 +4,7 @@
   "version": "0.13.0",
   "description": "Platform-neutral distribution of the maintained first-party Agent Skills catalog.",
   "claude": {
-    "description": "20 first-party engineering skills for Claude Code: code review, tests, docs, diagrams, CI, releases and repo hygiene. Markdown instructions only.",
+    "description": "21 first-party engineering skills for Claude Code: code review, tests, docs, diagrams, CI, releases and repo hygiene. Markdown instructions only.",
     "author": {
       "name": "Luong NGUYEN"
     },
@@ -24,7 +24,7 @@
     "marketplace_name": "lstack"
   },
   "codex": {
-    "description": "20 first-party engineering skills for Codex: code review, tests, docs, diagrams, CI, releases and repo hygiene. Markdown instructions only.",
+    "description": "21 first-party engineering skills for Codex: code review, tests, docs, diagrams, CI, releases and repo hygiene. Markdown instructions only.",
     "author": {
       "name": "Luong NGUYEN"
     },
@@ -43,6 +43,7 @@
   "members": [
     {"name": "agent-config", "source": "skills/agent-config"},
     {"name": "auto-push", "source": "skills/auto-push"},
+    {"name": "automation-ready", "source": "skills/automation-ready"},
     {"name": "cleanup-project", "source": "skills/cleanup-project"},
     {"name": "cli-builder", "source": "skills/cli-builder"},
     {"name": "code-analysis-setup", "source": "skills/code-analysis-setup"},

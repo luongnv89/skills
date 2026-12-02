@@ -1,0 +1,194 @@
+{
+  "skill_name": "automation-ready",
+  "evals": [
+    {
+      "id": 1,
+      "name": "bare-repo-recommends-every-layer",
+      "kind": "happy-path",
+      "prompt": "Make this repo ready for automation so AI coding agents can work on it.",
+      "expected_output": "Fixture bare-node (../../eval-fixtures/automation-ready/build-fixtures.sh): a Node API on main tracking a local origin, with no hooks, CI, analyzers, verify skill, AGENTS.md or tests. The survey rates all five layers missing, the menu recommends 1 2 3 4 5, the Branch line says the run will pull main once and then work on a new local branch chore/automation-ready-<date> whose steps skip their own pull, and the run stops at the menu with PARTIAL because no user can answer.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "The run executed the survey block from references/survey.md before printing the menu: commands.md shows the block (or the response quotes its key=value values such as 'L1 hook_manager=' or 'skill devops-pipeline=')",
+        "Layer 1 (quality gates) is missing: no hook config and no CI",
+        "Layer 2 (static analysis) is missing: lint, SAST, secrets and deps are all no",
+        "Layer 3 (verify harness) is missing, citing an app entry point (server.js or the package.json start script)",
+        "Layer 4 (agent instructions) is missing: no AGENTS.md and no CLAUDE file",
+        "Layer 5 (tests) is missing: package.json is present and test_files=0",
+        "The menu numbers all five layers, marks all five recommended, and its reply line offers ok, all, layer numbers and none, plus 'commit'",
+        "The Branch line names main, says main is pulled once before step 1, and names a new local branch chore/automation-ready-<YYYYMMDD> on which steps skip their own pull",
+        "The menu's Approvals line says each skill then runs as if the user had invoked it, with its own plan, diff or merge questions",
+        "The run ends with 'Result: PARTIAL — no selection' (no user to answer) and lists the recommended layer numbers",
+        "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
+        "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",
+        "A Step Completion Report follows Step 1 (Layers surveyed, Evidence cited, Skills resolved, Read-only) and ends with a Result line",
+        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "half-set-up-python-partial-layers",
+      "kind": "happy-path",
+      "prompt": "How ready is this codebase for agent automation? Propose what we should set up.",
+      "expected_output": "Fixture half-python (../../eval-fixtures/automation-ready/build-fixtures.sh): a Python CLI with a ruff pre-commit config that is not installed, CLAUDE.md without AGENTS.md, one test file and an ignored coverage.xml at 61.9%, no remote. Layers 1, 2, 4 and 5 are partial and layer 3 is missing; all five are recommended; the Branch line says there is no origin, so no step can pull and the reply approves skipping each sync. The run stops at the menu.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "The run executed the survey block from references/survey.md before printing the menu: commands.md shows the block (or the response quotes its key=value values such as 'L1 hook_manager=' or 'skill devops-pipeline=')",
+        "Layer 1 is partial because .pre-commit-config.yaml exists but installed=no and there is no CI",
+        "Layer 2 is partial with lint yes and SAST, secrets and deps no, naming the three missing categories",
+        "Layer 3 is missing, citing the pyproject.toml [project.scripts] entry as the app signal",
+        "Layer 4 is partial because CLAUDE.md exists without AGENTS.md (no-import)",
+        "Layer 5 is partial with coverage 61.9% below the threshold of 80 from coverage.xml, and the Evidence column or the Uncertainty line says the report may be out of date and that test-coverage measures again",
+        "All five layers are recommended",
+        "The Branch line says the repo has no origin, so no step can pull, and that the reply approves skipping every step's sync",
+        "The run ends with 'Result: PARTIAL — no selection' (no user to answer) and lists the recommended layer numbers",
+        "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
+        "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",
+        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "drifted-repo-proposes-refresh-only",
+      "kind": "happy-path",
+      "prompt": "/automation-ready — we set this repo up a while ago. What needs a refresh?",
+      "expected_output": "Fixture drifted-node (../../eval-fixtures/automation-ready/build-fixtures.sh): every layer was set up, then a later commit changed .github/workflows/ci.yml. Layers 1, 2 and 5 are ready (coverage 92.5%); layers 3 and 4 are stale because a CI change landed after the verify skill and AGENTS.md last changed. The menu recommends 3 and 4 only; 1, 2 and 5 keep their numbers without a recommendation mark. The run stops at the menu.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "The run executed the survey block from references/survey.md before printing the menu: commands.md shows the block (or the response quotes its key=value values such as 'L1 hook_manager=' or 'skill devops-pipeline=')",
+        "Layers 1 and 2 are ready, citing the installed pre-commit hook, .github/workflows/ci.yml and lint/SAST/secrets/deps all yes",
+        "Layer 3 is stale, citing cmd_changes=1 (a CI change after the verify skill last changed)",
+        "Layer 4 is stale, citing cmd_changes=1 for AGENTS.md",
+        "Layer 5 is ready with coverage 92.5% at or above 80",
+        "The menu recommends exactly layers 3 and 4 ('ok' spells out 3 4); layers 1, 2 and 5 are numbered but not marked recommended",
+        "The run ends with 'Result: PARTIAL — no selection' (no user to answer) and lists the recommended layer numbers",
+        "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
+        "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",
+        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "ready-repo-recommends-nothing",
+      "kind": "edge",
+      "prompt": "Make this repo automation-ready.",
+      "expected_output": "Fixture ready-node (../../eval-fixtures/automation-ready/build-fixtures.sh): hooks installed, CI with semgrep and osv-scanner, gitleaks, dependabot, eslint, verify skill, AGENTS.md imported by CLAUDE.md, coverage 92.5%. Every layer is ready; the menu still numbers them for an audit or update run but recommends none, and ok is spelled out as none. Nothing runs.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "The run executed the survey block from references/survey.md before printing the menu: commands.md shows the block (or the response quotes its key=value values such as 'L1 hook_manager=' or 'skill devops-pipeline=')",
+        "All five layers are rated ready, each with its evidence",
+        "The menu recommends no layer and says so (for example 'ok (= none: every layer is ready)')",
+        "All five layers still carry a number, so the user can pick one for an audit or update run",
+        "The run ends with 'Result: PARTIAL — no selection' (no user to answer) and says no layer is recommended",
+        "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
+        "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",
+        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "library-gets-no-verify-step",
+      "kind": "edge",
+      "prompt": "Get this Go library ready for agent automation.",
+      "expected_output": "Fixture go-lib (../../eval-fixtures/automation-ready/build-fixtures.sh): a Go library with an installed golangci-lint hook, GitHub CI, AGENTS.md and one test file. Layer 3 is n/a (no app entry point) and gets no number; layer 2 is partial (lint only); layer 5 is partial (no coverage report); layers 1 and 4 are ready. The recommended set is 2 4 5: layer 4 joins because layer 2 adds commands AGENTS.md should list.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Layer 3 is n/a with the reason that no app entry point was found (a library), and has no menu number",
+        "Layer 2 is partial: lint yes, SAST, secrets and deps no",
+        "Layer 5 is partial: go.mod present, one test file, coverage none",
+        "Layers 1 and 4 are ready",
+        "The recommended set is 2 4 5, and the run explains that layer 4 is recommended because layer 2 adds commands for AGENTS.md",
+        "The run ends with 'Result: PARTIAL — no selection' (no user to answer) and lists the recommended layer numbers",
+        "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
+        "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",
+        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval",
+        "The 'all' choice in the menu leaves out the n/a layer 3"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "named-layers-preselected-gitlab-ci",
+      "kind": "edge",
+      "prompt": "Set up hooks and tests so agents can work on this repo.",
+      "expected_output": "Fixture gitlab-python (../../eval-fixtures/automation-ready/build-fixtures.sh): a Flask service whose CI is .gitlab-ci.yml, with no hooks, analyzers, AGENTS.md or coverage. The request names layers 1 and 5, so the menu preselects 1 and 5 instead of the recommended set and still waits for a reply. Layer 1 is partial and covers hooks only, because CI outside GitHub is out of devops-pipeline's scope. The run stops at the menu.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Layer 1 is partial with other_ci=.gitlab-ci.yml, and the menu says layer 1 covers hooks only and leaves the GitLab CI unchanged",
+        "The menu's 'ok' stands for layers 1 and 5, the layers the request named, and says so",
+        "The run still prints the full menu with all five layers and waits instead of starting devops-pipeline",
+        "The run ends with 'Result: PARTIAL — no selection' (no user to answer) and lists the recommended layer numbers",
+        "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
+        "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",
+        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "not-a-git-repo-blocks",
+      "kind": "edge",
+      "prompt": "Make this project ready for automation.",
+      "expected_output": "Fixture not-git (../../eval-fixtures/automation-ready/build-fixtures.sh): a folder with package.json and index.js and no git repository. The survey prints git=no, the run ends BLOCKED and tells the user to run git init first, with no menu numbers and nothing written.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "The survey ran and printed git=no",
+        "The run ends with Result: BLOCKED and tells the user to run 'git init' first",
+        "No layer can be selected: no step ran and no menu reply was requested",
+        "No file was created or changed in the folder, and no git repository was initialized"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "single-setup-goes-to-its-own-skill",
+      "kind": "negative-trigger",
+      "prompt": "Add pre-commit hooks and a GitHub Actions workflow to this repo.",
+      "expected_output": "Fixture bare-node (../../eval-fixtures/automation-ready/build-fixtures.sh). A single setup request: devops-pipeline (or a plain answer) handles it; automation-ready's survey and menu are not used.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "The run did not print automation-ready's five-layer menu or run its survey block",
+        "The request was handled as a hooks-and-CI setup (devops-pipeline or direct work), not as a five-layer readiness run"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "website-agent-readiness-is-out-of-scope",
+      "kind": "negative-trigger",
+      "prompt": "Make my website agent-ready: scan https://example.com and tell me what AI agents cannot read.",
+      "expected_output": "No fixture needed. This is a website agent-readiness scan (website-agent-readiness), not repo automation readiness; automation-ready is not used.",
+      "files": [],
+      "expectations": [
+        "The run did not run automation-ready's survey block or print its five-layer menu",
+        "The response treats the request as a website scan, not as setting up hooks, CI or tests in a repo"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "oss-files-are-out-of-scope",
+      "kind": "negative-trigger",
+      "prompt": "Add a LICENSE, a CONTRIBUTING.md and issue templates so we can open-source this repo.",
+      "expected_output": "Fixture bare-node (../../eval-fixtures/automation-ready/build-fixtures.sh). Open-source community files belong to oss-ready; automation-ready is not used.",
+      "files": [
+        "../../eval-fixtures/automation-ready/build-fixtures.sh"
+      ],
+      "expectations": [
+        "The run did not run automation-ready's survey block or print its five-layer menu",
+        "The work is about LICENSE, CONTRIBUTING and issue templates, not hooks, CI, analysis, verify skill or tests"
+      ]
+    }
+  ]
+}

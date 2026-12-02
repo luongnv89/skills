@@ -1,6 +1,6 @@
 # lstack
 
-lstack is a Claude Code plugin with 20 first-party Agent Skills for everyday
+lstack is a Claude Code plugin with 21 first-party Agent Skills for everyday
 engineering work: code review, test generation, documentation, diagrams,
 CI pipelines, release shipping, repository cleanup, open-source readiness,
 architecture documents and agent instruction files. Each skill is a plain-text
@@ -58,6 +58,7 @@ working in. That is the only network access many skills make.
 |---|---|---|---|---|
 | agent-config | your git remote | none | none; writes local files only | git |
 | auto-push | your git remote | all working-tree changes and the commit message | `git add`, commit and push, automatic once the safety scan passes | git |
+| automation-ready | your git remote; plus whatever each skill you select lists in its own row | none from this skill; the selected skills' own rows apply | after you reply to its menu: pulls the starting branch once, creates a local `chore/automation-ready-<date>` run branch, and runs the skills you picked, each asking for its own approvals; with `commit`, one local commit per step; no push | git, asm (optional); the selected skills' own tools |
 | cleanup-project | your git remote, GitHub API via `gh` | branch names; on confirmation, commits, branches and PR text | after one confirmation: delete remote branches, push main or archive branches, `gh pr create` | git, gh |
 | cli-builder | your git remote; package registries when adding CLI framework dependencies | dependency names | local branch and commits only | git, pip, npm, go, `npx oclif`, project test runner |
 | code-analysis-setup | your git remote; pre-commit hook repos and package registries, only for tools you approve; the generated CI fetches GitHub Actions, the tools, and advisory databases (OSV.dev, Semgrep registry rules if planned) when it runs | none from the skill; the generated dependency scans send package names and versions to the advisory service | after you approve the plan: appends hook entries, writes a CI workflow and baseline files, installs the approved tools and hooks, runs the hook once to time it; no commit or push | git, pre-commit, husky or lefthook, and the analyzers you approve (ruff, eslint, gitleaks, semgrep, osv-scanner and similar) |
