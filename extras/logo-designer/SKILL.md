@@ -4,7 +4,7 @@ description: "Generate professional SVG logos from project context: 7 brand vari
 license: MIT
 effort: medium
 metadata:
-  version: 1.10.0
+  version: 1.11.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -29,8 +29,8 @@ This skill uses an **Explorer+Executor (A) + Review Loop (C)** architecture:
 Phase 1: Brand Research
   ↓ (brand-researcher agent)
   ↓
-Phase 2: Design Decisions
-  ↓ Main agent: confirm the decision sheet with user
+Phase 2: Concept Board + Design Decisions
+  ↓ Main agent: draw 3 concept marks, open the board, user picks one; confirm the sheet
   ↓
 Phase 3: logo-mark.svg → Gate 1: render and inspect it (main agent)
   ↓ (svg-generator agent derives the other 6 SVGs)
@@ -110,7 +110,9 @@ Automatically analyze the current project to understand brand context:
 
 ### Phase 2: Logo Design
 
-Confirm the decision sheet with the user before any text-bearing SVG, never an adjective: the mark's idea, type, construction, stroke, corner radius, layer and colour count, wordmark weight and casing. An initial-only mark needs an idea tied to the product or the user's explicit request. Use detected brand colors, else the Default Style Guide. Write the confirmed decisions and lifted bans into the brief before Phase 3.
+**Concept board (mandatory, before the decision sheet):** read `references/concept-board.md` first; it holds the steps, card layout and skip cases. Run *Setup* in `references/render-inspect.md`, draw 3 concept marks that differ in idea or construction as 64×64 SVGs in `$preview`, run Gate 1 on each, then open `concept-board.html` showing all three, print its path, and ask the user to pick one, combine two or ask for changes. Nothing goes to `/assets/logo/` before the pick.
+
+Confirm the decision sheet with the user before any text-bearing SVG, never an adjective: the mark's idea, type, construction, stroke, corner radius, layer and colour count, wordmark weight and casing. The pick and the answers asked with it confirm the sheet. An initial-only mark needs an idea tied to the product or the user's explicit request. Use detected brand colors, else the Default Style Guide. Write the confirmed decisions and lifted bans into the brief before Phase 3.
 
 `references/design-principles.md` holds the sheet, the AI-default bans, the rules-file lookup and the Default Style Guide.
 
@@ -120,9 +122,9 @@ No SVG or showcase rule uses a filter, glow, shadow, gradient, opacity as depth,
 
 ### Phase 3: Deliverables
 
-Detect the rasterizer first (`references/png-export.md`, *Step 2*). Generate the canonical mark first, then derive 6 sibling variants from its exact path data so every file shares the same geometry. The `svg-generator` agent must receive the literal `d=""` strings — do not paraphrase shapes.
+Generate the canonical mark first from the picked concept's (or supplied mark's) `d=""` strings, then derive 6 sibling variants from its exact path data so every file shares the same geometry. The `svg-generator` agent must receive the literal `d=""` strings — do not paraphrase shapes.
 
-**Gate 1 (mandatory, before any variant):** render `logo-mark.svg` at 16, 32, 64 and 512 px on the brand background and look at each render. Cut any layer or accent whose removal changes neither the 64 nor the 16 px render; redraw a failing mark (`references/render-inspect.md`).
+**Gate 1 (mandatory, before any variant):** render `logo-mark.svg` at 16, 32, 64 and 512 px on the brand background and look at each render. Cut any layer or accent whose removal changes neither the 64 nor the 16 px render; redraw a failing mark and show the redraw to the user (`references/render-inspect.md`).
 
 Output structure:
 
@@ -151,7 +153,7 @@ See `references/svg-deliverables.md` for full variant specifications, scale calc
 
 ### Phase 3b: PNG Export
 
-Once the geometry read-back and `svg-reviewer` pass, render a PNG of every variant from those final SVGs into `/assets/logo/png/`: `logo-icon` at 512 and 1024, `logo-mark` at 512 with a transparent background, `logo-full`, `logo-white` and `logo-black` at 4W×288 (four times the fitted viewBox), `logo-wordmark` at 720×160, and `favicon` at 16, 32 and 48. Use the rasterizer Phase 3 detected: the first of `rsvg-convert`, `magick`, `inkscape`, then headless Chrome. Measure each PNG's dimensions afterwards. No rasterizer: keep the SVGs, skip the PNGs, and end `PARTIAL` with the install command under `Decision:`.
+Once the geometry read-back and `svg-reviewer` pass, render a PNG of every variant from those final SVGs into `/assets/logo/png/`: `logo-icon` at 512 and 1024, `logo-mark` at 512 with a transparent background, `logo-full`, `logo-white` and `logo-black` at 4W×288 (four times the fitted viewBox), `logo-wordmark` at 720×160, and `favicon` at 16, 32 and 48. Use the rasterizer Phase 2 detected: the first of `rsvg-convert`, `magick`, `inkscape`, then headless Chrome. Measure each PNG's dimensions afterwards. No rasterizer: keep the SVGs, skip the PNGs, and end `PARTIAL` with the install command under `Decision:`.
 
 See `references/png-export.md` for the font check, detection, per-tool commands, the optional `favicon.ico`, and the dimension check.
 
@@ -198,7 +200,7 @@ Typography: Inter 600, outlined, for wordmark
 - **SVG geometry diverges across variants**: Re-run the Phase 3 verification step (read back and diff `d=""` strings) and fix before finishing.
 - **No git repository**: Skip the branch and sync steps; write directly to the current directory and note this in the summary.
 - **favicon.svg complexity**: At 16×16, keep the layers that still read with at least 1 unit of clearance and drop the rest, accent included; preserve proportional geometry (*Gate 2*).
-- **User rejects the proposed decisions**: Iterate on Phase 2 until the user approves before generating any SVG files.
+- **User rejects every concept or decision**: Iterate on Phase 2 with a new board until the user approves; write nothing to `/assets/logo/` before then.
 
 ## Final Report
 
@@ -206,7 +208,7 @@ End every run, stops included, with this compact text block. Status is `COMPLETE
 
 ```text
 Result: COMPLETE. Wrote 7 SVGs, 10 PNGs in png/ and brand-showcase.html to /assets/logo/.
-Evidence: Read back mark, full, icon, white and black variants: d="" strings identical. svg-reviewer: all viewBox attributes correct, no embedded rasters, no <text>. PNGs (rsvg-convert, measured with file): logo-icon-512 512x512, logo-icon-1024 1024x1024, logo-mark-512 512x512 RGBA, logo-full/white/black 1176x288, logo-wordmark 720x160, favicon-16 16x16, favicon-32 32x32, favicon-48 48x48. Gates 1–3: logo-mark at 16/32/64/512, favicon at 16/32/48 on both tab colors (own tile), 10 PNGs and the showcase at 1440 and 390 px viewed; no finding open. Effects check: no filter, shadow or remote font; logo-mark 2 layers, as confirmed. sync: skipped (not a git repo)
+Evidence: Concept board: Gate 1 on 3 concepts at 16/32/64/512 px; the user picked 2. Read back mark, full, icon, white and black variants: d="" strings identical. svg-reviewer: all viewBox attributes correct, no embedded rasters, no <text>. PNGs (rsvg-convert, measured with file): logo-icon-512 512x512, logo-icon-1024 1024x1024, logo-mark-512 512x512 RGBA, logo-full/white/black 1176x288, logo-wordmark 720x160, favicon-16 16x16, favicon-32 32x32, favicon-48 48x48. Gates 1–3: logo-mark at 16/32/64/512, favicon at 16/32/48 on both tab colors (own tile), 10 PNGs and the showcase at 1440 and 390 px viewed; no finding open. Effects check: no filter, shadow or remote font; logo-mark 2 layers, as confirmed. sync: skipped (not a git repo)
 Uncertainty: Assumed a developer-tool audience from the CLI entry point; the user did not say.
 Decision: No approval needed.
 ```
@@ -233,6 +235,7 @@ Decision: No approval needed.
 - [ ] Color specification includes hex codes for all palette roles
 - [ ] Wordmark casing is confirmed with the user before any SVG containing text is generated
 - [ ] No SVG or showcase rule uses a filter, glow, shadow, gradient, hover lift, eyebrow label or remote font unless a lifted ban names it; every brief ban holds
+- [ ] Unless the user skipped it, Phase 2 shows a concept board of 3 drawn marks before anything is written to `/assets/logo/`, and `logo-mark.svg` starts from the picked concept's `d=""` strings
 - [ ] Phase 2 confirms decisions, not adjectives; an initial-only mark has a recorded idea or user request; the mark has the fewest layers that carry the idea
 - [ ] A found design-rules file feeds the brief's bans; new rule lines are only proposed
 - [ ] The Final Report opens with `Result:` and its status, and has `Evidence:`, `Uncertainty:`, and `Decision:` lines. `Evidence:` cites only checks that ran

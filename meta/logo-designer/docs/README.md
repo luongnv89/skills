@@ -9,12 +9,13 @@
 
 > Design professional, modern logos with automatic project context detection and multiple SVG deliverables.
 
-Version: **1.10.0** · Author: Luong NGUYEN · License: MIT
+Version: **1.11.0** · Author: Luong NGUYEN · License: MIT
 
 ## Highlights
 
 - Analyze project type (CLI, SaaS, Startup, Enterprise, Consumer) for the starting design decisions
 - Confirm concrete decisions, not adjectives: the mark's idea, mark type, construction, stroke, corner radius, layer and colour count, wordmark weight and casing
+- Show concepts, not descriptions: draw 3 concept marks as SVGs, run Gate 1 on each, and open a concept board that shows each at 160, 64, 32 and 16 px, in one colour on light and dark, with a rough lockup and its idea, so the user picks a mark they have seen; nothing is written to `/assets/logo/` before the pick
 - Apply design principles: simplicity, scalability, memorability, versatility
 - Generate 7 SVG variants (full, mark, wordmark, icon, favicon, white, black), with the wordmark outlined so nothing depends on an installed font
 - Export a PNG of every variant (icon 512/1024, mark 512, full/white/black 4W×288 with W the fitted lockup width, wordmark 720×160, favicon 16/32/48) with `rsvg-convert`, `magick`, `inkscape` or headless Chrome
@@ -30,17 +31,19 @@ Version: **1.10.0** · Author: Luong NGUYEN · License: MIT
 | "Create a logo" | Design logo based on project analysis |
 | "Design a logo for X" | Generate brand identity with SVG files |
 | "Make a favicon" | Create icon and favicon variants |
+| "Show me some logo ideas first" | Draw 3 concept marks on a board, then build the suite from the pick |
 | "Generate brand identity" | Full logo suite with color specs |
 
 ## How It Works
 
 ```mermaid
 graph TD
-    A["Analyze Project Context"] --> B["Confirm Design Decisions"]
-    B --> C["Generate SVG Logos"]
-    C --> D["Document Design Rationale"]
+    A["Analyze Project Context"] --> B["Show Concept Board (3 drawn marks)"]
+    B --> C["Confirm Design Decisions"]
+    C --> D["Generate SVG Logos"]
+    D --> E["Document Design Rationale"]
     style A fill:#4CAF50,color:#fff
-    style D fill:#2196F3,color:#fff
+    style E fill:#2196F3,color:#fff
 ```
 
 ## Installation
@@ -70,6 +73,7 @@ asm install github:luongnv89/skills:extras/logo-designer
 | `agents/brand-researcher.md` | Read project files to produce structured brand brief |
 | `agents/svg-generator.md` | Generate all 7 SVG logo files (full, mark, wordmark, icon, favicon, white, black) |
 | `agents/svg-reviewer.md` | Validate SVG structure, completeness, and compatibility |
+| `references/concept-board.md` | Phase 2 concept board: 3 drawn concept marks, the board page, open commands, and acting on the pick |
 | `references/png-export.md` | Rasterizer detection, per-tool PNG commands, sizes, and the dimension check |
 | `references/wordmark-outlining.md` | Licence check, static weight, fontTools outlining, spacing, weight matching, and one set of glyph paths reused in every wordmark file |
 

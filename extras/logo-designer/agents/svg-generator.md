@@ -39,7 +39,7 @@ Build from `brief.decisions`: mark type, construction, stroke, corner radius, la
 
 **If `canonical_paths` were provided in your prompt**: Use them exactly. Skip to Step 4.
 
-**If no canonical paths were provided**: Design the symbol mark and write `logo-mark.svg` first as the single source of truth. Then stop and return its path data without writing any other variant: the main agent renders and inspects the mark (`references/render-inspect.md`, *Gate 1*) and calls you again with `canonical_paths`.
+**If no canonical paths were provided**: This branch is only for a run whose user skipped the concept board. With a picked concept, stop and ask the main agent for its paths (`references/concept-board.md`). Otherwise, design the symbol mark and write `logo-mark.svg` first as the single source of truth. Then stop and return its path data without writing any other variant: the main agent renders and inspects the mark (`references/render-inspect.md`, *Gate 1*) and calls you again with `canonical_paths`.
 
 Design requirements:
 - Recognizable at 16px (favicon size)

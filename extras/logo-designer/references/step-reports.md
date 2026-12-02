@@ -34,6 +34,7 @@ Adapt the check names to match what the step actually validates. Use `√` for p
 ◆ Design (step 2 of 4 — [project name])
 ··································································
   Rules file:                 √ pass ([file], [N] bans) | √ pass (none)
+  Concept board:              √ pass (3 concepts, Gate 1 at 16/32/64/512 px; board opened | path printed; picked: [N], round [R]) | √ pass (geometry only, not viewed: no rasterizer) | — skipped ([reason])
   Decisions confirmed:        √ pass ([mark type], [construction], [stroke], radius [r], [N] layers, [N] colours)
   Mark idea:                  √ pass ([one sentence]; initial-only: idea tied to the letter | user request | n/a)
   Typography chosen:          √ pass ([font name and weight])

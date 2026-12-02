@@ -13,7 +13,7 @@ In Phase 1, look in the project directory, then each parent directory up to the 
 
 ## Decision sheet (Phase 2)
 
-Phase 2 proposes and confirms these decisions, never a style adjective. Turn a vague word in the user's request ("clean", "premium", "modern") into values on this sheet, and ask when it maps to none.
+Phase 2 proposes and confirms these decisions, never a style adjective. It proposes the mark rows as 3 drawn concepts on the concept board (`references/concept-board.md`), each with its own values, and the user's pick confirms one set. The concepts differ in idea or construction, not only in colour, radius or stroke; under a brief that fixes the idea, they differ in what it leaves open. Turn a vague word in the user's request ("clean", "premium", "modern") into values on this sheet, and ask when it maps to none.
 
 | Decision | What to state |
 |----------|---------------|
