@@ -96,7 +96,7 @@ Present a structured CLI design document:
 - **I/O behavior** (stdin support, stdout/stderr separation, piping)
 - **Config strategy** (CLI args > env vars > config file > defaults)
 - **Example invocations** (at least 3 realistic examples showing common use cases)
-- **Visual style** (in every design) — the btop-inspired look from `references/btop-style.md`: components per command, theme roles, fallbacks, a responsive layout for narrow terminals such as a phone's (column priorities and a 40-column mockup), the styling library or zero-dependency module, and a mockup of one command's styled output. Use another style only when the user explicitly declines this one.
+- **Visual style** (in every design) — the btop-inspired look from `references/btop-style.md`: components per command, theme roles, fallbacks, a responsive layout for narrow terminals such as a phone's (width tiers, column priorities and a 40-column mockup), the styling library or zero-dependency module, and a mockup of one command's styled output. Use another style only when the user explicitly declines this one.
 
 Approval loop:
 1. Present the design document.

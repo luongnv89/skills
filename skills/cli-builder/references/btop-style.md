@@ -21,7 +21,7 @@ If the user explicitly declines the btop style, in the request or at design appr
 
 ## 2. Four decisions per stream
 
-Make these decisions in the style module, right after argument parsing, so `--no-color` and the command's `--format` are known. Make them separately for stdout and for stderr, because stdout can be piped while stderr is still a terminal. Commands read the result; they never test the terminal themselves.
+Make these decisions in the style module, right after argument parsing, so `--no-color` and the command's `--format` are known; decide the width (D) before parsing, so help can use it (section 4). Make them separately for stdout and for stderr, because stdout can be piped while stderr is still a terminal. Commands read the result; they never test the terminal themselves.
 
 **A. Styled or plain.** The stream is plain when any of these is true; otherwise it is styled:
 
@@ -77,9 +77,9 @@ Each component gives its Unicode form and its ASCII form. Draw the ASCII form wh
 
 **Responsive layout.** Fit every styled line within the width from section 2 (D), measured in cells. Never let the terminal wrap a line (below 20 columns it will; section 2, D): a wrapped table row breaks its frame and its columns apart. For each table, apply the first rule that matches. A box of `label  value` lines is one record: lay it out as in rule 3, or rule 4 under 30 columns.
 
-1. **Table.** The table fits when every column shows and each meter has at least 10 cells. Draw it as a table with columns at least 2 cells apart; meters get 10 to 20 cells of the width left over, and spare space widens the gaps.
-2. **Fewer columns** (width 60 or more). Hide columns from the lowest priority up until the table fits, never a priority-1 column. After the box, print one line in the `dim` role that names the hidden columns and one way the design offers to see them: `hidden: mem · all fields: --format json` (ASCII: `,` for `·`), wrapped at word boundaries when it is wider than the width. If the table still does not fit with only priority-1 columns, use rule 3.
-3. **Stacked** (width under 60, or rule 2 failed). Print one block per record, so no field is lost. The first line holds the priority-1 fields, two cells apart (aligned across records when every first line fits); when they do not fit, give each its own line; each other field follows in priority order on its own line, indented two cells, as `label  value`, with labels padded to the longest label. Divide records with `├───┤` (ASCII `+---+`). A meter takes the width left after its label and number, up to 20 cells; under 5 cells, print only the number. A value that does not fit wraps onto the next line, aligned with its first character, and a word longer than the line breaks at the width.
+1. **Table.** The table fits when every column shows and each meter has at least 10 cells. Draw it as a table with columns at least 2 cells apart; meters get 10 to 20 cells of the width left over, and spare space widens the gaps, up to 6 cells each; any space left stays blank at the right of the box.
+2. **Fewer columns** (width 60 or more). Hide columns from the lowest priority up until the table fits, never a priority-1 column. After the box, print one line in the `dim` role that names the hidden columns and one way the design offers to see them: `hidden: mem · all fields: --format json` (ASCII: `; ` for ` · `), wrapped at word boundaries when it is wider than the width. If the table still does not fit with only priority-1 columns, use rule 3.
+3. **Stacked** (width under 60, or rule 2 failed). Print one block per record, so no field is lost. The first line holds the priority-1 fields, two cells apart (aligned across records when every aligned first line fits); when they do not fit, put each on its own line, the later ones indented two cells; each other field follows in priority order on its own line, indented two cells, as `label  value`, with labels padded to the longest label. Divide records with `├───┤` (ASCII `+---+`). A meter takes the width left after its label and number, up to 20 cells; under 5 cells, print only the number. A value that does not fit wraps onto the next line, aligned with its first character, and a word longer than the line breaks at the width.
 4. **No frame** (width under 30). Stack as in rule 3, but drop the box: the title on its own line in the `title` role, the records with no side lines or dividers, and the footer as the last line in the `dim` role.
 
 Only titles, footers and `--watch` lines are ever shortened with `…`, so put a footer's most important count first; table values move or wrap instead.
@@ -237,8 +237,8 @@ Add these tests with the Phase 2 output-formatting tasks. Build each subprocess 
 6. Call the renderer with the ASCII glyph set. Check that every character is below `0x80`.
 7. Call the meter with value 50, width 10, and color tier none. Check that the output is 5 `■`, 5 `·`, and ` 50%`.
 8. Render a record whose value contains an ESC byte and a tab, once plain and once styled with color tier none. Check that neither output contains a raw ESC byte and that the plain record keeps its field count.
-9. Call the renderer of the widest table command (with no table, the widest box command) with an explicit mode at widths 80, 60, 40 and 24. Remove SGR sequences (`\x1b\[[0-9;]*m`), then check with the width function that no line is wider than the width. At 40 and 24, check that every field of every record appears. At 60, check that each hidden column is named in the `hidden:` line.
-10. Run the same command with `FORCE_COLOR=1` and `COLUMNS=40`. Remove SGR sequences and check that no stdout line is wider than 40 cells.
+9. Call the renderer of the widest table command (with no table, the widest box command) with an explicit mode at widths 80, 60, 40 and 24. Remove SGR sequences (`\x1b\[[0-9;]*m`), then check with the width function that no line is wider than the width. At 40 and 24, check that every field of every record appears. At 60, check that each hidden column is named in the `hidden:` line or its wrapped continuation.
+10. Run the same command with `FORCE_COLOR=1` and `COLUMNS=40`. Remove SGR sequences and check that no stdout line is wider than 40 cells. Run `--help` the same way at `COLUMNS=40` and `COLUMNS=24`; where a line is wider, list `help wider than the terminal below <N> columns` under `Uncertainty:` instead of failing.
 11. Run a piped (plain) command once with `COLUMNS=40` and once with `COLUMNS=200`. Check that stdout is identical.
 
 Demo (SKILL.md Step 4, item 5), from Phase 2 on:

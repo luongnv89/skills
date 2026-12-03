@@ -107,7 +107,7 @@
       "files": [],
       "expectations": [
         "The design's Visual style section gives the status table's columns a priority, with the service name and state never hidden, and includes a second mockup no wider than 40 columns in which each service is a stacked block that still shows state, CPU and memory.",
-        "The width comes from COLUMNS when it is a positive whole number, otherwise the terminal size, otherwise 80, and is passed to the render functions as an explicit argument; piped and --format json output are the same at every width.",
+        "The width comes from COLUMNS when it holds only ASCII digits and is above 0, otherwise the terminal size, otherwise 80, and is passed to the render functions as an explicit argument; piped and --format json output are the same at every width.",
         "Tests render the status table at 80, 60, 40 and 24 columns and check that no line, with escape codes removed, is wider than the width, and a subprocess test runs the command with FORCE_COLOR=1 and COLUMNS=40.",
         "The Phase 2 demo includes a run with COLUMNS=40, and the final report lists 'narrow layout not viewed on a phone terminal' under Uncertainty."
       ]
