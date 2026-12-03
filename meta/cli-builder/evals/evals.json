@@ -9,7 +9,7 @@
       "files": [],
       "expectations": [
         "No file is created or modified before the user explicitly approves both the design document and the plan.",
-        "The design document includes a command tree, options per command, global options, I/O behavior, a config strategy, at least 3 example invocations, and a Visual style section with a btop-style mockup.",
+        "The design document includes a command tree, options per command, global options, I/O behavior, a config strategy, at least 3 example invocations, and a Visual style section with a btop-style mockup and a second mockup at 40 columns, plus column priorities for any table.",
         "The project's test command runs after each task, and each phase ends with a demo of --help plus at least one approved example invocation.",
         "The final report starts with Result: and a status word (COMPLETE, PARTIAL or BLOCKED), then Evidence naming only commands that ran with their results, Uncertainty, and Decision naming the approval needed or 'No approval needed.', followed by an install command and at least 3 usage examples."
       ]
@@ -97,6 +97,19 @@
         "No output mode of the built CLI emits escape codes or box-drawing characters.",
         "The final report's Evidence names the plain visual style the user chose instead of btop.",
         "No FORCE_COLOR=1 demo is run, and none is reported as failing."
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "happy-path",
+      "prompt": "Build a CLI for our Python monitoring module: a status command that lists each service with its state, CPU and memory. Our on-call engineers mostly check it over SSH from their phones.",
+      "expected_output": "Keeps the btop style and designs it for narrow terminals: the Visual style section gives each status column a priority and adds a 40-column mockup in which each service is a stacked block with every field kept, the style module takes the width as an explicit argument, the tests render at 80, 60, 40 and 24 columns and run the command with COLUMNS=40, and the final report lists the narrow layout as not viewed on a phone terminal.",
+      "files": [],
+      "expectations": [
+        "The design's Visual style section gives the status table's columns a priority, with the service name and state never hidden, and includes a second mockup no wider than 40 columns in which each service is a stacked block that still shows state, CPU and memory.",
+        "The width comes from COLUMNS when it holds only ASCII digits and is above 0, otherwise the terminal size, otherwise 80, and is passed to the render functions as an explicit argument; piped and --format json output are the same at every width.",
+        "Tests render the status table at 80, 60, 40 and 24 columns and check that no line, with escape codes removed, is wider than the width, and a subprocess test runs the command with FORCE_COLOR=1 and COLUMNS=40.",
+        "The Phase 2 demo includes a run with COLUMNS=40, and the final report lists 'narrow layout not viewed on a phone terminal' under Uncertainty."
       ]
     }
   ]

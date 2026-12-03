@@ -16,6 +16,7 @@
 - Recommends best CLI library per language (click, commander, cobra, clap, picocli, thor)
 - Includes starter scaffolds, testing patterns, and quality guardrails
 - Styles every CLI after [btop](https://github.com/aristocratos/btop): rounded boxes with titles in the border, gradient meters, braille sparklines, and one role-based theme, with plain output for pipes and JSON, and no escape codes under `NO_COLOR`
+- Responsive on narrow terminals such as a phone's: tables hide low-priority columns first, then, below 60 columns, stack one block per record when the table still does not fit, with no field lost, while piped output stays the same at any width
 - Ends with a final report: status (`COMPLETE`, `PARTIAL` or `BLOCKED`), evidence, uncertainty, and the next decision
 - Supports Python, JavaScript/TypeScript, Go, Rust, Java/Kotlin, and Ruby
 

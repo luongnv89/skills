@@ -3,7 +3,7 @@ name: cli-builder
 description: "Build production-quality CLIs with language detection and a five-step approval-gated workflow. Use when wrapping an existing module or app. Don't use for GUI/TUI apps, web APIs, or one-off shell scripts."
 license: MIT
 metadata:
-  version: 1.4.1
+  version: 1.5.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -96,7 +96,7 @@ Present a structured CLI design document:
 - **I/O behavior** (stdin support, stdout/stderr separation, piping)
 - **Config strategy** (CLI args > env vars > config file > defaults)
 - **Example invocations** (at least 3 realistic examples showing common use cases)
-- **Visual style** (in every design) — the btop-inspired look from `references/btop-style.md`: components per command, theme roles, fallbacks, the styling library or zero-dependency module, and a mockup of one command's styled output. Use another style only when the user explicitly declines this one.
+- **Visual style** (in every design) — the btop-inspired look from `references/btop-style.md`: components per command, theme roles, fallbacks, a responsive layout for narrow terminals such as a phone's (width tiers, column priorities and a 40-column mockup), the styling library or zero-dependency module, and a mockup of one command's styled output. Use another style only when the user explicitly declines this one.
 
 Approval loop:
 1. Present the design document.
@@ -153,7 +153,7 @@ Before the first file write, apply the Branch-First Safety Rule. Then, for each 
 
 At the end of each phase:
 
-5. Run the demo (`--help` plus at least one approved example invocation) and show the output. From Phase 2 on, also run one example with `FORCE_COLOR=1`, unless the user declined the btop style (`references/btop-style.md` → Verify). A demo that exits non-zero is a failing test (item 3).
+5. Run the demo (`--help` plus at least one approved example invocation) and show the output. From Phase 2 on, also run one example with `FORCE_COLOR=1`, and again with `COLUMNS=40`, unless the user declined the btop style (`references/btop-style.md` → Verify). A demo that exits non-zero is a failing test (item 3).
 6. In a git repository, stage only the files this phase created or modified, then commit them with a descriptive message.
 
 If a task needs a change to the approved design (a command, option, or output format differs), stop Step 4. Present the proposed change and wait for explicit approval before you continue.
@@ -189,9 +189,10 @@ Evidence:
   Modified: pyproject.toml ([project.scripts] entry point)
   pytest: 8 passed, 0 failed
   Visual style: btop, rich
-  Demo: mylib --help, mylib --version, mylib info, env -u NO_COLOR FORCE_COLOR=1 mylib info (all exit 0)
+  Demo: mylib --help, mylib --version, mylib info, env -u NO_COLOR FORCE_COLOR=1 mylib info, the same with COLUMNS=40 (all exit 0)
 Uncertainty:
-  Tested on macOS only. Styled output not viewed in a real terminal; light-background terminal not tried.
+  Tested on macOS only. Styled output not viewed in a real terminal; light-background terminal not tried;
+  narrow layout not viewed on a phone terminal.
   Shell completions not built (Phase 3 declined).
 Decision: No approval needed.
   Remaining action: review the branch and push it.
@@ -222,6 +223,7 @@ Step Completion Report (Steps 4-5):
 - **Multiple languages detected**: Present a choice; recommend the language with the most existing CLI-related code.
 - **Existing CLI found**: Offer to extend or refactor rather than rebuild; audit what already exists first.
 - **Existing CLI has its own visual style**: Present the btop style in the design anyway, list where it differs from the current output, and let the user choose at design approval.
+- **Used from a phone or another narrow terminal**: Keep the btop style. Its responsive layout (`references/btop-style.md` → Responsive layout) keeps a table that fits and, below 60 columns, stacks each record of one that does not; put the 40-column mockup in the design.
 - **Live, refreshing btop-like view requested**: In Step 1, say a full-screen live view is a TUI, which this skill does not build, and offer append-only output (`references/btop-style.md`).
 - **Monorepo with many packages**: Ask which package/service should get the CLI; scope the analysis to that subtree.
 - **No test framework present**: Add a minimal test setup (pytest, jest, go test) as part of Phase 1 foundation tasks.
@@ -238,6 +240,7 @@ Step Completion Report (Steps 4-5):
 - [ ] Error messages go to stderr; clean output goes to stdout (pipeable)
 - [ ] `NO_COLOR` env var or `--no-color` flag is respected
 - [ ] Terminal output follows the approved Visual style, and `--format json`, piped, and `NO_COLOR` output contain no ESC (`0x1b`) byte
+- [ ] Styled output fits the terminal width: no line is wider than the width at 80, 60, 40 and 24 columns, narrow widths stack each record with no field lost, and width never changes piped or JSON output
 - [ ] Tests are written and pass before moving to the next phase
 - [ ] Final report includes install command and at least 3 usage examples
 - [ ] The final report opens with `Result:` and a status chosen by the Step 5 status rules, then `Evidence:`, `Uncertainty:`, and `Decision:`
