@@ -22,7 +22,7 @@ A **file write** is any file this skill creates or modifies in the user's projec
 3. **`Uncertainty:`** — what is unknown or untested, labeled apart from verified facts:
    - each task whose tests were recorded as `not run`, and why
    - each platform, shell, or Python/Node/Go version not tried
-   - with the btop style: `styled output not viewed in a real terminal` and `light-background terminal not tried`, until the user confirms otherwise (`btop-style.md` → Verify)
+   - with the btop style: `styled output not viewed in a real terminal`, `light-background terminal not tried` and `narrow layout not viewed on a phone terminal`, until the user confirms otherwise (`btop-style.md` → Verify)
    - each Phase 3 item skipped or declined (completions, config file, packaging)
    - each design or library choice the user did not confirm
    - `no git repository: no branch or commits` when Repo Sync was skipped
@@ -75,11 +75,11 @@ Evidence:
   Files modified:
     pyproject.toml       — updated with [project.scripts] entry point
   pytest: 8 passed, 0 failed
-  Demo: mylib --help (exit 0), mylib --version (exit 0), mylib info (exit 0), env -u NO_COLOR FORCE_COLOR=1 mylib info (exit 0, ESC codes present)
+  Demo: mylib --help (exit 0), mylib --version (exit 0), mylib info (exit 0), env -u NO_COLOR FORCE_COLOR=1 mylib info (exit 0, ESC codes present), the same with COLUMNS=40 (exit 0, records stacked)
   Commits: a1b2c3d feat(cli): add mylib CLI foundation; d4e5f6a feat(cli): add info command and JSON output
 Uncertainty:
   Tested on macOS with Python 3.12 only.
-  Styled output not viewed in a real terminal; light-background terminal not tried.
+  Styled output not viewed in a real terminal; light-background terminal not tried; narrow layout not viewed on a phone terminal.
   Shell completions and packaging not built (Phase 3 declined).
 Decision: No approval needed.
   Remaining action: review the branch and push it.
