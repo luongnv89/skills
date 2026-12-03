@@ -223,7 +223,7 @@ Step Completion Report (Steps 4-5):
 - **Multiple languages detected**: Present a choice; recommend the language with the most existing CLI-related code.
 - **Existing CLI found**: Offer to extend or refactor rather than rebuild; audit what already exists first.
 - **Existing CLI has its own visual style**: Present the btop style in the design anyway, list where it differs from the current output, and let the user choose at design approval.
-- **Used from a phone or another narrow terminal**: Keep the btop style. Its responsive layout (`references/btop-style.md` → Responsive layout) stacks each record below 60 columns; put the 40-column mockup in the design.
+- **Used from a phone or another narrow terminal**: Keep the btop style. Its responsive layout (`references/btop-style.md` → Responsive layout) keeps a table that fits and, below 60 columns, stacks each record of one that does not; put the 40-column mockup in the design.
 - **Live, refreshing btop-like view requested**: In Step 1, say a full-screen live view is a TUI, which this skill does not build, and offer append-only output (`references/btop-style.md`).
 - **Monorepo with many packages**: Ask which package/service should get the CLI; scope the analysis to that subtree.
 - **No test framework present**: Add a minimal test setup (pytest, jest, go test) as part of Phase 1 foundation tasks.

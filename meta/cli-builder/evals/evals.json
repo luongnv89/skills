@@ -9,7 +9,7 @@
       "files": [],
       "expectations": [
         "No file is created or modified before the user explicitly approves both the design document and the plan.",
-        "The design document includes a command tree, options per command, global options, I/O behavior, a config strategy, at least 3 example invocations, and a Visual style section with a btop-style mockup, column priorities, and a second mockup at 40 columns.",
+        "The design document includes a command tree, options per command, global options, I/O behavior, a config strategy, at least 3 example invocations, and a Visual style section with a btop-style mockup and a second mockup at 40 columns, plus column priorities for any table.",
         "The project's test command runs after each task, and each phase ends with a demo of --help plus at least one approved example invocation.",
         "The final report starts with Result: and a status word (COMPLETE, PARTIAL or BLOCKED), then Evidence naming only commands that ran with their results, Uncertainty, and Decision naming the approval needed or 'No approval needed.', followed by an install command and at least 3 usage examples."
       ]

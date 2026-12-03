@@ -2,7 +2,7 @@
 
 Every CLI this skill builds takes its look from [btop](https://github.com/aristocratos/btop) (Apache-2.0): rounded boxes with the title set into the border, gradient meters, braille graphs, and colors named by role in one theme. The values below come from btop's default theme and drawing code (`src/btop_theme.cpp`, `src/btop_draw.cpp`). Reuse the look and these tables; never copy btop's C++.
 
-**Borrow the look, not the runtime.** A CLI built here prints its output and exits. It opens no alternate screen, runs no key or mouse loop, and never moves the cursor up to redraw earlier lines. A repeating view (`--watch`) appends one plain line per sample. If the user asks for a live, refreshing btop-like screen, say in Step 1 that it is a TUI, which this skill does not build, and offer the append-only form.
+**Borrow the look, not the runtime.** A CLI built here prints its output and exits. It opens no alternate screen, runs no key or mouse loop, and never moves the cursor up to redraw earlier lines. A repeating view (`--watch`) appends one line per sample. If the user asks for a live, refreshing btop-like screen, say in Step 1 that it is a TUI, which this skill does not build, and offer the append-only form.
 
 Contents: 1. The design's Visual style section · 2. Four decisions per stream · 3. Theme roles · 4. Components (responsive layout first) · 5. Example · 6. Libraries · 7. Verify
 
@@ -15,9 +15,9 @@ Write these six items in the Step 2 design document:
 3. **Fallbacks** — plain output for pipes and machine formats, no color for `NO_COLOR` and `--no-color`, ASCII glyphs outside a UTF-8 locale (section 2).
 4. **Implementation** — the styling library or the zero-dependency module, plus the width function (section 6). A library is a new runtime dependency, so name it here for approval.
 5. **Mockup** — one command's styled output, drawn like section 5.
-6. **Responsive layout** — each table's column priority (1 = never hidden; the record's name and status are priority 1), and a second mockup of the same command at 40 columns (section 4, *Responsive layout*). Many people run a terminal on a phone, where portrait mode often leaves fewer than 60 columns.
+6. **Responsive layout** — the width tiers that apply (section 4, rules 1-4), each table's column priority (1 = never hidden; the record's name and status are priority 1), and a second mockup of the same command at 40 columns (section 4, *Responsive layout*). Many people run a terminal on a phone, where portrait mode often leaves fewer than 60 columns.
 
-If the user explicitly declines the btop style, in the request or at design approval, replace the six items with `Visual style: <the style the user chose> — btop style declined by the user`. Keep section 2's plain-output rules and section 7's tests 1-3, 8 and 11. When the chosen style still lays out a table or columns on a terminal, apply the width decision (section 2, D) and *Responsive layout* (section 4) to it, and keep test 9. Skip tests 4-7 and 10, the forced demos, and the `Uncertainty:` lines of section 7.
+If the user explicitly declines the btop style, in the request or at design approval, replace the six items with `Visual style: <the style the user chose> — btop style declined by the user`. Keep section 2's plain-output rules and section 7's tests 1-3, 8 and 11. When the chosen style still lays out a table or columns on a terminal, apply the width decision (section 2, D) and *Responsive layout* (section 4) to it, with no frame or divider at any width (rule 4), and keep test 9. Skip tests 4-7 and 10, the forced demos, and the `Uncertainty:` lines of section 7.
 
 ## 2. Four decisions per stream
 
@@ -44,7 +44,7 @@ When the stream is a Windows console, enable virtual-terminal processing before 
 
 **C. Glyph set** (styled streams only). Use **Unicode** when the stream's encoding is UTF-8; otherwise use **ASCII**. In Python, read `sys.stdout.encoding` or `sys.stderr.encoding`. Elsewhere, read the first set variable of `LC_ALL`, `LC_CTYPE`, `LANG` and look for `UTF-8` or `utf8`; on Windows, treat a set `WT_SESSION` as UTF-8.
 
-**D. Width** (styled streams only). Use `COLUMNS` when it is a positive whole number; otherwise the stream's terminal size; otherwise 80. A width under 20 counts as 20. Read the width when the command starts, and again before each line a `--watch` view appends, because a phone terminal changes width when it rotates. Width never changes plain output or a machine format: they print every field in full at any width.
+**D. Width** (styled streams only). Use `COLUMNS` when it holds only ASCII digits and is above 0; otherwise the stream's terminal size; otherwise 80. A width under 20 counts as 20. On a Windows console without virtual-terminal processing, use one column less, because a full-width line wraps there. Read the width when the command starts, and again before each line a `--watch` view appends, because a phone terminal changes width when it rotates. Width never changes plain output or a machine format: they print every field in full at any width.
 
 Give every render function an explicit mode argument (styled or plain, color tier, glyph set, width), so tests can render each path without a terminal (section 7). Section 6 says how to pass the same decisions to a library.
 
@@ -75,19 +75,19 @@ The `accent` and `border` colors read on both backgrounds: 3.2:1 or more on blac
 
 Each component gives its Unicode form and its ASCII form. Draw the ASCII form when the glyph set is ASCII. Measure every width with the width function from section 6, never with string length.
 
-**Responsive layout.** Fit every styled line within the width from section 2 (D), measured in cells. Never let the terminal wrap a line: a wrapped table row breaks its frame and its columns apart. For each table, apply the first rule that matches:
+**Responsive layout.** Fit every styled line within the width from section 2 (D), measured in cells. Never let the terminal wrap a line (below 20 columns it will; section 2, D): a wrapped table row breaks its frame and its columns apart. For each table, apply the first rule that matches. A box of `label  value` lines is one record: lay it out as in rule 3, or rule 4 under 30 columns.
 
-1. **Table.** The table fits when every column shows and each meter has at least 10 cells. Draw it as a table; meters take the width left over, up to 20 cells.
-2. **Fewer columns** (width 60 or more). Hide columns from the lowest priority up until the table fits, never a priority-1 column. After the box, print one line in the `dim` role that names the hidden columns and one way the design offers to see them: `hidden: mem · all fields: --format json`. If the table still does not fit with only priority-1 columns, use rule 3.
-3. **Stacked** (width under 60, or rule 2 failed). Print one block per record, so no field is lost. The first line holds the priority-1 fields; each other field follows on its own line, indented two cells, as `label  value`, with labels padded to the longest label. Divide records with `├───┤` (ASCII `+---+`). A meter takes the width left after its label and number, up to 20 cells; under 5 cells, print only the number. A value that does not fit wraps onto the next line, aligned with its first character, and a word longer than the line breaks at the width.
+1. **Table.** The table fits when every column shows and each meter has at least 10 cells. Draw it as a table with columns at least 2 cells apart; meters get 10 to 20 cells of the width left over, and spare space widens the gaps.
+2. **Fewer columns** (width 60 or more). Hide columns from the lowest priority up until the table fits, never a priority-1 column. After the box, print one line in the `dim` role that names the hidden columns and one way the design offers to see them: `hidden: mem · all fields: --format json` (ASCII: `,` for `·`), wrapped at word boundaries when it is wider than the width. If the table still does not fit with only priority-1 columns, use rule 3.
+3. **Stacked** (width under 60, or rule 2 failed). Print one block per record, so no field is lost. The first line holds the priority-1 fields, two cells apart (aligned across records when every first line fits); when they do not fit, give each its own line; each other field follows in priority order on its own line, indented two cells, as `label  value`, with labels padded to the longest label. Divide records with `├───┤` (ASCII `+---+`). A meter takes the width left after its label and number, up to 20 cells; under 5 cells, print only the number. A value that does not fit wraps onto the next line, aligned with its first character, and a word longer than the line breaks at the width.
 4. **No frame** (width under 30). Stack as in rule 3, but drop the box: the title on its own line in the `title` role, the records with no side lines or dividers, and the footer as the last line in the `dim` role.
 
-Only titles, footers and `--watch` lines are ever shortened with `…`; table values move or wrap instead.
+Only titles, footers and `--watch` lines are ever shortened with `…`, so put a footer's most important count first; table values move or wrap instead.
 
 - **Sparkline:** show the most recent samples that fit in the space left after its label and numbers; under 4 cells, print only the numbers.
 - **`--watch` line:** keep it to the width by the same column priority, dropping the lowest-priority field first; if the priority-1 fields still do not fit, shorten the last one with `…`. It never stacks or wraps.
 - **Errors and hints:** wrap at word boundaries, continuing under the text after `✗ error: ` or `hint: `.
-- **Help text:** let the parser wrap help to the width when it can (clap's `wrap_help` feature; click wraps to the terminal width but never below 50 columns). Never replace the parser's help generator to get narrower help; when it cannot wrap that far, list `help wider than the terminal below <N> columns` under `Uncertainty:`.
+- **Help text:** decide the stdout width before the parser runs and pass it to the parser's help wrapper: click `context_settings={"terminal_width": width}` (without it, click wraps to the terminal width but never below 50 columns); clap `Command::term_width(width)`, which needs the `wrap_help` feature (without it, clap reads the terminal size before `COLUMNS`). Never replace the parser's help generator to get narrower help; when it cannot wrap that far, list `help wider than the terminal below <N> columns` under `Uncertainty:`.
 
 **Box with a title in the border.**
 
@@ -237,7 +237,7 @@ Add these tests with the Phase 2 output-formatting tasks. Build each subprocess 
 6. Call the renderer with the ASCII glyph set. Check that every character is below `0x80`.
 7. Call the meter with value 50, width 10, and color tier none. Check that the output is 5 `■`, 5 `·`, and ` 50%`.
 8. Render a record whose value contains an ESC byte and a tab, once plain and once styled with color tier none. Check that neither output contains a raw ESC byte and that the plain record keeps its field count.
-9. Call the renderer of the widest table command with an explicit mode at widths 80, 60, 40 and 24. Remove SGR sequences (`\x1b\[[0-9;]*m`), then check with the width function that no line is wider than the width. At 40 and 24, check that every field of every record appears. At 60, check that each hidden column is named in the `hidden:` line.
+9. Call the renderer of the widest table command (with no table, the widest box command) with an explicit mode at widths 80, 60, 40 and 24. Remove SGR sequences (`\x1b\[[0-9;]*m`), then check with the width function that no line is wider than the width. At 40 and 24, check that every field of every record appears. At 60, check that each hidden column is named in the `hidden:` line.
 10. Run the same command with `FORCE_COLOR=1` and `COLUMNS=40`. Remove SGR sequences and check that no stdout line is wider than 40 cells.
 11. Run a piped (plain) command once with `COLUMNS=40` and once with `COLUMNS=200`. Check that stdout is identical.
 
