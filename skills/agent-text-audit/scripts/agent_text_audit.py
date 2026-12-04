@@ -235,6 +235,16 @@ def validate_prereg(prereg, work, repo, tracked, found):
         if not cond:
             die("prereg.json: " + message)
 
+    root = Path(work).resolve()
+
+    def inside(rel):
+        """A relative path with no '..' segment that resolves under --work (symlinks followed)."""
+        rel = str(rel)
+        if not rel or os.path.isabs(rel) or ".." in Path(rel).parts:
+            return False
+        resolved = (root / rel).resolve()
+        return resolved == root or root in resolved.parents
+
     need(isinstance(prereg, dict), "top level must be an object")
     for key in ("agent_model", "judge_model"):
         need(isinstance(prereg.get(key), str) and prereg[key].strip(), "'%s' must be a non-empty string" % key)
@@ -277,7 +287,7 @@ def validate_prereg(prereg, work, repo, tracked, found):
                 continue
             if path in replace:
                 source = Path(work) / str(replace[path])
-                need(source.is_file(), "conditions.%s.replace['%s'] points to %s, which is not a file under --work"
+                need(inside(replace[path]) and source.is_file(), "conditions.%s.replace['%s'] points to %s, which is not a file under --work"
                      % (label, path, source))
                 size += source.stat().st_size
             else:
@@ -304,7 +314,7 @@ def validate_prereg(prereg, work, repo, tracked, found):
              "each task needs a unique 'id' of lowercase letters, digits and hyphens")
         ids.add(tid)
         prompt = Path(work) / str(task.get("prompt_file", ""))
-        need(prompt.is_file() and prompt.read_text(encoding="utf-8").strip(),
+        need(inside(task.get("prompt_file", "")) and prompt.is_file() and prompt.read_text(encoding="utf-8").strip(),
              "task %s: 'prompt_file' must be a non-empty file under --work, got %s" % (tid, prompt))
         rubric = task.get("rubric")
         need(isinstance(rubric, list) and rubric and all(
@@ -321,7 +331,12 @@ def validate_prereg(prereg, work, repo, tracked, found):
             and isinstance(p.get("cmd"), str) and p["cmd"].strip() for p in probes),
             "task %s: 'probes' must list at least 2 objects with an 'id' and a 'cmd'" % tid)
         need(len({p["id"] for p in probes}) == len(probes), "task %s: probe ids must be unique" % tid)
-        need(isinstance(task.get("artifacts", []), list), "task %s: 'artifacts' must be a list of globs" % tid)
+        artifacts = task.get("artifacts", [])
+        need(isinstance(artifacts, list) and all(isinstance(g, str) for g in artifacts),
+             "task %s: 'artifacts' must be a list of globs" % tid)
+        bad = [g for g in artifacts if not g or os.path.isabs(g) or ".." in Path(g).parts]
+        need(not bad, "task %s: 'artifacts' globs must stay inside the run copy (relative, no '..'): %s"
+             % (tid, ", ".join(bad)))
         if task.get("revert"):
             proc = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "-q", str(task["revert"]) + "^{commit}"],
                                   capture_output=True, text=True)
@@ -818,6 +833,9 @@ def cmd_blind(args):
             for pattern in task.get("artifacts", []):
                 for match in sorted(glob.glob(str(repo / pattern), recursive=True)):
                     rel = os.path.relpath(match, repo).replace(os.sep, "/")
+                    real = os.path.relpath(os.path.realpath(match), os.path.realpath(repo))
+                    if real == os.pardir or real.startswith(os.pardir + os.sep) or os.path.isabs(real):
+                        continue  # never pack a file from outside the run copy (key.json, other runs)
                     if not os.path.isfile(match) or rel in manifest["text"] or rel.startswith(".git/"):
                         continue
                     if os.path.getsize(match) > 1_000_000:

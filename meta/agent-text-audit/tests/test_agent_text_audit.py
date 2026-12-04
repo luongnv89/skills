@@ -285,6 +285,25 @@ class ConditionsTest(Fixture):
         self.prereg["excluded"] = ["docs/sty*"]
         self.build()
 
+    def check_refused(self, fragment):
+        self.save_prereg()
+        proc = run("conditions", str(self.repo), "--work", str(self.work), "--check")
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        self.assertIn(fragment, proc.stderr)
+
+    def test_registration_paths_must_stay_inside_work(self):
+        self.prereg["tasks"][0]["artifacts"] = ["../../key.json"]
+        self.check_refused("must stay inside the run copy")
+        self.prereg["tasks"][0]["artifacts"] = ["/etc/*"]
+        self.check_refused("must stay inside the run copy")
+        self.prereg["tasks"][0]["artifacts"] = ["out/*.txt"]
+        self.prereg["tasks"][0]["prompt_file"] = str(self.work / "tasks/t1.md")
+        self.check_refused("'prompt_file' must be a non-empty file under --work")
+        self.prereg["tasks"][0]["prompt_file"] = "tasks/t1.md"
+        self.write(self.work.parent / "outside.md", "# Agents\n")
+        self.prereg["conditions"]["C"]["replace"]["AGENTS.md"] = "../outside.md"
+        self.check_refused("which is not a file under --work")
+
     def test_check_validates_without_building_or_freezing(self):
         self.save_prereg()
         proc = run("conditions", str(self.repo), "--work", str(self.work), "--check")
