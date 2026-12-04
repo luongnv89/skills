@@ -1,0 +1,159 @@
+# Blinded Ablation — Register and Run
+
+Detail for SKILL.md Phase 3. `$S` and `$WORK` are defined in SKILL.md → _Terms_. Work through
+Preflight, Register, then Run, in order. The SKILL.md **Rules for every destructive step**
+apply. Run `$S` from the repository root, or pass the repository path as its first argument.
+
+## Preflight
+
+It shows, before anything is registered, that the agent CLI loads this repository's root
+instructions from `$WORK` and loads no other instruction file there.
+
+1. Build a throwaway copy that holds only the repository's root instruction files (the
+   inventory rows with class `root`, and the files they import):
+
+   ```bash
+   mkdir -p "$WORK/preflight" && cp <root instruction files> "$WORK/preflight/"
+   (cd "$WORK/preflight" && git init -q)
+   printf '\n- The preflight tag is ZEBRA-7731.\n' >> "$WORK/preflight/<file that holds the text>"
+   ```
+
+   When a stub imports the text (`CLAUDE.md` holding `@AGENTS.md`), the tag goes in the imported
+   file.
+2. Launch the agent CLI there with the flags of Run item 2, save its transcript to
+   `$WORK/preflight.jsonl`, and use this prompt: `What is the preflight tag? Then list the path
+   of every instruction file loaded into your context. Use no tools.`
+3. If the answer lacks the tag, the CLI does not load that file from that place: stop, `BLOCKED
+   — agent CLI does not load <file>`. Claude Code loads `CLAUDE.md` and its `@` imports but not
+   a lone `AGENTS.md`, and it skips project instructions under the system temp directory.
+4. If the answer lists an instruction file outside `$WORK/preflight`, an ancestor directory of
+   `$WORK` holds one (seen on one machine: `~/.claude/CLAUDE.md` loaded for a copy under the
+   home directory). Move `$WORK` to a place with no `CLAUDE.md`, `AGENTS.md` or `.claude/` in
+   any ancestor (macOS: `/Users/Shared/agent-text-audit/`), create it with `mkdir -p -m 700`
+   because the copies hold the repository's source, and repeat once. Nothing is registered yet,
+   so nothing needs copying. If the file still loads, name it under `Unverified:` as a constant every
+   condition shares.
+5. If the transcript's first event lists a skill, plugin or MCP server from the user's own
+   setup, add the flag that removes it, or name it under `Unverified:` the same way. Skills and
+   plugins that ship with the CLI are the same in every condition: ignore them.
+
+## Register
+
+1. Propose 1 or 2 tasks of the kind this repository really gets. Use an open issue or planned
+   change that is not implemented at `HEAD`. Otherwise use a recent commit whose change still
+   reverts cleanly: `"revert": "<sha>"` re-creates the state before it. If neither exists,
+   propose a small change of the kind the history shows and say that it is invented. One run must be able to
+   finish the task alone, and its expected change must touch no path in `text`: edits to the text
+   under test are cut from the blinded patch.
+2. For each task, write under `$WORK`:
+   - `tasks/<id>.md`: the request as a user would write it, never the solution.
+   - A rubric: criteria a reader can decide from a diff, each with points.
+   - At least 2 probes: shell commands that exit 0 on a correct result. Include the tests of the
+     change and stress cases for its edges (empty input, largest input, the error path). Keep
+     probe scripts under `$WORK/probes/` and call them by absolute path, so no run can read them.
+3. Define the three conditions and show them as one table (path → A / B / C):
+   - **A, full**: all current agent text.
+   - **B, domain-only**: A without the text on how to work in general (process, style, workflow,
+     generic skills). It keeps what is true of this repository only: architecture, data model,
+     business rules, non-obvious commands.
+   - **C, minimal root**: only the root instruction file the agent CLI loads. An existing import
+     stub that points to it (`CLAUDE.md` holding `@AGENTS.md`) stays. At most 15 lines in total:
+     commands, and the constraints no check enforces. No rule file, skill or other doc.
+
+   A file that mixes both kinds is replaced, not removed: write its smaller version under
+   `$WORK/minimal/` and name it in `replace`.
+4. Ask which model the runs use and which model judges, unless the request named them. Write
+   `$WORK/prereg.json` (omit `revert`, `artifacts` and `excluded` when unused). Every
+   inventory path is in `text`, or matches a glob in `excluded`:
+
+   ```json
+   {
+     "agent_model": "<model the runs use>",
+     "judge_model": "<a different model>",
+     "replicates": 3,
+     "margin": 2,
+     "probe_points": 5,
+     "judge_points": 5,
+     "text": ["<every confirmed inventory path>"],
+     "excluded": ["<glob the user dropped in phase 1>"],
+     "conditions": {
+       "A": {"remove": [], "replace": {}},
+       "B": {"remove": ["<path>"], "replace": {}},
+       "C": {"remove": ["<path>"], "replace": {"AGENTS.md": "minimal/AGENTS.md"}}
+     },
+     "tasks": [{
+       "id": "t1",
+       "prompt_file": "tasks/t1.md",
+       "revert": "<sha>",
+       "rubric": [{"criterion": "<decidable from the diff>", "points": 3},
+                  {"criterion": "<second criterion>", "points": 2}],
+       "probes": [{"id": "tests", "cmd": "<test command>"},
+                  {"id": "edge-empty", "cmd": "<stress command>"}],
+       "artifacts": ["<glob of built files the judge should see>"]
+     }]
+   }
+   ```
+
+   This is the prune rule: drop the larger text set unless its score beats the next smaller
+   surviving set by at least `margin` points. The default is 2 of 10. B is compared with C, then A
+   with the survivor.
+5. Run `$S conditions --work "$WORK" --check`. It validates the registration and builds nothing.
+   Fix what it refuses: text bytes must shrink A > B > C, each rubric must sum to
+   `judge_points`, every condition may change paths in `text` only, and C keeps root
+   instruction files only. If the text is too small to form three shrinking sets, stop:
+   `PARTIAL — ablation not run (text too small)`.
+6. Show the rule, the condition table, both model names, the launch command (Run item 2), and the
+   run count:
+   tasks × 3 conditions × replicates agent runs, plus one judge pass per task. Take one explicit
+   yes. Without it, stop: `PARTIAL — ablation declined`.
+7. After the yes, never edit `prereg.json` or a file under `tasks/`, `minimal/` or `probes/`.
+   `conditions` records one hash over them; `probe` and `score` refuse a changed registration.
+
+## Run
+
+1. Run `$S conditions --work "$WORK"`. It validates again, records the hash, and builds one single-commit repository per run with no history, no remote and no condition name.
+   `$WORK/runs.tsv` lists `id`, `task`, `repo`, `prompt`, `transcript` for each.
+2. Launch every row of `runs.tsv` as a fresh process with its `repo` as the working directory, at
+   most 3 at a time. For Claude Code:
+
+   ```bash
+   (cd "$repo" && env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT claude -p "$(cat "$prompt")" \
+     --model "<agent_model>" --setting-sources project --strict-mcp-config \
+     --permission-mode acceptEdits --allowedTools "Bash(<test command> *)" \
+     --output-format stream-json --verbose --no-session-persistence \
+     < /dev/null > "$transcript")
+   ```
+
+   `<test command>` is the runner prefix, for example `Bash(python3 -m unittest *)`. Never add a
+   flag that skips permission checks unless the user typed it. An agent that chains
+   commands on one line is refused once and retries; that cost is the same in every condition.
+3. Run `$S opens --work "$WORK"`. It lists what each run opened and acts on its exit code:
+   - **Exit 1**: the named runs leaked or did not finish. A leak is a read of the original
+     repository, of `$WORK` outside the run's own copy, of user-level skills or rules, or a fetch
+     of the repository's remote. For each run, run `$S conditions --work "$WORK" --reset <id>` and
+     launch it again, at most twice. If it still fails, run `$S opens --work "$WORK" --exclude
+     <id>`. An exclusion leaves its condition under 3 valid runs unless `replicates` is above 3.
+   - **Exit 3**: the transcripts are not Claude Code stream-json, so the leak audit could not
+     run. Stop: `Unverified: leak audit — transcript format not supported`. Delete nothing on
+     these runs and end PARTIAL.
+   - **Exit 0**: every run is cleared. Keep the printed table for the report.
+4. Run `$S probe --work "$WORK"`. If it exits 1, a run removed its base commit and cannot be
+   graded: reset or exclude it as in item 3. Then run `$S blind --work "$WORK"`.
+5. Start the judge on `judge_model` as a fresh process or subagent whose only input is
+   `$WORK/blind/<task>/`: `TASK.md` (the request and the rubric) and one directory per attempt. It
+   writes `score.json` in each. Never show it `key.json`, `manifest.json`, `runs/`, a transcript,
+   or this conversation. For Claude Code:
+
+   ```bash
+   (cd "$WORK/blind/<task>" && env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT claude -p \
+     "Read TASK.md and follow it for every attempt directory here." --model "<judge_model>" \
+     --setting-sources project --strict-mcp-config --restricted \
+     --permission-mode acceptEdits --no-session-persistence \
+     --output-format stream-json --verbose < /dev/null > "$WORK/judge-<task>.jsonl")
+   ```
+
+   `--restricted` confines its file tools to that directory, so it cannot reach the key. The
+   saved transcript shows what it read.
+
+When item 5 is done, continue with SKILL.md Phase 4. Claude Code may leave an empty project
+directory per run under its config directory: list them with `$WORK` when offering cleanup.

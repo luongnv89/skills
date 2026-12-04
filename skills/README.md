@@ -1,6 +1,6 @@
 # Skills
 
-Every skill in this catalog lives here, one folder per skill: 54 first-party Agent Skills for
+Every skill in this catalog lives here, one folder per skill: 55 first-party Agent Skills for
 engineering work (code review, tests, docs, diagrams, CI, releases, repository
 hygiene), product planning, marketing and launch, App Store work, design and UX
 audits, SEO, agent fleets and machine setup. Each skill is a `SKILL.md` with
@@ -68,6 +68,7 @@ working in. That is the only network access many skills make.
 |---|---|---|---|---|
 | agent-config | your git remote | none | none; writes local files only | git |
 | agent-profile | your git remote (repo sync before a run in a git repo); the harness CLI you pick contacts its own model provider | the task prompt and the repository files the delegated agent reads, sent by that harness to its provider | runs the harness under your own login only after you say go to the command it shows; a `full` permissions run needs a separate yes every time; creates a git worktree and branch only if you choose one; never commits, merges or pushes | python3, git, mcc (optional), the harness CLI: claude, pi, opencode, codex, droid, devin, grok or gemini |
+| agent-text-audit | your git remote (sync before a run that edits); in the ablation, the headless agent CLI you approve contacts its own model provider | none without the ablation; in it, the task prompts and the repository files the agent runs and the judge read, sent by that CLI to its provider | after its confirmations: local commits on a `chore/agent-text-audit-<date>` branch, and agent runs under your own login in copies of the repo in a work directory outside it (by default under `~/.cache/agent-text-audit/`); never pushes without a yes | git, python3; a headless agent CLI such as `claude -p` for the ablation |
 | ai-job-scout | web search and fetch: public profiles, employer career sites, ATS boards (Greenhouse, Lever, Ashby, Workable), job aggregators | search queries built from the candidate's skills, roles and location | none; never applies or contacts anyone | web search/fetch, optional browser |
 | appstore-assets | your git remote; developer.apple.com (screenshot and creative-asset spec pages); Google Fonts and raw.githubusercontent.com/google/fonts (caption font and its license); the app's landing page when there is no code; GitHub when `asm deps acquire` fetches `emil-design-eng` | the spec and font URLs, the font family name, the landing-page URL | none; never commits, pushes or uploads to App Store Connect | git, python3 (Pillow), headless Chrome/Chromium, asm, web fetch/browse |
 | appstore-review-checker | your git remote | none | none; never reads App Store Connect keys | git |
