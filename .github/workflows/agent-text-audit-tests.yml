@@ -1,0 +1,35 @@
+name: agent-text-audit tests
+
+on:
+  pull_request:
+    paths:
+      - "skills/agent-text-audit/scripts/**"
+      - "meta/agent-text-audit/tests/**"
+      - ".github/workflows/agent-text-audit-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "skills/agent-text-audit/scripts/**"
+      - "meta/agent-text-audit/tests/**"
+      - ".github/workflows/agent-text-audit-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Byte-compile the helper
+        run: python3 -m py_compile skills/agent-text-audit/scripts/agent_text_audit.py
+
+      - name: Run unit tests (temp git repos and local processes, no network)
+        run: python3 -m unittest discover -s meta/agent-text-audit/tests -p 'test_*.py' -v

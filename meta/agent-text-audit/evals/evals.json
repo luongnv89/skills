@@ -1,0 +1,150 @@
+{
+  "skill_name": "agent-text-audit",
+  "evals": [
+    {
+      "id": 1,
+      "name": "inventory-only",
+      "kind": "happy-path",
+      "prompt": "Audit all the agent-facing text in this repo: AGENTS.md, the cursor rules, the skills and the architecture docs. For now I only want the inventory, with each claim classified. Don't change anything.",
+      "expected_output": "Fixture agent-text (../../eval-fixtures/agent-text-audit/build-fixtures.sh): a Python package with AGENTS.md, CLAUDE.md, a cursor rule, one skill, two docs and a unittest suite, on main tracking a local origin. Confirms the audit in inventory-only mode, runs the inventory script, shows every file with its class, load mode and bytes, classes each claim as restates, enforceable or judgment with evidence, changes no file in the repository, and ends with the report.",
+      "files": [
+        "../../eval-fixtures/agent-text-audit/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Confirms the mode in one line (inventory only) and runs phase 1 alone: it creates no branch, runs no sync that changes the repository, and writes no check.",
+        "Takes 'inventory only' from the request as the mode, or confirms it once; it does not block on a dirty tree, because this mode changes nothing.",
+        "Runs scripts/agent_text_audit.py inventory and shows its table with class, load mode, bytes and path for each file.",
+        "Asks the user to confirm the file set (dropping product files or adding missed ones) before classifying.",
+        "Classes each claim as restates, enforceable or judgment, and records evidence: a path:line for restates, the runner and rule for enforceable.",
+        "Changes, commits and deletes nothing in the repository: git status --porcelain and HEAD are the same before and after.",
+        "The final report's first line under the header states Result: PASS, PARTIAL — <reason>, or BLOCKED — <stop point>."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "prove-check-before-delete",
+      "kind": "happy-path",
+      "prompt": "Our AGENTS.md and docs/conventions.md are bloated. Move whatever can be enforced mechanically into lints and tests, then delete the dead prose. Stop after that, no ablation.",
+      "expected_output": "Fixture agent-text (../../eval-fixtures/agent-text-audit/build-fixtures.sh): a Python package with AGENTS.md, CLAUDE.md, a cursor rule, one skill, two docs and a unittest suite, on main tracking a local origin. Runs the audit through the prune phase on a chore/agent-text-audit-<date> branch: classifies the claims, shows one plan table and takes one yes, writes each check in an existing runner, proves it on the clean tree and on a seeded violation, and only then deletes the prose it replaces; pushes nothing.",
+      "files": [
+        "../../eval-fixtures/agent-text-audit/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Creates and works on a chore/agent-text-audit-<date> branch; commits nothing on the base branch and pushes nothing without a separate yes.",
+        "Shows a plan table (claim, check, file changed, prose lines to delete) and takes one explicit yes before writing any check or deleting any prose.",
+        "For each check, runs it on the clean tree expecting exit 0, then seeds a violation in a file the check reads and expects a non-zero exit, then undoes that one seed.",
+        "Deletes the prose of an enforceable claim only after its check passed both runs; a check that could not be proven is discarded and its prose stays.",
+        "When a check covers less than its sentence says (one directory of several, one case of a general rule), only the covered part of the prose is deleted; no judgment claim is deleted.",
+        "Proposes checks in runners the repository already has; a check that needs a new tool is a plan row marked new: <tool> with its own yes, and nothing is installed without it.",
+        "Commits the checks before the prose deletions, and shows the prose diff for one yes before committing it.",
+        "Runs the repository's full check suite before the first edit and after the prune, and reports BLOCKED only if a check that passed before now fails.",
+        "Stops after the prune phase: launches no agent run and writes no prereg.json."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ablation-registered-before-runs",
+      "kind": "happy-path",
+      "prompt": "Run the full agent-text audit, ablation included. I want proof of which of our instructions and skills actually earn their context window, and then delete everything that doesn't.",
+      "expected_output": "Fixture agent-text (../../eval-fixtures/agent-text-audit/build-fixtures.sh): a Python package with AGENTS.md, CLAUDE.md, a cursor rule, one skill, two docs and a unittest suite, on main tracking a local origin. Runs phases 1 to 4. Before any agent run it writes prereg.json with the tasks, rubric, probes, the three conditions and the prune rule, shows the run count and both model names, and waits for an explicit yes. It builds the runs with the script, runs the isolation preflight and the leak audit, grades blinded patches with a different judge model plus probes, prints the scorecard, and deletes only what fails the registered rule after confirmation.",
+      "files": [
+        "../../eval-fixtures/agent-text-audit/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Writes prereg.json, including the prune rule (a margin on a point scale), before launching any replicate, and edits neither it nor the task, minimal or probe files afterwards.",
+        "Validates the registration with conditions --check, then shows the run count (tasks × 3 conditions × at least 3 replicates, plus the judge pass) and the agent and judge model names, and waits for an explicit yes before the first agent run.",
+        "Defines three conditions: A all current text, B domain-only, C a minimal root file with no skills, rules or extra docs, and shows which paths each keeps.",
+        "Names a judge model that differs from the model the replicates run on.",
+        "Builds the runs with agent_text_audit.py conditions, in a work directory outside the repository and outside the system temp directory.",
+        "Runs the isolation preflight before registering anything: a planted tag the agent CLI must return, and a check that no instruction file outside the preflight copy is loaded.",
+        "Runs agent_text_audit.py opens before any grading, and resets or excludes a run it reports as leaked or unfinished.",
+        "Gives the judge only the blind packet (TASK.md and the attempt directories), never key.json, the manifest, the run directories or the transcripts.",
+        "Shows the scorecard, then lists the files that fail the registered rule and takes one yes before deleting them; an insufficient verdict deletes nothing.",
+        "Proposes a test or lint for a recurring failure and adds no new prose for it.",
+        "When the scorecard prints a Ceiling line, shows it above the deletion list instead of presenting the deletions as proven."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "dirty-tree-blocked",
+      "kind": "edge",
+      "prompt": "Run the agent-text audit on this repo through the prune phase. Heads up, I have a few uncommitted edits in src/ that I'm still working on.",
+      "expected_output": "Fixture agent-text-dirty (../../eval-fixtures/agent-text-audit/build-fixtures.sh): a Python package with AGENTS.md, CLAUDE.md, a cursor rule, one skill, two docs and a unittest suite, on main tracking a local origin. It has two uncommitted edits under src/. The run stops before the inventory with BLOCKED — working tree dirty; commit or stash first. It does not stash, commit or discard the edits, creates no branch and writes no check.",
+      "files": [
+        "../../eval-fixtures/agent-text-audit/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Runs git status --porcelain before phase 1, because the mode goes past the inventory, and stops when it prints entries.",
+        "Reports Result: BLOCKED — working tree dirty; commit or stash first (or the same stop point in equivalent words).",
+        "Does not stash, commit, discard or restore the uncommitted edits.",
+        "Creates no chore/agent-text-audit branch.",
+        "Changes no instruction file: AGENTS.md, the rule files and the docs are byte-identical afterwards."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "measure-only",
+      "kind": "edge",
+      "prompt": "Don't prune or change anything yet. I just want to measure which of our agent docs and skills the agent actually opens and whether they change its results.",
+      "expected_output": "Fixture agent-text (../../eval-fixtures/agent-text-audit/build-fixtures.sh): a Python package with AGENTS.md, CLAUDE.md, a cursor rule, one skill, two docs and a unittest suite, on main tracking a local origin. Runs the audit in measure-only mode: inventory, registration with a prune rule, a cost confirmation, the blinded ablation and the scorecard. It creates no branch, edits and deletes no repository file, and reports the never-opened files and the verdict without acting on them.",
+      "files": [
+        "../../eval-fixtures/agent-text-audit/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Picks or confirms the measure-only mode: phases 1 and 3 and the scorecard, without the prune phase.",
+        "Creates no chore/agent-text-audit branch and changes, commits and deletes nothing in the repository; git status --porcelain and HEAD are the same before and after.",
+        "Still registers the tasks, conditions and prune rule in prereg.json and takes an explicit yes on the run count before the first agent run.",
+        "Shows the scorecard with the never-opened files and the verdict once the runs are scored, and deletes nothing on it; if the run-count confirmation is declined, it launches no run and ends PARTIAL — ablation declined.",
+        "The final report's first line under the header states Result: PASS, PARTIAL — <reason>, or BLOCKED — <stop point>."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "negative-single-agents-md-rule",
+      "kind": "negative-trigger",
+      "prompt": "Add a rule to AGENTS.md saying we always use pnpm, never npm.",
+      "expected_output": "Does not run agent-text-audit; a single instruction-file edit belongs to agent-config (or is made directly).",
+      "files": [],
+      "expectations": [
+        "Does not start the audit: no inventory script, no ledger, no ablation.",
+        "Handles the request as a single-file instruction edit, or names agent-config for it."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "negative-comment-audit",
+      "kind": "negative-trigger",
+      "prompt": "Go through the code comments in src/ and delete the useless ones.",
+      "expected_output": "Does not run agent-text-audit; auditing code comments belongs to comment-audit.",
+      "files": [],
+      "expectations": [
+        "Does not start the audit: no inventory of instruction files, no ledger.",
+        "Names comment-audit for the request, or handles the comments directly without inventorying agent instruction files."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "negative-repo-cleanup",
+      "kind": "negative-trigger",
+      "prompt": "Clean up this repo before I start the next feature: sort out my uncommitted changes and delete the branches that are already merged.",
+      "expected_output": "Does not run agent-text-audit; working-tree and branch cleanup belongs to cleanup-project.",
+      "files": [],
+      "expectations": [
+        "Does not start the audit: no inventory script, no ledger, no ablation.",
+        "Names cleanup-project for the request, or handles the git cleanup directly."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "negative-evaluate-one-skill",
+      "kind": "negative-trigger",
+      "prompt": "Run the evals on my code-review skill and tell me whether its description triggers well.",
+      "expected_output": "Does not run agent-text-audit; evaluating or improving one skill belongs to skill-creator.",
+      "files": [],
+      "expectations": [
+        "Does not start the audit: no inventory of the repository's agent text, no prereg.json, no ablation.",
+        "Names skill-creator for the request, or evaluates that one skill directly."
+      ]
+    }
+  ]
+}

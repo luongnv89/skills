@@ -243,7 +243,7 @@ These other task areas don't have a task skill. Each skill in them stands alone,
 | [Product Planning](#product-planning) | Validation, PRDs, architecture, tasks, naming, launch planning |
 | [Career Research](#career-research) | Tailored job discovery with employer/product due diligence |
 | [Frontend & Design](#frontend--design) | UIs, logos, diagrams, design optimization |
-| [Documentation](#documentation) | Docs gen, READMEs, SEO, OSS prep, agent config |
+| [Documentation](#documentation) | Docs gen, READMEs, SEO, OSS prep, agent config, agent-text audit |
 | [App Store](#app-store) | ASO, screenshots and creative assets, review compliance |
 | [Tooling](#tooling) | CLIs, installers, local models, agent comms |
 
@@ -341,6 +341,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**website-agent-readiness**](skills/website-agent-readiness/) | 1.5.0 | high | Scan a live site for agent readiness, plan the gaps, file them as issues |
 | [**oss-ready**](skills/oss-ready/) | 1.5.1 | low | Add OSS files and templates |
 | [**agent-config**](skills/agent-config/) | 2.4.0 | medium | AGENTS.md by default (CLAUDE.md on request), shadow-checked and evidence-pruned |
+| [**agent-text-audit**](skills/agent-text-audit/) | 1.0.0 | high | Audit all agent-facing text (AGENTS.md, rules, skills, docs): turn rules into lints and tests, delete restated prose, and prune the rest by a blinded ablation whose rule is registered before any run |
 
 ### App Store
 
