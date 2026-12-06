@@ -290,7 +290,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**devops-pipeline**](skills/devops-pipeline/) | 2.9.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
 | [**github-pages-publish**](skills/github-pages-publish/) | 1.1.2 | high | Publish or update a static site on GitHub Pages via GitHub Actions in any repo; URL returned only after a live check |
 | [**security-setup**](skills/security-setup/) | 1.6.4 | high | Local pre-commit secret scans, dep checks, static analysis, gated CI |
-| [**cut-release**](skills/cut-release/) | 4.0.0 | max | Autonomous release: version bumped everywhere, changelog, docs and landing page, tag, GitHub release, publish |
+| [**cut-release**](skills/cut-release/) | 4.0.1 | max | Autonomous release: version bumped everywhere, changelog, docs and landing page, tag, GitHub release, publish |
 
 ### Product Planning
 
