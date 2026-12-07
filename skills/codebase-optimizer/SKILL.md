@@ -75,8 +75,7 @@ These derived rules make each hard rule checkable:
 - **RUN_DIR** — `${XDG_CACHE_HOME:-$HOME/.cache}/codebase-optimizer/<repo>-<short original SHA>/`:
   baseline files, golden outputs and scratch worktrees, outside the repo and never committed.
 - **ledger** — `RUN_DIR/ledger.tsv`, one row per change attempt. The report takes its numbers from it.
-- **revert rate** — a task's reverted share of attempts (`optimize_metrics.py ledger`); `THROTTLE`
-  means its checks lag its changes.
+- **revert rate** — a task's reverted share of attempts (`optimize_metrics.py ledger`).
 
 ## Repo Sync Before Edits (mandatory)
 
@@ -254,7 +253,7 @@ Field rules and an outcome-to-status table are in `references/output-format.md`.
 
 ```text
 Result: COMPLETE — 4 tasks ran; 1 of 4 targets met, 3 missed (see Blockers); 31 commits on optimize/2026-12-01
-Evidence: suite 412/412 after every commit and at HEAD; guard PASS; non-test lines 18,204 → 9,020; 10 alternating benchmark runs, input hashes unchanged; revert rate 9/40
+Evidence: suite 412/412 after every commit and at HEAD; guard PASS; non-test lines 18,204 → 9,020; 10 alternating benchmark runs, input hashes unchanged; reverts deletion 3/14, tests 2/12, speed 4/11, invariants 0/3
 Uncertainty: 3 invariants UNRESOLVED (no verifier installed); 2 property tests unverified (revert conflicts)
 Decision: approve merging optimize/2026-12-01; 2 counterexamples are latent bugs to fix separately. Next: read OPTIMIZATION_REPORT.md, then review the branch
 ```

@@ -78,8 +78,9 @@ Print the formula in the report.
 ## Stop condition
 
 Stop when the overall speedup reaches the target, or when every hotspot above 5% of the remaining
-time was attempted with each applicable lever and the *what would it take* pass is done. For each hotspot left, Blockers gives its share, what
-was tried and the concrete reason, for example: "62% is network wait at `client.py:88`; requests are
+time was attempted with each applicable lever. Before stopping below target, run the *what would it
+take* pass (`references/ambition.md`). For each hotspot left, Blockers gives its share, what was
+tried and the concrete reason, for example: "62% is network wait at `client.py:88`; requests are
 already batched; one round trip per call remains".
 
 Try each lever on a hotspot at most once; a reverted attempt is a Blockers line, not a reason to retry.

@@ -58,8 +58,9 @@ Every number comes from the ledger or Step 6. An out-of-scope target shows
   no allowed lever removes durable writes without changing behavior.
 - **[missing check: golden scenario for `export --csv`] Speed** — a streaming rewrite of `src/export.py`
   was not tried: no scenario covers its output. Next run: record that scenario first.
-- **[assumed, tried] Lines 41% of 50%** — keeping the `v1/` adapter "for safety" was a habit; removed
-  in `c3d4e5f`, suite green. The remaining 9% is exported API.
+- **[assumed, tried] Lines 41% of 50%** — the unexported `formatLegacy` helper was kept "in case";
+  removed in `c3d4e5f` (no references: `deadcode`, `git grep -w` 0 hits). The remaining 9% is
+  exported API (`[real]`).
 - **[real] 2 property tests unverified** — the reverts of `9e8d7c6` and `5a4b3c2` conflict with later code.
 - **[missing check: verifier] 3 invariants UNRESOLVED** — no verifier installed; the user declined
   installing Dafny.
@@ -76,7 +77,6 @@ Every number comes from the ledger or Step 6. An out-of-scope target shows
   unprocessed candidate has a Blockers bullet with its number and concrete reason, opening with its
   tag from the *what would it take* pass: `[real]`, `[missing check: <check>]` or `[assumed, tried]`
   (`references/ambition.md`). Each `[real]` and `[missing check]` bullet also has an `IMPOSSIBLE.md`
-  entry.
-- The revert-rate line copies `optimize_metrics.py ledger` at the end of Step 6. If nothing was
-  missed, the section says `None — every in-scope target was met.`
+  entry. If nothing was missed, the Blockers section says `None — every in-scope target was met.`
+- The revert-rate line copies `optimize_metrics.py ledger` at the end of Step 6.
 - A cell never holds an estimate. A value that was not measured says `not measured — <reason>`.

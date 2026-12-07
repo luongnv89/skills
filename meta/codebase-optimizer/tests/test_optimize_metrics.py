@@ -407,6 +407,30 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("\x1b", out)
 
+    def test_reverted_with_a_reason_counts_as_a_revert(self):
+        text = HEADER + ledger_row("speed", "reverted: golden differs") + ledger_row("speed", "Reverted (guard FAIL)") \
+            + ledger_row("speed", "reverted-guard") + ledger_row("speed", "revertedx")
+        code, out, err = self.run_ledger(text)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.rows(out)["speed"][1:4], ["3", "0", "3"])
+        self.assertIn("# skipped_rows\t1", out)
+        self.assertIn("skipped", err)          # skipped rows are announced on stderr
+
+    def test_task_names_are_case_insensitive(self):
+        code, out, _ = self.run_ledger(HEADER + ledger_row("Speed", "reverted") * 3 + ledger_row("speed", "reverted") * 2)
+        self.assertEqual(self.rows(out)["speed"][5:7], ["5/5", "THROTTLE"])
+
+    def test_sha256_ids_bom_and_hash_headers_are_accepted(self):
+        text = "\ufeff# " + HEADER + "\n" + ledger_row("speed", "a" * 64)
+        code, out, err = self.run_ledger(text)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.rows(out)["speed"][1:3], ["1", "1"])
+        self.assertIn("# skipped_rows\t0", out)
+
+    def test_repo_flag_is_accepted_and_ignored(self):
+        code, out, err = self.run_ledger(HEADER + ledger_row("speed", "abc1234"), "--repo", "/nonexistent")
+        self.assertEqual(code, 0, err)
+
     def test_missing_ledger_exits_2_with_a_fix(self):
         code, _, err = self.run_ledger(None)
         self.assertEqual(code, 2)

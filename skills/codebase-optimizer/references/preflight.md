@@ -67,8 +67,9 @@ the gate. Never download a tool on the fly: use `npx --no-install`, never bare `
 Create it in Step 3. It is outside the repository, so nothing in it is committed by accident, and it
 is not a temp directory the operating system cleans during a long run. It holds:
 
-- `ledger.tsv` (columns: `task`, `commit` SHA or `reverted`, `paths`, `metric`, `before`,
-  `after`, `justification`, `note`), `tests-baseline.tsv`, `loc-before.tsv`, `loc-after.tsv`,
+- `ledger.tsv` (columns: `task` — `deletion`, `tests`, `speed` or `invariants`; `commit` — a SHA or
+  `reverted`; `paths`, `metric`, `before`, `after`, `justification`, `note` — the failed check for a
+  revert), `tests-baseline.tsv`, `loc-before.tsv`, `loc-after.tsv`,
   `bugfixes.tsv`, suite logs, `ambition-<task>.md` (the *what would it take* lists);
 - `bench-inputs.sha256`, `golden/<scenario>/` and `golden/normalize.txt`;
 - counterexample searches and scratch worktrees (`RUN_DIR/wt-*`), removed when their check ends.

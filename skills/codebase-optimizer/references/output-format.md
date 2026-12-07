@@ -38,7 +38,7 @@ any `THROTTLE` from `optimize_metrics.py ledger`.
 | Line | Must contain | Never |
 |---|---|---|
 | `Result:` | the status by the SKILL.md rules, how many targets were met, and the branch with its commit count | a status the rules do not produce |
-| `Evidence:` | checks that ran and what they showed: suite runs and counts, the guard result, line counts, benchmark runs and the input-hash check, verifier exits | a check that did not run, or a claim with no command behind it |
+| `Evidence:` | checks that ran and what they showed: suite runs and counts, the guard result, line counts, benchmark runs and the input-hash check, verifier exits, each task's revert rate from `optimize_metrics.py ledger` | a check that did not run, or a claim with no command behind it |
 | `Uncertainty:` | UNRESOLVED invariants, unverified reverts, noisy benchmarks, commits excluded by triage hint, out-of-scope targets, missing tools; inferences labeled `inferred` and assumptions labeled `assumed` | an estimate presented as a measurement |
 | `Decision:` | the approval the user must give (merging or reviewing the branch; fixing a counterexample in a separate change), or `No approval needed.`; then `Next:` with the user's next action | an invented approval gate |
 

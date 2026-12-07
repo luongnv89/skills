@@ -567,13 +567,15 @@ def cmd_guard(args):
     return 0
 
 
-SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
+REVERTED_RE = re.compile(r"^reverted\b", re.IGNORECASE)
 THROTTLE_WINDOW = 10
 THROTTLE_REVERTS = 5
 
 
 def cmd_ledger(args):
-    """Count attempts per task: a row whose commit cell is a SHA or `reverted` is an attempt."""
+    """Count attempts per task: a row whose commit cell is a SHA or starts with `reverted` is an
+    attempt. Task names are compared case-insensitively."""
     path = os.path.join(args.run_dir, "ledger.tsv")
     try:
         with open(path, encoding="utf-8", errors="replace") as handle:
@@ -581,18 +583,21 @@ def cmd_ledger(args):
     except OSError as exc:
         fail("cannot read %s: %s" % (safe(path), safe(exc.strerror or str(exc))),
              "pass --run-dir pointing at the run's RUN_DIR (Step 3 creates ledger.tsv there).")
-    tasks, order, skipped = {}, [], 0
-    for index, line in enumerate(lines):
+    tasks, order, skipped, first = {}, [], 0, True
+    for line in lines:
+        line = line.lstrip("\ufeff")
         if not line.strip():
             continue
         cells = line.split("\t")
-        if index == 0 and cells[0].strip().lower() == "task":
+        if first and cells[0].strip().lstrip("#").strip().lower() == "task":
+            first = False
             continue
+        first = False
         if len(cells) < 2:
             skipped += 1
             continue
-        task, commit = safe(cells[0], 60) or "-", cells[1].strip()
-        if commit.lower() == "reverted":
+        task, commit = (safe(cells[0], 60) or "-").lower(), cells[1].strip()
+        if REVERTED_RE.match(commit):
             reverted = True
         elif SHA_RE.match(commit):
             reverted = False
@@ -617,6 +622,9 @@ def cmd_ledger(args):
     report = {"tasks": {t: stats(tasks[t]) for t in order},
               "total": stats([r for t in order for r in tasks[t]], windowed=False),
               "skipped_rows": skipped}
+    if skipped:
+        print("warning: skipped %d ledger row(s) whose commit cell is neither a SHA nor `reverted`"
+              % skipped, file=sys.stderr)
     if args.json:
         print(json.dumps(report, indent=2))
         return 0
@@ -665,6 +673,7 @@ def parser():
     led = sub.add_parser("ledger", help="per-task revert rate from RUN_DIR/ledger.tsv")
     led.add_argument("--run-dir", required=True, help="the run's RUN_DIR, which holds ledger.tsv")
     led.add_argument("--json", action="store_true", help="print JSON instead of TSV")
+    led.add_argument("--repo", help="accepted for a uniform call shape; ignored")
     return top
 
 
