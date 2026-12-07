@@ -71,7 +71,8 @@ is not a temp directory the operating system cleans during a long run. It holds:
   `reverted`; `paths`, `metric`, `before`, `after`, `justification`, `note` — the failed check for a
   revert), `tests-baseline.tsv`, `loc-before.tsv`, `loc-after.tsv`,
   `bugfixes.tsv`, suite logs, `ambition-<task>.md` (the *what would it take* lists);
-- `bench-inputs.sha256`, `golden/<scenario>/` and `golden/normalize.txt`;
+- `bench-inputs.sha256`, `golden/<scenario>/` and `golden/normalize.txt`, and `golden-diff/<scenario>/`
+  for a missing-check golden that differed at `HEAD` (`references/ambition.md`);
 - counterexample searches and scratch worktrees (`RUN_DIR/wt-*`), removed when their check ends.
 
 ## Approval gate
