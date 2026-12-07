@@ -19,7 +19,7 @@ After each step, print:
 
 | Step | Checks |
 |---|---|
-| 1 Preflight | `Git repo`, `Tree clean`, `Test command found`, `Line count recorded`, `Bug-fix candidates listed`, `Tools probed`, `Scope resolved` |
+| 1 Preflight | `Git repo`, `Tree clean`, `Test command found`, `Line count recorded`, `Bug-fix candidates listed`, `Tools probed`, `Scope resolved`, `IMPOSSIBLE.md read` (when present) |
 | 2 Approval gate | `Gate printed`, `Explicit approval`, `Installs approved` |
 | 3 Baseline | `Repo synced`, `Suite green twice`, `Per-test outcomes recorded`, `Counts recorded`, `Golden outputs`, `Work branch created`, `Benchmark baseline` |
 | 5 Task 2 Deletion | `Candidates listed`, `Each removal justified`, `Public surface intact`, `Lines before/after` |
@@ -27,17 +27,18 @@ After each step, print:
 | 5 Task 1 Speed | `Hotspots profiled`, `Allowed levers only`, `Golden outputs match`, `Per-change speedups recorded` |
 | 5 Task 4 Invariants | `Sweep coverage recorded`, `Every invariant has a status`, `PROVED artifacts committed` |
 | 6 Final verification | `Baseline tests pass at HEAD`, `Guard PASS`, `Line counts`, `Benchmarks re-run`, `Proofs re-checked` |
-| 7 Report | `Six sections in order`, `Summary reconciles`, `Blockers complete` |
+| 7 Report | `Six sections in order`, `Summary reconciles`, `Blockers complete and tagged`, `IMPOSSIBLE.md appended` |
 
 Step 4, the change loop, has no block of its own. Each task's block reports its loop results, such as
-"12 committed, 3 reverted".
+"12 committed, 3 reverted", adds a `What would it take` check when its target was missed, and names
+any `THROTTLE` from `optimize_metrics.py ledger`.
 
 ## Final report fields
 
 | Line | Must contain | Never |
 |---|---|---|
 | `Result:` | the status by the SKILL.md rules, how many targets were met, and the branch with its commit count | a status the rules do not produce |
-| `Evidence:` | checks that ran and what they showed: suite runs and counts, the guard result, line counts, benchmark runs and the input-hash check, verifier exits | a check that did not run, or a claim with no command behind it |
+| `Evidence:` | checks that ran and what they showed: suite runs and counts, the guard result, line counts, benchmark runs and the input-hash check, verifier exits, each task's revert rate from `optimize_metrics.py ledger` | a check that did not run, or a claim with no command behind it |
 | `Uncertainty:` | UNRESOLVED invariants, unverified reverts, noisy benchmarks, commits excluded by triage hint, out-of-scope targets, missing tools; inferences labeled `inferred` and assumptions labeled `assumed` | an estimate presented as a measurement |
 | `Decision:` | the approval the user must give (merging or reviewing the branch; fixing a counterexample in a separate change), or `No approval needed.`; then `Next:` with the user's next action | an invented approval gate |
 
@@ -59,6 +60,7 @@ These examples apply the SKILL.md rules. If an example and the rules disagree, t
 | No profiler, so hotspots were timed by harness stages, as the Speed section states | `COMPLETE` |
 | The user stopped the run during Task 1 | `PARTIAL` |
 | No benchmarkable path, so Speed has no measured number | `PARTIAL` |
+| A golden built as a missing check differs at `HEAD` (`references/ambition.md`), Step 6 passed | `PARTIAL` |
 | The suite fails at the original SHA | `BLOCKED` |
 | The two baseline suite runs differ | `BLOCKED` |
 | Not a git repo, tracked changes present, or no runnable suite | `BLOCKED` |

@@ -4,6 +4,7 @@ Run: python3 -m unittest discover -s meta/codebase-optimizer/tests -p 'test_*.py
 Each test builds a throwaway git repository in a temporary directory, so the
 results do not depend on this checkout's history or the user's git config.
 """
+import json
 import os
 import subprocess
 import sys
@@ -325,6 +326,115 @@ class GuardTests(unittest.TestCase):
         code, out, _ = self.guard("--worktree")
         self.assertEqual(code, 1)
         self.assertIn("tests/test_core.py", out)
+
+
+HEADER = "task\tcommit\tpaths\tmetric\tbefore\tafter\tjustification\tnote\n"
+
+
+def ledger_row(task, commit, note=""):
+    return "%s\t%s\tsrc/a.py\tms\t10\t9\twhy\t%s\n" % (task, commit, note)
+
+
+class LedgerTests(unittest.TestCase):
+    """`ledger` reads RUN_DIR/ledger.tsv; it needs no git repository."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+
+    def run_ledger(self, text=None, *extra):
+        if text is not None:
+            (self.dir / "ledger.tsv").write_text(text)
+        proc = subprocess.run([sys.executable, str(SCRIPT), "ledger", "--run-dir", str(self.dir), *extra],
+                              capture_output=True, text=True, timeout=60)
+        return proc.returncode, proc.stdout, proc.stderr
+
+    def rows(self, out):
+        return {line.split("\t")[0]: line.split("\t") for line in out.splitlines()
+                if line and not line.startswith(("#", "task\t"))}
+
+    def test_counts_rates_and_total(self):
+        text = HEADER + ledger_row("deletion", "a1b2c3d") * 3 + ledger_row("deletion", "reverted") \
+            + ledger_row("speed", "0123456789abcdef0123456789abcdef01234567") + ledger_row("speed", "reverted")
+        code, out, err = self.run_ledger(text)
+        self.assertEqual(code, 0, err)
+        rows = self.rows(out)
+        self.assertEqual(rows["deletion"][1:5], ["4", "3", "1", "25.0%"])
+        self.assertEqual(rows["speed"][1:5], ["2", "1", "1", "50.0%"])
+        self.assertEqual(rows["total"][1:5], ["6", "4", "2", "33.3%"])
+        self.assertEqual(rows["deletion"][6], "ok")
+
+    def test_throttle_uses_the_last_ten_attempts_of_the_task(self):
+        early = ledger_row("speed", "reverted") * 6           # old failures, then a clean run
+        late = ledger_row("speed", "abc1234") * 10
+        code, out, _ = self.run_ledger(HEADER + early + late)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.rows(out)["speed"][5:7], ["0/10", "ok"])
+        code, out, _ = self.run_ledger(HEADER + ledger_row("speed", "abc1234") * 6 + ledger_row("speed", "reverted") * 5)
+        self.assertEqual(self.rows(out)["speed"][5:7], ["5/10", "THROTTLE"])
+
+    def test_four_reverts_in_a_short_task_do_not_throttle(self):
+        code, out, _ = self.run_ledger(HEADER + ledger_row("invariants", "reverted") * 4)
+        self.assertEqual(self.rows(out)["invariants"][5:7], ["4/4", "ok"])
+
+    def test_rows_that_are_not_attempts_are_skipped_and_counted(self):
+        text = HEADER + ledger_row("sync", "sync skipped: offline") + "garbage-without-tabs\n\n" \
+            + ledger_row("deletion", "a1b2c3d") + ledger_row("deletion", "REVERTED")
+        code, out, err = self.run_ledger(text)
+        self.assertEqual(code, 0, err)
+        rows = self.rows(out)
+        self.assertNotIn("sync", rows)
+        self.assertEqual(rows["deletion"][1:4], ["2", "1", "1"])   # case-insensitive "reverted"
+        self.assertIn("# skipped_rows\t2", out)
+
+    def test_header_is_optional_and_empty_ledger_is_valid(self):
+        code, out, _ = self.run_ledger(ledger_row("speed", "abc1234"))
+        self.assertEqual(self.rows(out)["speed"][1], "1")
+        code, out, _ = self.run_ledger("")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.rows(out)["total"][1:5], ["0", "0", "0", "0.0%"])
+
+    def test_json_output(self):
+        code, out, _ = self.run_ledger(HEADER + ledger_row("speed", "reverted") * 5, "--json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertEqual(data["tasks"]["speed"]["status"], "THROTTLE")
+        self.assertEqual(data["total"]["attempts"], 5)
+
+    def test_untrusted_task_names_are_sanitised(self):
+        code, out, _ = self.run_ledger(HEADER + ledger_row("spe\x1bed", "abc1234"))
+        self.assertEqual(code, 0)
+        self.assertNotIn("\x1b", out)
+
+    def test_reverted_with_a_reason_counts_as_a_revert(self):
+        text = HEADER + ledger_row("speed", "reverted: golden differs") + ledger_row("speed", "Reverted (guard FAIL)") \
+            + ledger_row("speed", "reverted-guard") + ledger_row("speed", "revertedx")
+        code, out, err = self.run_ledger(text)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.rows(out)["speed"][1:4], ["3", "0", "3"])
+        self.assertIn("# skipped_rows\t1", out)
+        self.assertIn("skipped", err)          # skipped rows are announced on stderr
+
+    def test_task_names_are_case_insensitive(self):
+        code, out, _ = self.run_ledger(HEADER + ledger_row("Speed", "reverted") * 3 + ledger_row("speed", "reverted") * 2)
+        self.assertEqual(self.rows(out)["speed"][5:7], ["5/5", "THROTTLE"])
+
+    def test_sha256_ids_bom_and_hash_headers_are_accepted(self):
+        text = "\ufeff# " + HEADER + "\n" + ledger_row("speed", "a" * 64)
+        code, out, err = self.run_ledger(text)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.rows(out)["speed"][1:3], ["1", "1"])
+        self.assertIn("# skipped_rows\t0", out)
+
+    def test_repo_flag_is_accepted_and_ignored(self):
+        code, out, err = self.run_ledger(HEADER + ledger_row("speed", "abc1234"), "--repo", "/nonexistent")
+        self.assertEqual(code, 0, err)
+
+    def test_missing_ledger_exits_2_with_a_fix(self):
+        code, _, err = self.run_ledger(None)
+        self.assertEqual(code, 2)
+        self.assertIn("Fix:", err)
 
 
 class ErrorTests(unittest.TestCase):

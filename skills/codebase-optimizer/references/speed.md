@@ -32,7 +32,8 @@ when Speed is.
 
 1. Profile each scenario at the baseline commit with the probed profiler. List the hotspots with their
    share of total time and their `path:line`.
-2. Work the largest share first. Amdahl's law sets the ceiling: removing a hotspot that takes 40% of
+2. Work the largest share first, climbing the speed ladder (`references/ambition.md`) when a kind
+   of lever stops paying. Amdahl's law sets the ceiling: removing a hotspot that takes 40% of
    the time gives at most 1.67x overall. 100x needs at least 99% of the time removed, which usually
    means a different algorithm or no I/O on the path. Say so when the profile shows the floor.
 3. Re-profile after each committed change, because the order of the remaining hotspots changes.
@@ -77,10 +78,13 @@ Print the formula in the report.
 ## Stop condition
 
 Stop when the overall speedup reaches the target, or when every hotspot above 5% of the remaining
-time was attempted with each applicable lever. For each hotspot left, Blockers gives its share, what
-was tried and the concrete reason, for example: "62% is network wait at `client.py:88`; requests are
+time was attempted with each applicable lever. Before stopping below target, run the *what would it
+take* pass (`references/ambition.md`). For each hotspot left, Blockers gives its share, what was
+tried and the concrete reason, for example: "62% is network wait at `client.py:88`; requests are
 already batched; one round trip per call remains".
 
 Try each lever on a hotspot at most once; a reverted attempt is a Blockers line, not a reason to retry.
+The one exception: after the *what would it take* pass builds the missing check a revert exposed,
+retry that change once (`references/ambition.md`).
 Once Step 6 starts, the change loop is closed: an idea found later goes under Blockers as a next step,
 never a new commit.

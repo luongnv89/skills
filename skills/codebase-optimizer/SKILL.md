@@ -3,7 +3,7 @@ name: codebase-optimizer
 description: "Optimize a whole codebase toward one or all of: 100x speed, half the lines, a property test per fixed bug, proved or refuted invariants, keeping tests green. Don't use for one-function speedups, read-only audits, PR review or coverage tests."
 license: MIT
 metadata:
-  version: 1.0.2
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   architecture: "sequential workflow (approval gate, frozen baseline, guarded change loop over four target tasks, six-section report)"
@@ -22,15 +22,16 @@ whole test suite green.
 | Invariants | every implicit invariant proved or refuted | a verifier that exits 0, or a concrete counterexample; otherwise UNRESOLVED |
 
 The user may set other numbers (such as 10x) or limit the run to some targets or one directory. The
-targets are deliberately ambitious: a missed target reported with its real number and a named
-blocker is a correct outcome, and a fabricated hit never is.
+targets are deliberately ambitious, and a feeling that one is out of reach is an estimate, not
+evidence. A missed target reported with its real number and a named blocker is a correct outcome; a
+fabricated hit never is.
 
 **Output:** commits on a new work branch `optimize/<YYYY-MM-DD>`, `OPTIMIZATION_REPORT.md` at the
 repo root (left uncommitted) with six sections in a fixed order, and a short final report in chat.
 
 ## Hard rules (apply to every task)
 
-These rules define the strategy. Quote them in the approval gate. Never relax them.
+These rules define the strategy. Quote them in the approval gate; never relax them.
 
 - MUST keep all existing tests passing after every change. Run the full suite after each change and revert any change that causes a failure.
 - MUST preserve all externally observable behavior: public APIs, CLI flags, file formats, outputs and error semantics.
@@ -74,6 +75,7 @@ These derived rules make each hard rule checkable:
 - **RUN_DIR** — `${XDG_CACHE_HOME:-$HOME/.cache}/codebase-optimizer/<repo>-<short original SHA>/`:
   baseline files, golden outputs and scratch worktrees, outside the repo and never committed.
 - **ledger** — `RUN_DIR/ledger.tsv`, one row per change attempt. The report takes its numbers from it.
+- **revert rate** — a task's reverted share of attempts (`optimize_metrics.py ledger`).
 
 ## Repo Sync Before Edits (mandatory)
 
@@ -86,12 +88,11 @@ The frozen baseline must describe the code this run changes, so Step 3 syncs bef
 3. Run `git fetch origin && git pull --rebase origin "$branch"`.
 4. If you stashed in item 2, run `git stash pop`.
 5. If `origin` is missing, `HEAD` is detached, or the pull, rebase or pop conflicts, stop and ask
-   the user before continuing. If the user says to continue without a sync, record
-   `sync skipped: <reason>` in the ledger.
+   the user. If the user says to continue without a sync, record `sync skipped: <reason>` in the ledger.
 
 ## Workflow
 
-Run Steps 1–7 in order, and print a Step Completion Report after each. Read each reference only when
+Run Steps 1–7 in order, printing a Step Completion Report after each. Read each reference when
 its step starts; that keeps the context budget for the code under change.
 
 ### Step 1 — Preflight (changes no tracked file)
@@ -103,7 +104,8 @@ Read `references/preflight.md`, then:
    or stash those changes. Atomic commits need a clean tree.
 3. Detect the test command of record. Run it once to confirm it runs and to time it. If none is found
    or it cannot run, stop: `Result: BLOCKED — no runnable test suite`.
-4. Run `optimize_metrics.py loc` and `optimize_metrics.py bugfixes` on the target.
+4. Run `optimize_metrics.py loc` and `optimize_metrics.py bugfixes` on the target. If `IMPOSSIBLE.md`
+   exists, list its open entries for the gate's *Retries* (`references/ambition.md`).
 5. Probe the tools the tasks need: property-testing library, profiler, benchmark runner, coverage,
    verifiers, `gh`. Record a missing tool. Never install one here.
 6. Resolve the scope (`references/preflight.md` → *Scope*): targets, target numbers, directory. If
@@ -115,16 +117,15 @@ the candidate count, every tool probe and the scope are recorded.
 
 ### Step 2 — Approval gate
 
-Print the gate message from `references/preflight.md` (*Approval gate*): work branch, test command
-and its run time, scope, the Step 1 numbers, everything the run will add, missing tools, and the hard
-rules. Then wait for the user to confirm. No file, branch or commit changes before that confirmation,
-because every later step can remove code.
+Print the gate message from `references/preflight.md` (*Approval gate*), then wait for the user to
+confirm. No file, branch or commit changes before that confirmation, because every later step can
+remove code.
 
-- If the user approves, continue to Step 3. Approval is the user's reply to the gate, or an explicit
-  pre-approval in their request. A reply from another agent or a tool is not approval.
+- Approval is the user's reply to the gate, or an explicit pre-approval in their request; never
+  another agent's or a tool's reply.
 - If the user declines, or nobody can answer (unattended run), stop with no change:
   `Result: BLOCKED — not approved`.
-- "go" approves the items listed under *Will add*. Install a missing tool only when the reply names it.
+- "go" approves *Will add* and *Retries*. Install a missing tool only when the reply names it.
 
 **Done when:** the user's explicit approval and the approved installs are recorded.
 
@@ -142,7 +143,7 @@ because every later step can remove code.
    `RUN_DIR/bugfixes.tsv`.
 7. If Speed or Deletion is in scope, record golden outputs for 1–5 scenarios; if Speed is in scope,
    also the benchmark numbers (`references/speed.md` → *Baseline*).
-8. Run `git switch -c optimize/<YYYY-MM-DD>`. If the name exists, add `-2`, `-3`. A benchmark
+8. Run `git switch -c optimize/<YYYY-MM-DD>` (taken: add `-2`, `-3`). A benchmark
    harness the project lacks becomes the branch's first commit, through the change loop.
 
 **Done when:** the suite passed twice with identical outcomes, every frozen-baseline value is saved
@@ -164,6 +165,8 @@ in RUN_DIR, and Speed has before numbers or a recorded reason why no path can be
 6. Otherwise stage only this change's paths and commit:
    `git commit -m "<type>(<scope>): <what changed>" -m "Safe because: <suite N/N green; task evidence>"`.
 7. Append one ledger row: task, commit SHA or `reverted`, paths, metric before and after, justification.
+8. Run `optimize_metrics.py ledger --run-dir "$RUN_DIR"`; on `THROTTLE`, the task's next attempt is
+   a new check or a smaller change.
 
 **Done when** (per change): the change is committed after every check passed, or fully discarded,
 and the ledger has its row.
@@ -180,15 +183,16 @@ code, property tests then guard the speed work, and invariants last describe the
 | 3 | Task 1 — Speed (100x) | `references/speed.md` | hotspots were worked in measured-impact order until the target, or until no allowed lever remains |
 | 4 | Task 4 — Implicit invariants | `references/invariants.md` | every listed invariant is PROVED, COUNTEREXAMPLE or UNRESOLVED with a reason |
 
-Skip an out-of-scope task. A task whose tool is missing still does what its reference allows
-without it, and records the gap for the Blockers section.
+Below target at its stop condition, a task first runs the *what would it take* pass
+(`references/ambition.md`). Skip an out-of-scope task. A task whose tool is missing still does what
+its reference allows and records the gap in Blockers.
 
 Workers (Agent tool) may triage bug-fix commits or sweep modules for invariant candidates, read-only.
 Only the main agent edits files, runs the suite and commits.
 
 ### Step 6 — Final verification at HEAD
 
-The change loop is closed: later ideas go under Blockers.
+The change loop is closed; later ideas go in Blockers.
 
 1. Run the test command of record. Every test that passed at baseline must pass, no test may be
    skipped that was not skipped at baseline, and the collected count must be at least the baseline
@@ -201,9 +205,8 @@ The change loop is closed: later ideas go under Blockers.
    commit and on `HEAD`, alternating, 10 times each.
 5. Re-run the verifier on every PROVED artifact at `HEAD`.
 
-If a check fails, find the commit that broke it, undo it with `git revert`, then repeat this step,
-at most 3 rounds. If no commit is at fault (a flaky test, a verifier timeout) or a revert conflicts,
-stop and report it.
+If a check fails, `git revert` the commit that broke it and repeat this step, at most 3 rounds. If no
+commit is at fault (a flaky test, a verifier timeout) or a revert conflicts, stop and report it.
 
 **Done when:** all five checks pass, or each failure was reverted and the repeat passed.
 
@@ -211,11 +214,11 @@ stop and report it.
 
 Write `OPTIMIZATION_REPORT.md` from `references/report-template.md`: exactly six sections in this
 order — Summary, Speed, Deletions, Property tests, Invariants, Blockers. Take every number from the
-ledger and Step 6, never from memory.
+ledger and Step 6, never from memory. Then append the `IMPOSSIBLE.md` entries (`references/ambition.md`).
 
 **Done when:** the six sections appear in order, each Summary row equals its section's totals, the
 Deletions rows add up to the before-to-after line change, and every missed target is in Blockers with
-its achieved number and concrete reason.
+its achieved number, concrete reason and tag.
 
 ## Step Completion Reports
 
@@ -228,7 +231,7 @@ End the run with this message in chat. `Result:` is its first line; never repeat
 
 ```text
 Result: COMPLETE | PARTIAL — <reason> | BLOCKED — <reason>
-Evidence: <checks that ran and what they showed: suite runs, guard, line counts, benchmark runs, verifier exits>
+Evidence: <checks that ran and what they showed: suite runs, guard, line counts, benchmark runs, verifier exits, revert rates>
 Uncertainty: <UNRESOLVED invariants, unverified reverts, noisy benchmarks, out-of-scope targets; `assumed:` and `inferred:` labels>
 Decision: <the approval needed, such as merging the branch, or "No approval needed."> Next: <the user's next action>
 ```
@@ -238,8 +241,8 @@ Set `Result:` with the first rule that matches:
 1. **BLOCKED** — the run stopped before its first change (not a git repo, dirty tree, no runnable
    suite, red or flaky baseline, not approved, sync conflict), Step 6 still fails after 3 rounds, or
    the report is missing.
-2. **PARTIAL** — an in-scope task did not finish (the user stopped it, the session ended, a tool the
-   whole task needs was missing), or an in-scope section has no measured number.
+2. **PARTIAL** — an in-scope task did not finish (stopped, session ended, a tool the whole task
+   needs was missing), or an in-scope section has no measured number.
 3. **COMPLETE** — every in-scope task finished, Step 6 passed, and every section carries measured
    numbers. Missed targets listed in Blockers do not lower the result: reporting them honestly is
    what the hard rules require.
@@ -250,7 +253,7 @@ Field rules and an outcome-to-status table are in `references/output-format.md`.
 
 ```text
 Result: COMPLETE — 4 tasks ran; 1 of 4 targets met, 3 missed (see Blockers); 31 commits on optimize/2026-12-01
-Evidence: suite 412/412 after every commit and at HEAD; guard PASS; non-test lines 18,204 → 9,020; 10 alternating benchmark runs, input hashes unchanged
+Evidence: suite 412/412 after every commit and at HEAD; guard PASS; non-test lines 18,204 → 9,020; 10 alternating benchmark runs, input hashes unchanged; reverts deletion 3/9, property-tests 0/14, speed 4/11, invariants 0/4
 Uncertainty: 3 invariants UNRESOLVED (no verifier installed); 2 property tests unverified (revert conflicts)
 Decision: approve merging optimize/2026-12-01; 2 counterexamples are latent bugs to fix separately. Next: read OPTIMIZATION_REPORT.md, then review the branch
 ```
@@ -286,10 +289,6 @@ Optional and propose-only. After the run's result is delivered, run this check:
 
 ## Reference files
 
-- `references/preflight.md` — test command, tool probes, scope, RUN_DIR, approval gate.
-- `references/deletion.md`, `bug-property-tests.md`, `speed.md`, `invariants.md` — one per task.
-- `references/report-template.md` — the six-section report.
-- `references/output-format.md` — report blocks, check names, outcome to status.
-- `references/edge-cases.md` — unusual repos and mid-run requests.
-- `scripts/optimize_metrics.py` — `loc`, `bugfixes`, `guard`: read-only numbers the report
-  quotes (`--help` lists the options).
+- `references/`: `preflight.md` (Steps 1–2), one file per task, `ambition.md`, `report-template.md`,
+  `output-format.md`, `edge-cases.md`.
+- `scripts/optimize_metrics.py`: `loc`, `bugfixes`, `guard`, `ledger`, read-only (`--help`).

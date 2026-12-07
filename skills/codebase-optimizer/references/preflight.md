@@ -67,10 +67,12 @@ the gate. Never download a tool on the fly: use `npx --no-install`, never bare `
 Create it in Step 3. It is outside the repository, so nothing in it is committed by accident, and it
 is not a temp directory the operating system cleans during a long run. It holds:
 
-- `ledger.tsv` (columns: `task`, `commit` SHA or `reverted`, `paths`, `metric`, `before`,
-  `after`, `justification`, `note`), `tests-baseline.tsv`, `loc-before.tsv`, `loc-after.tsv`,
-  `bugfixes.tsv`, suite logs;
-- `bench-inputs.sha256`, `golden/<scenario>/` and `golden/normalize.txt`;
+- `ledger.tsv` (columns: `task` — `deletion`, `property-tests`, `speed` or `invariants`; `commit` — a SHA or
+  `reverted`; `paths`, `metric`, `before`, `after`, `justification`, `note` — the failed check for a
+  revert), `tests-baseline.tsv`, `loc-before.tsv`, `loc-after.tsv`,
+  `bugfixes.tsv`, suite logs, `ambition-<task>.md` (the *what would it take* lists);
+- `bench-inputs.sha256`, `golden/<scenario>/` and `golden/normalize.txt`, and `golden-diff/<scenario>/`
+  for a missing-check golden that differed at `HEAD` (`references/ambition.md`);
 - counterexample searches and scratch worktrees (`RUN_DIR/wt-*`), removed when their check ends.
 
 ## Approval gate
@@ -85,11 +87,12 @@ Suite:      <test command>, about <duration> per run; it runs twice now and once
 So far:     <N> non-test lines (rule <hash>) · <M> bug-fix candidates (<K> likely bugs)
 Will add:   <each dev dependency, the bench/ harness, verification/ files>, each in its own commit
 Missing:    <tools>; to install one, name it in your reply
+Retries:    <each open IMPOSSIBLE.md entry: its next try, or "not retried: <reason>"; or none>
 Hard rules: existing tests stay green and untouched · no behavior change · measure before claiming · no fabrication · atomic commits
-Reply "go" to start with the items under Will add, name targets to drop, or "stop".
+Reply "go" to start with the items under Will add and the listed retries, name targets to drop, or "stop".
 ```
 
 Approval is the user's reply to this message, or an explicit pre-approval in their request (for
 example "answer the gate with go"). A yes to another question, a reply from another agent or a tool,
-or silence is not approval. "go" approves the items under *Will add* only; a missing tool is
-installed only when the reply names it.
+or silence is not approval. "go" approves the items under *Will add* and the retries under
+*Retries* only; a missing tool is installed only when the reply names it.

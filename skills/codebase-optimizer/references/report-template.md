@@ -19,6 +19,8 @@ Every number comes from the ledger or Step 6. An out-of-scope target shows
 | Property tests | one per fixed bug (<B> confirmed) | <W> written, <V> fail on revert, <U> unverified |
 | Invariants | every one proved or refuted (<I> found) | <P> PROVED / <C> COUNTEREXAMPLE / <R> UNRESOLVED |
 
+**Revert rate** (`optimize_metrics.py ledger`): Deletion <r>/<a>, Property tests <r>/<a>, Speed <r>/<a>, Invariants <r>/<a>; total <r>/<a> (<p>%)<, THROTTLE in <task>>.
+
 ## 2. Speed
 
 | Hotspot | Change | Before | After | Speedup |
@@ -52,10 +54,16 @@ Every number comes from the ledger or Step 6. An out-of-scope target shows
 
 ## 6. Blockers
 
-- **Speed 27.7x of 100x** — 71% of the remaining time is SQLite `fsync` at `src/store.py:120`; no
-  allowed lever removes durable writes without changing behavior.
-- **2 property tests unverified** — the reverts of `9e8d7c6` and `5a4b3c2` conflict with later code.
-- **3 invariants UNRESOLVED** — no verifier installed; the user declined installing Dafny.
+- **[real] Speed 27.7x of 100x** — 71% of the remaining time is SQLite `fsync` at `src/store.py:120`;
+  no allowed lever removes durable writes without changing behavior.
+- **[missing check: golden scenario for `export --csv`] Speed** — a streaming rewrite of `src/export.py`
+  was not tried: no scenario covers its output. Next run: record that scenario first.
+- **[assumed, tried] Lines 41% of 50%** — the unexported `formatLegacy` helper was kept "in case";
+  removed in `c3d4e5f` (no references: `deadcode`, `git grep -w` 0 hits). The remaining 9% is
+  exported API (`[real]`).
+- **[real] 2 property tests unverified** — the reverts of `9e8d7c6` and `5a4b3c2` conflict with later code.
+- **[missing check: verifier] 3 invariants UNRESOLVED** — no verifier installed; the user declined
+  installing Dafny.
 ````
 
 ## Rules for filling it
@@ -66,6 +74,9 @@ Every number comes from the ledger or Step 6. An out-of-scope target shows
 - The Deletions total equals the before-to-after change in non-test lines from Step 6. The "Added by"
   row makes the rows reconcile with it.
 - Every missed target, unverified test, untestable bug, UNRESOLVED invariant, unswept area and
-  unprocessed candidate has a Blockers bullet with its number and concrete reason. If nothing was
-  missed, the section says `None — every in-scope target was met.`
+  unprocessed candidate has a Blockers bullet with its number and concrete reason, opening with its
+  tag from the *what would it take* pass: `[real]`, `[missing check: <check>]` or `[assumed, tried]`
+  (`references/ambition.md`). Each `[real]` and `[missing check]` bullet also has an `IMPOSSIBLE.md`
+  entry. If nothing was missed, the Blockers section says `None — every in-scope target was met.`
+- The revert-rate line copies `optimize_metrics.py ledger` at the end of Step 6.
 - A cell never holds an estimate. A value that was not measured says `not measured — <reason>`.

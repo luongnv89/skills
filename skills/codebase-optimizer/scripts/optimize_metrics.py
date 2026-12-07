@@ -8,9 +8,11 @@ Subcommands:
   guard     Check that the tests and test settings that existed at --base are untouched
             and that skip/xfail/focus markers did not increase. Also lists removed
             assertion and error-handling lines for review.
+  ledger    Per-task revert rate from RUN_DIR/ledger.tsv (the slop meter), with THROTTLE
+            when at least 5 of a task's last 10 attempts were reverted.
 
 The script only reads: git rev-parse, ls-tree, ls-files, cat-file, log and diff, plus the
-working-tree files with guard --worktree. It never writes to the repository.
+working-tree files with guard --worktree, and ledger.tsv with ledger. It never writes anything.
 Exit codes: 0 success (guard: PASS), 1 guard FAIL, 2 usage or git error.
 """
 
@@ -565,6 +567,80 @@ def cmd_guard(args):
     return 0
 
 
+SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
+REVERTED_RE = re.compile(r"^reverted\b", re.IGNORECASE)
+THROTTLE_WINDOW = 10
+THROTTLE_REVERTS = 5
+
+
+def cmd_ledger(args):
+    """Count attempts per task: a row whose commit cell is a SHA or starts with `reverted` is an
+    attempt. Task names are compared case-insensitively."""
+    path = os.path.join(args.run_dir, "ledger.tsv")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = handle.read().splitlines()
+    except OSError as exc:
+        fail("cannot read %s: %s" % (safe(path), safe(exc.strerror or str(exc))),
+             "pass --run-dir pointing at the run's RUN_DIR (Step 3 creates ledger.tsv there).")
+    tasks, order, skipped, first = {}, [], 0, True
+    for line in lines:
+        line = line.lstrip("\ufeff")
+        if not line.strip():
+            continue
+        cells = line.split("\t")
+        if first and cells[0].strip().lstrip("#").strip().lower() == "task":
+            first = False
+            continue
+        first = False
+        if len(cells) < 2:
+            skipped += 1
+            continue
+        task, commit = (safe(cells[0], 60) or "-").lower(), cells[1].strip()
+        if REVERTED_RE.match(commit):
+            reverted = True
+        elif SHA_RE.match(commit):
+            reverted = False
+        else:
+            skipped += 1
+            continue
+        if task not in tasks:
+            tasks[task] = []
+            order.append(task)
+        tasks[task].append(reverted)
+
+    def stats(history, windowed=True):
+        attempts, reverts = len(history), sum(history)
+        out = {"attempts": attempts, "committed": attempts - reverts, "reverted": reverts,
+               "revert_rate": round(100.0 * reverts / attempts, 1) if attempts else 0.0}
+        if windowed:
+            window = history[-THROTTLE_WINDOW:]
+            out["last_window"] = "%d/%d" % (sum(window), len(window))
+            out["status"] = "THROTTLE" if sum(window) >= THROTTLE_REVERTS else "ok"
+        return out
+
+    report = {"tasks": {t: stats(tasks[t]) for t in order},
+              "total": stats([r for t in order for r in tasks[t]], windowed=False),
+              "skipped_rows": skipped}
+    if skipped:
+        print("warning: skipped %d ledger row(s) whose commit cell is neither a SHA nor `reverted`"
+              % skipped, file=sys.stderr)
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0
+    print("task\tattempts\tcommitted\treverted\trevert_rate\tlast_%d_reverted\tstatus" % THROTTLE_WINDOW)
+    for task in order:
+        row = report["tasks"][task]
+        print("%s\t%d\t%d\t%d\t%.1f%%\t%s\t%s" % (task, row["attempts"], row["committed"],
+                                                    row["reverted"], row["revert_rate"],
+                                                    row["last_window"], row["status"]))
+    total = report["total"]
+    print("total\t%d\t%d\t%d\t%.1f%%\t-\t-" % (total["attempts"], total["committed"],
+                                                total["reverted"], total["revert_rate"]))
+    print("# skipped_rows\t%d" % skipped)
+    return 0
+
+
 def parser():
     top = argparse.ArgumentParser(
         prog="optimize_metrics.py",
@@ -594,6 +670,10 @@ def parser():
     grd.add_argument("--head", default="HEAD", help="revision to check (default: HEAD)")
     grd.add_argument("--worktree", action="store_true",
                      help="check the working tree, including uncommitted and untracked files")
+    led = sub.add_parser("ledger", help="per-task revert rate from RUN_DIR/ledger.tsv")
+    led.add_argument("--run-dir", required=True, help="the run's RUN_DIR, which holds ledger.tsv")
+    led.add_argument("--json", action="store_true", help="print JSON instead of TSV")
+    led.add_argument("--repo", help="accepted for a uniform call shape; ignored")
     return top
 
 
@@ -601,7 +681,8 @@ def main(argv=None):
     args = parser().parse_args(argv)
     if getattr(args, "group_depth", 0) < 0:
         fail("--group-depth must be 0 or more.", "pass --group-depth 0 for one line per file.")
-    handler = {"loc": cmd_loc, "bugfixes": cmd_bugfixes, "guard": cmd_guard}[args.command]
+    handler = {"loc": cmd_loc, "bugfixes": cmd_bugfixes, "guard": cmd_guard,
+               "ledger": cmd_ledger}[args.command]
     try:
         return handler(args)
     except GitError as exc:
