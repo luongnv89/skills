@@ -19,7 +19,7 @@ After each step, print:
 
 | Step | Checks |
 |---|---|
-| 1 Preflight | `Git repo`, `Tree clean`, `Test command found`, `Line count recorded`, `Bug-fix candidates listed`, `Tools probed`, `Scope resolved` |
+| 1 Preflight | `Git repo`, `Tree clean`, `Test command found`, `Line count recorded`, `Bug-fix candidates listed`, `Tools probed`, `Scope resolved`, `IMPOSSIBLE.md read` (when present) |
 | 2 Approval gate | `Gate printed`, `Explicit approval`, `Installs approved` |
 | 3 Baseline | `Repo synced`, `Suite green twice`, `Per-test outcomes recorded`, `Counts recorded`, `Golden outputs`, `Work branch created`, `Benchmark baseline` |
 | 5 Task 2 Deletion | `Candidates listed`, `Each removal justified`, `Public surface intact`, `Lines before/after` |
@@ -27,10 +27,11 @@ After each step, print:
 | 5 Task 1 Speed | `Hotspots profiled`, `Allowed levers only`, `Golden outputs match`, `Per-change speedups recorded` |
 | 5 Task 4 Invariants | `Sweep coverage recorded`, `Every invariant has a status`, `PROVED artifacts committed` |
 | 6 Final verification | `Baseline tests pass at HEAD`, `Guard PASS`, `Line counts`, `Benchmarks re-run`, `Proofs re-checked` |
-| 7 Report | `Six sections in order`, `Summary reconciles`, `Blockers complete` |
+| 7 Report | `Six sections in order`, `Summary reconciles`, `Blockers complete and tagged`, `IMPOSSIBLE.md appended` |
 
 Step 4, the change loop, has no block of its own. Each task's block reports its loop results, such as
-"12 committed, 3 reverted".
+"12 committed, 3 reverted", adds a `What would it take` check when its target was missed, and names
+any `THROTTLE` from `optimize_metrics.py ledger`.
 
 ## Final report fields
 

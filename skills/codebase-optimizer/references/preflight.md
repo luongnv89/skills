@@ -69,7 +69,7 @@ is not a temp directory the operating system cleans during a long run. It holds:
 
 - `ledger.tsv` (columns: `task`, `commit` SHA or `reverted`, `paths`, `metric`, `before`,
   `after`, `justification`, `note`), `tests-baseline.tsv`, `loc-before.tsv`, `loc-after.tsv`,
-  `bugfixes.tsv`, suite logs;
+  `bugfixes.tsv`, suite logs, `ambition-<task>.md` (the *what would it take* lists);
 - `bench-inputs.sha256`, `golden/<scenario>/` and `golden/normalize.txt`;
 - counterexample searches and scratch worktrees (`RUN_DIR/wt-*`), removed when their check ends.
 
@@ -85,6 +85,7 @@ Suite:      <test command>, about <duration> per run; it runs twice now and once
 So far:     <N> non-test lines (rule <hash>) · <M> bug-fix candidates (<K> likely bugs)
 Will add:   <each dev dependency, the bench/ harness, verification/ files>, each in its own commit
 Missing:    <tools>; to install one, name it in your reply
+Retries:    <open IMPOSSIBLE.md entries with their next try, or none>
 Hard rules: existing tests stay green and untouched · no behavior change · measure before claiming · no fabrication · atomic commits
 Reply "go" to start with the items under Will add, name targets to drop, or "stop".
 ```

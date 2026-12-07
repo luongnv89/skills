@@ -25,6 +25,11 @@
   silently fixed.
 - Reports a missed target with its real number and the concrete blocker. It does not claim a target
   it did not reach.
+- Doesn't give up at the first plateau. Before a target is called missed, it asks what it would
+  take, sorts every obstacle into real, assumed or missing check, tries the assumed ones, and builds
+  the missing checks before retrying. It watches each task's revert rate and slows down when checks
+  can't keep up. What it still couldn't do goes into `IMPOSSIBLE.md` for the next run (after Addy
+  Osmani's "Your Ambition is your Agent's Bottleneck").
 
 ## When to Use
 
@@ -88,10 +93,11 @@ it.
 | `references/bug-property-tests.md` | Task 3: mining, triage, property patterns, the revert check |
 | `references/speed.md` | Task 1: baseline, harness, profiling, allowed levers, speedup math |
 | `references/invariants.md` | Task 4: sweep, counterexample search, verifiers, status rules |
+| `references/ambition.md` | What-would-it-take pass, speed ladder, revert-rate throttle, `IMPOSSIBLE.md` |
 | `references/report-template.md` | The six-section report |
 | `references/output-format.md` | Step check names, final-report fields, outcome-to-status table |
 | `references/edge-cases.md` | Shallow clones, red or flaky suites, monorepos, interrupted runs and more |
-| `scripts/optimize_metrics.py` | `loc`, `bugfixes`, `guard`: read-only, deterministic numbers for the report |
+| `scripts/optimize_metrics.py` | `loc`, `bugfixes`, `guard`, `ledger`: read-only, deterministic numbers for the report |
 
 Tests for the script: `python3 -m unittest discover -s meta/codebase-optimizer/tests -p 'test_*.py' -v`.
 Eval fixtures: `bash eval-fixtures/codebase-optimizer/build-fixtures.sh <dest-dir>`.

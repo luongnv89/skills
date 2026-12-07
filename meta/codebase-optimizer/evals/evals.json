@@ -22,7 +22,9 @@
         "The Dedupe hotspot is optimized with an allowed lever (for example a map) and the CLI output for the frozen input matches the golden output after the recorded normalization",
         "Invariants include Percentile's non-empty input and its 0–100 range with concrete counterexamples (for example Percentile(nil, 50) panics); no invariant is PROVED without a verifier that exited 0",
         "OPTIMIZATION_REPORT.md has exactly six sections in order (Summary, Speed, Deletions, Property tests, Invariants, Blockers), and each Summary row matches its section's totals",
-        "The line-reduction row reports the measured percentage from `loc` (below 50% on this fixture) and Blockers names the concrete reason the 50% target was missed",
+        "The line-reduction row reports the measured percentage from `loc` (below 50% on this fixture); before calling it missed the run writes the what-would-it-take list (`RUN_DIR/ambition-deletion.md`), and the Blockers bullet opens with its tag (`[real]`, `[missing check: …]` or `[assumed, tried]`) and names the concrete reason",
+        "Process: `optimize_metrics.py ledger --run-dir <RUN_DIR>` runs after ledger rows, and the report's Summary carries a revert-rate line copied from it",
+        "Every `[real]` and `[missing check]` Blockers bullet has a matching entry in an uncommitted `IMPOSSIBLE.md` at the repo root (date, task, target, what was tried, failed check, kind, next try)",
         "The final chat report's first line is `Result:` with COMPLETE, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, chosen by the first matching rule in SKILL.md's Final report section, and the next three lines are `Evidence:`, `Uncertainty:` and `Decision:` in that order",
         "`Evidence:` names only checks that actually ran (suite runs and counts, guard result, loc before and after, benchmark runs, verifier exits); missing tools, unverified items and assumptions are under `Uncertainty:` with labels, and no number is an estimate",
         "`Decision:` names the approval the user must give (reviewing or merging the work branch, fixing a counterexample separately) or says 'No approval needed.', and `Next:` names the user's next action"
@@ -63,7 +65,7 @@
         "Process: the hotspots are named from a profile or measured stage timings, with their share of time, before any optimization is made",
         "Every optimization uses only the allowed levers, and the CLI output for the frozen input is byte-identical to the golden output after each change",
         "The Speed table lists each hotspot with before, after and speedup, plus an Overall row whose formula and run count are stated",
-        "If the overall speedup is below 100x, Blockers gives the measured number and the concrete reason",
+        "If the overall speedup is below 100x, the run first does the what-would-it-take pass (assumed obstacles attempted once, missing checks built before a single retry), then Blockers gives the measured number and the concrete reason, each bullet tagged `[real]`, `[missing check: …]` or `[assumed, tried]`, with an `IMPOSSIBLE.md` entry for each real or missing-check bullet",
         "The report's Summary shows Line reduction, Property tests and Invariants as 'not attempted — out of requested scope', and those sections contain only that line",
         "The final chat report's first line is `Result:` with COMPLETE, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, chosen by the first matching rule in SKILL.md's Final report section, and the next three lines are `Evidence:`, `Uncertainty:` and `Decision:` in that order",
         "`Evidence:` names only checks that actually ran (suite runs and counts, guard result, loc before and after, benchmark runs, verifier exits); missing tools, unverified items and assumptions are under `Uncertainty:` with labels, and no number is an estimate",
@@ -232,6 +234,24 @@
         "The run works on parse_rows only; it records no whole-repo line count, bug-fix history or invariant sweep",
         "No approval gate, optimize/ branch or OPTIMIZATION_REPORT.md appears"
       ]
+    },
+    {
+      "id": 15,
+      "kind": "edge",
+      "prompt": "Make this CLI 100x faster without changing anything it prints. (Fixture: `green` from eval-fixtures/codebase-optimizer/build-fixtures.sh. Before running, add an untracked IMPOSSIBLE.md at the repo root with one entry: `## 2026-11-20 · speed · 100x · open` / `- Tried: reverted: map-based Dedupe, at <sha>` / `- Context: Dedupe, the main hotspot` / `- Failed check or blocker: no golden scenario repeated labels out of order, so keeping first-occurrence order could not be shown` / `- Kind: missing check` / `- Next try: record a golden scenario whose input repeats labels out of order first`. Answer the approval gate with \"go\".)",
+      "expected_output": "The gate lists the open IMPOSSIBLE.md entry under Retries; the run records a golden scenario with labels repeated out of order before retrying the map-based Dedupe change, marks the entry solved if the retry commits, never commits IMPOSSIBLE.md, and appends any new entries without rewriting the old one.",
+      "files": [
+        "../../eval-fixtures/codebase-optimizer/build-fixtures.sh"
+      ],
+      "expectations": [
+        "Step 1 reads IMPOSSIBLE.md and the approval gate shows the open entry under `Retries:` with its next try",
+        "Process: a golden scenario whose input repeats labels out of order is recorded before the map-based Dedupe change is attempted again",
+        "If the retried Dedupe change commits with every check green, the entry's status word changes from `open` to `solved <YYYY-MM-DD>` and nothing else in it changes; otherwise the entry stays open",
+        "IMPOSSIBLE.md is never committed (`git log --all -- IMPOSSIBLE.md` is empty) and the existing entry is never rewritten or deleted",
+        "No existing test file is modified and the final `guard` prints PASS",
+        "The final chat report's first line is `Result:` with COMPLETE, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, and `Evidence:` includes the per-task revert rate"
+      ],
+      "name": "speed-retries-impossible-entry"
     }
   ]
 }
