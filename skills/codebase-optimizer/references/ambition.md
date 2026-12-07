@@ -52,9 +52,11 @@ When a task reaches its stop condition below its target:
      stop condition allows. Build each kind of check like this:
      - **Golden scenario**: on a worktree of the baseline commit, run the scenario twice, exactly as
        `references/speed.md` records goldens. Save it under `RUN_DIR/golden/<scenario>/` with the
-       same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs, an
-       earlier commit changed observable behavior: handle it as a Step 6 check failure (revert the
-       commit at fault) before any retry.
+       same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs, find the
+       commit at fault, `git revert` it through the change loop, and add a ledger row for that
+       revert before any retry. If no commit is at fault (unstable output the two baseline runs did
+       not show), keep the obstacle as `[missing check]` with that reason and skip the retry. The
+       run continues either way.
      - **Benchmark**: added as new files through the change loop. Append its inputs to
        `bench-inputs.sha256`. Take its before number from the baseline worktree, after copying the
        new benchmark files into it. Keep it out of
@@ -125,7 +127,7 @@ better model) can retry it with a better input or a better check.
 - **Step 1** lists the `open` entries whose `Context:` paths still exist. The gate's `Retries:` line
   shows each one with its next try, or `not retried: <reason>`. The user's "go" approves the listed
   retries, and each becomes the first candidate of its task. A tool an entry needs is never
-  installed because of the entry: it appears under *Missing* like any other tool.
+  installed because of the entry: it appears under *Missing* only if a task needs it anyway.
 - **Step 7** makes every edit to the file. Steps 3–6 never touch it.
   - Append one entry for each Blockers bullet tagged real or missing check, and one for each task
     that ended on `THROTTLE`. Never rewrite or delete an earlier entry.
