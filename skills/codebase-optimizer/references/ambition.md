@@ -52,11 +52,11 @@ When a task reaches its stop condition below its target:
      stop condition allows. Build each kind of check like this:
      - **Golden scenario**: on a worktree of the baseline commit, run the scenario twice, exactly as
        `references/speed.md` records goldens. Save it under `RUN_DIR/golden/<scenario>/` with the
-       same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs, find the
-       commit at fault, `git revert` it through the change loop, and add a ledger row for that
-       revert before any retry. If no commit is at fault (unstable output the two baseline runs did
-       not show), keep the obstacle as `[missing check]` with that reason and skip the retry. The
-       run continues either way.
+       same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs, the
+       branch may already change behavior, or the scenario is unstable. Either way, no retry runs
+       and no task continues: close the change loop and go to Step 6. There, compare this scenario
+       at `HEAD` with its golden as an extra check, whether or not Speed ran. Step 6's failure
+       procedure then decides: revert the commit at fault, or stop and report.
      - **Benchmark**: added as new files through the change loop. Append its inputs to
        `bench-inputs.sha256`. Take its before number from the baseline worktree, after copying the
        new benchmark files into it. Keep it out of
