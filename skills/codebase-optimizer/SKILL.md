@@ -105,7 +105,7 @@ Read `references/preflight.md`, then:
 3. Detect the test command of record. Run it once to confirm it runs and to time it. If none is found
    or it cannot run, stop: `Result: BLOCKED — no runnable test suite`.
 4. Run `optimize_metrics.py loc` and `optimize_metrics.py bugfixes` on the target. If `IMPOSSIBLE.md`
-   exists, its open entries become their tasks' first candidates (`references/ambition.md`).
+   exists, list its open entries for the gate's *Retries* (`references/ambition.md`).
 5. Probe the tools the tasks need: property-testing library, profiler, benchmark runner, coverage,
    verifiers, `gh`. Record a missing tool. Never install one here.
 6. Resolve the scope (`references/preflight.md` → *Scope*): targets, target numbers, directory. If
@@ -125,7 +125,7 @@ remove code.
   another agent's or a tool's reply.
 - If the user declines, or nobody can answer (unattended run), stop with no change:
   `Result: BLOCKED — not approved`.
-- "go" approves the items listed under *Will add*. Install a missing tool only when the reply names it.
+- "go" approves *Will add* and *Retries*. Install a missing tool only when the reply names it.
 
 **Done when:** the user's explicit approval and the approved installs are recorded.
 
@@ -253,7 +253,7 @@ Field rules and an outcome-to-status table are in `references/output-format.md`.
 
 ```text
 Result: COMPLETE — 4 tasks ran; 1 of 4 targets met, 3 missed (see Blockers); 31 commits on optimize/2026-12-01
-Evidence: suite 412/412 after every commit and at HEAD; guard PASS; non-test lines 18,204 → 9,020; 10 alternating benchmark runs, input hashes unchanged; reverts deletion 3/14, tests 2/12, speed 4/11, invariants 0/3
+Evidence: suite 412/412 after every commit and at HEAD; guard PASS; non-test lines 18,204 → 9,020; 10 alternating benchmark runs, input hashes unchanged; reverts deletion 3/9, property-tests 0/14, speed 4/11, invariants 0/4
 Uncertainty: 3 invariants UNRESOLVED (no verifier installed); 2 property tests unverified (revert conflicts)
 Decision: approve merging optimize/2026-12-01; 2 counterexamples are latent bugs to fix separately. Next: read OPTIMIZATION_REPORT.md, then review the branch
 ```
