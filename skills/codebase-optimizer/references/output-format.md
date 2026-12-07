@@ -60,6 +60,7 @@ These examples apply the SKILL.md rules. If an example and the rules disagree, t
 | No profiler, so hotspots were timed by harness stages, as the Speed section states | `COMPLETE` |
 | The user stopped the run during Task 1 | `PARTIAL` |
 | No benchmarkable path, so Speed has no measured number | `PARTIAL` |
+| A golden built as a missing check differs at `HEAD` (`references/ambition.md`), Step 6 passed | `PARTIAL` |
 | The suite fails at the original SHA | `BLOCKED` |
 | The two baseline suite runs differ | `BLOCKED` |
 | Not a git repo, tracked changes present, or no runnable suite | `BLOCKED` |

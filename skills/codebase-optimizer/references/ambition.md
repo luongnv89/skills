@@ -54,8 +54,9 @@ When a task reaches its stop condition below its target:
        `references/speed.md` records goldens. Save it under `RUN_DIR/golden/<scenario>/` with the
        same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs even
        once, that difference is the finding; re-running never clears it. The branch may already
-       change behavior, or its output is unstable. Save the differing output in
-       `RUN_DIR/golden-diff/<scenario>/`, then:
+       change behavior, or its output is unstable. Move the scenario out of
+       `RUN_DIR/golden/` into `RUN_DIR/golden-diff/<scenario>/` with the differing output, so Step 6
+       does not compare it, then:
        - skip the retry and close the change loop;
        - run Step 6 as usual;
        - report it whatever Step 6 shows: a Blockers bullet
