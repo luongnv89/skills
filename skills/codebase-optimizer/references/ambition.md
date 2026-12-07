@@ -52,11 +52,17 @@ When a task reaches its stop condition below its target:
      stop condition allows. Build each kind of check like this:
      - **Golden scenario**: on a worktree of the baseline commit, run the scenario twice, exactly as
        `references/speed.md` records goldens. Save it under `RUN_DIR/golden/<scenario>/` with the
-       same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs, the
-       branch may already change behavior, or the scenario is unstable. Either way, no retry runs
-       and no task continues: close the change loop and go to Step 6. There, compare this scenario
-       at `HEAD` with its golden as an extra check, whether or not Speed ran. Step 6's failure
-       procedure then decides: revert the commit at fault, or stop and report.
+       same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs even
+       once, that difference is the finding; re-running never clears it. The branch may already
+       change behavior, or its output is unstable. Save the differing output in
+       `RUN_DIR/golden-diff/<scenario>/`, then:
+       - skip the retry and close the change loop;
+       - run Step 6 as usual;
+       - report it whatever Step 6 shows: a Blockers bullet
+         `[missing check: <scenario> differs at HEAD]`, plus `Uncertainty:` and `Decision:` lines
+         ("possible behavior change since <baseline SHA>; do not merge until it is explained").
+
+       The result is `PARTIAL` at best. Nothing is reverted automatically.
      - **Benchmark**: added as new files through the change loop. Append its inputs to
        `bench-inputs.sha256`. Take its before number from the baseline worktree, after copying the
        new benchmark files into it. Keep it out of
