@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- **`cut-release` 4.0.0 → 4.0.1: the release-tool check in Step 1 now runs under bash.** Under zsh, `ls -d .releaserc* .changeset …` stopped at the first glob with no match (`no matches found`), so the `.changeset`, `lerna.json` and `pnpm-workspace.yaml` checks never ran and the check passed without having looked. Wrapping the line in `bash -c '…'` makes an unmatched glob a missing file, as the check expects.
+
 ### Features
 
 - **`codebase-optimizer` 1.0.2 → 1.1.0: ask what a missed target would take before giving up ([#749](https://github.com/luongnv89/skills/issues/749)).** Based on Addy Osmani's "Your Ambition is your Agent's Bottleneck": with production cheap, verification is the limit, so "only add zeros as fast as your checks can keep up".

@@ -3,7 +3,7 @@ name: cut-release
 description: "Run a release end to end, autonomous by default: version bump everywhere, changelog, docs, landing page, tag, push, GitHub release, PyPI/npm. Use to ship, cut, or tag a release. Don't use for routine commits, pull requests, or marketplace publishing."
 license: MIT
 metadata:
-  version: 4.0.0
+  version: 4.0.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
 ---
@@ -61,7 +61,7 @@ If a rebase or stash conflict occurs, stop with `BLOCKED — sync conflict` and 
 6. Check for a release tool or a monorepo:
 
    ```bash
-   ls -d .releaserc* .changeset .versionrc* lerna.json release.config.* pnpm-workspace.yaml 2>/dev/null
+   bash -c 'ls -d .releaserc* .changeset .versionrc* lerna.json release.config.* pnpm-workspace.yaml 2>/dev/null'
    grep -qs '^\[workspace\]' Cargo.toml && echo "cargo workspace"
    grep -E '"(release|semantic-release|release-it|@changesets/cli|standard-version|workspaces)"[[:space:]]*:' package.json 2>/dev/null
    ```
