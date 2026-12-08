@@ -9,7 +9,7 @@
 
 > Find out which of your agent instructions earn their place: turn the rules a machine can check into lints and tests, delete the prose that only restates code, and let a blinded ablation decide what happens to the rest.
 
-Version: 1.0.0
+Version: 1.1.0
 
 ## Installation
 
@@ -98,4 +98,4 @@ The ablation costs real agent runs: 1 task × 3 conditions × 3 replicates is 9 
 
 ## Output
 
-A report whose first line is `Result: PASS | PARTIAL — <reason> | BLOCKED — <stop point>`, followed by `Verified:`, `Unverified:` and `Next:`, then the mode, the bytes before and after, the claim counts, the ablation verdict, the files deleted by the rule and the files no run opened. The claim ledger, the registration, the run copies, the transcripts and `scorecard.md` stay in a work directory outside the repository (by default `~/.cache/agent-text-audit/<repo>-<date>/`; the preflight moves it when an instruction file in a parent directory would leak into the runs). Checks and deletions are commits on a local `chore/agent-text-audit-<date>` branch.
+A report whose first line is `Result: PASS | PARTIAL — <reason> | BLOCKED — <stop point>`, followed by `Verified:`, `Unverified:` and `Next:`, then the mode, the bytes before and after, the claim counts, the ablation verdict, the files deleted by the rule and the files no run opened. The claim ledger, the registration, the run copies, the transcripts and `scorecard.md` stay in a work directory outside the repository (by default `/Users/Shared/agent-text-audit/<repo>-<date>/` on macOS and `~/.cache/agent-text-audit/<repo>-<date>/` elsewhere; the preflight moves it when an instruction file in a parent directory would leak into the runs). Checks and deletions are commits on a local `chore/agent-text-audit-<date>` branch.

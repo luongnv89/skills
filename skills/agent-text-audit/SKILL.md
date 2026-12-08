@@ -3,7 +3,7 @@ name: agent-text-audit
 description: "Audit a repo's agent instructions (AGENTS.md, CLAUDE.md, rules, skills, docs): turn rules into lints and tests, delete restated prose, measure by blinded ablation which text helps. Don't use for one-file edits, code comments, or evaluating one skill."
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -37,9 +37,9 @@ readiness for agents (`automation-ready`), set up a linter or CI from nothing
 - **`$S`**: `python3 <skill dir>/scripts/agent_text_audit.py`, where `<skill dir>` holds this
   SKILL.md. Run it from the repository root. It never changes the audited repository; what it
   writes goes under `--work`.
-- **`$WORK`**: `$HOME/.cache/agent-text-audit/<repo>-<YYYYMMDD-HHMM>` by default, outside the
-  repository and outside the system temp directory. Create it with `mkdir -p -m 700`. The Phase
-  3 preflight may move it.
+- **`$WORK`**: `<base>/<repo>-<YYYYMMDD-HHMM>`, where `<base>` is `/Users/Shared/agent-text-audit` on
+  macOS and `$HOME/.cache/agent-text-audit` elsewhere, outside the repository and outside the
+  system temp directory. Create it with `mkdir -p -m 700`. The Phase 3 preflight may move it.
 
 ## Inputs
 
