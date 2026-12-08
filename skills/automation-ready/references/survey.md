@@ -71,7 +71,7 @@ done
 t=$(grep -Ehs '^[[:space:]]*fail_under[[:space:]]*=' pyproject.toml setup.cfg .coveragerc tox.ini | head -1 | sed 's/[^0-9.]//g')
 m=${m# }; echo "L5 manifests=${m:-none} test_files=$n coverage=$cov threshold=${t:-80}"
 one() { r=$(printf '%s\n' "$files" | grep -Ei "$1" | head -1); echo "${r:-none}"; }
-echo "L6 license=$(one '^(licen[sc]e|copying)(\.[a-z]+)?$') readme=$(one '^readme(\.[a-z]+)?$') contributing=$(one '^(\.github/|docs/)?contributing(\.[a-z]+)?$') conduct=$(one '^(\.github/|docs/)?code_of_conduct(\.[a-z]+)?$') security=$(one '^(\.github/|docs/)?security(\.[a-z]+)?$') issue_template=$(one '^\.github/issue_template(\.md|/[^/]+\.(md|ya?ml))$') pr_template=$(one '^(\.github/|docs/)?pull_request_template(\.md|/[^/]+\.md)$')"
+echo "L6 license=$(one '^(\.github/|docs/)?(licen[sc]e|copying)(\.[a-z]+)?$') readme=$(one '^(\.github/|docs/)?readme(\.[a-z]+)?$') contributing=$(one '^(\.github/|docs/)?contributing(\.[a-z]+)?$') conduct=$(one '^(\.github/|docs/)?code_of_conduct(\.[a-z]+)?$') security=$(one '^(\.github/|docs/)?security(\.[a-z]+)?$') issue_template=$(one '^(\.github/|docs/)?issue_template(\.md|/[^/]+\.(md|ya?ml))$') pr_template=$(one '^(\.github/|docs/)?pull_request_template(\.md|/[^/]+\.md)$')"
 ig=no; grep -Eqs '^[[:space:]]*/?\.idd(/|/cache/?)?[[:space:]]*$' .gitignore && ig=yes
 echo "L7 idd_config=$(one '^\.idd\.yml$') legacy_config=$(one '^\.gitissue\.yml$') cache_ignored=$ig"
 for s in devops-pipeline code-analysis-setup verify-setup agent-config test-coverage oss-ready init-idd; do
