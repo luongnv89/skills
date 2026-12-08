@@ -956,6 +956,8 @@ UT_TOKEN = re.compile(r"(?<![A-Za-z])(ok|FAIL|ERROR|expected failure|unexpected 
 UT_BLOCK = re.compile(r"^(FAIL|ERROR|UNEXPECTED SUCCESS): (?P<name>[^\s()]+) "
                       r"\((?P<cls>[^\s()]+)\)(?: \(.*\))?$")
 UT_RAN = re.compile(r"^Ran (\d+) tests? in ")
+UT_FIXTURES = {"setUpClass", "tearDownClass", "setUpModule", "tearDownModule", "doClassCleanups",
+               "doModuleCleanups"}
 UT_SUMMARY = re.compile(r"^(OK|FAILED)( \(.*\))?$")
 UT_MAP = {"ok": "pass", "FAIL": "fail", "ERROR": "error", "expected failure": "xfail",
           "unexpected success": "xpass"}
@@ -972,6 +974,11 @@ GO_OUTCOMES = {"pass": "pass", "fail": "fail", "skip": "skip"}
 def ut_id(name, cls):
     """unittest prints the method in the class column from 3.11 on; older versions do not."""
     return cls if cls.endswith("." + name) else cls + "." + name
+
+
+def ut_fixture(test):
+    """A class or module fixture line ('setUpClass (mod.B) ... skipped'); 'Ran N' omits it."""
+    return test.rsplit(".", 1)[-1] in UT_FIXTURES
 
 
 def worst(results, test, outcome):
@@ -996,7 +1003,9 @@ def parse_unittest(lines):
     counts, so stderr ending in 'ok' cannot stand in for a later skip. The FAIL:/ERROR: blocks
     after the run are authoritative for failures and errors. After 'Ran N' everything up to the
     next run's first test line (the OK/FAILED summary included) is skipped; a token glued to
-    stderr text counts only when that text ends in a non-letter, so 'notebook' is not 'ok'."""
+    stderr text counts only when that text ends in a non-letter, so 'notebook' is not 'ok'.
+    A skipped fixture (SkipTest in setUpClass or setUpModule) is dropped, since its tests are not
+    listed; a fixture that errors or fails stays as a non-pass entry, so compare still fails."""
     results, order, pending, token, ran, in_blocks, after_rule = {}, [], None, None, 0, False, False
     after_ran = False
     for raw in lines:
@@ -1045,7 +1054,8 @@ def parse_unittest(lines):
                 token = found.group(1)
     if pending:
         ut_close(results, pending, token)
-    return {t: results.get(t, "unknown") for t in order}, ran
+    return {t: results.get(t, "unknown") for t in order
+            if not (ut_fixture(t) and results.get(t) == "skip")}, ran
 
 
 def parse_pytest(lines):
@@ -1098,8 +1108,10 @@ def cmd_outcomes(args):
              "run the suite in the per-test form (unittest -v, pytest -v -rA, go test -json) "
              "with stderr merged into stdout, and pass that log.")
     unknown = sorted(t for t, o in results.items() if o == "unknown")
-    if ran is not None and ran != len(results):
-        fail("parsed %d tests but the log says Ran %d." % (len(results), ran),
+    counted = sum(1 for t in results if not ut_fixture(t)) if args.format == "unittest" \
+        else len(results)
+    if ran is not None and ran != counted:
+        fail("parsed %d tests but the log says Ran %d." % (counted, ran),
              "pass the complete log of one run with stderr merged (2>&1); if it is complete, "
              "treat this run as failed and compare the logs by hand.")
     if unknown:

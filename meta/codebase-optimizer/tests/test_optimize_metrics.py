@@ -603,6 +603,48 @@ class T(unittest.TestCase):
 '''
 
 
+CLASS_FIXTURE_SOURCE = '''import unittest
+
+class A(unittest.TestCase):
+    def test_a(self):
+        pass
+
+class B(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raise unittest.SkipTest("no dep")
+
+    def test_b(self):
+        pass
+
+class C(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raise RuntimeError("boom")
+
+    def test_c(self):
+        pass
+
+class D(unittest.TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        raise RuntimeError("late")
+
+    def test_d(self):
+        pass
+'''
+
+MODULE_SKIP_SOURCE = '''import unittest
+
+def setUpModule():
+    raise unittest.SkipTest("no module dep")
+
+class M(unittest.TestCase):
+    def test_m(self):
+        pass
+'''
+
+
 class OutcomeTests(unittest.TestCase):
     """outcomes and compare read files or stdin; they need no git repository."""
 
@@ -708,6 +750,35 @@ class OutcomeTests(unittest.TestCase):
                                    stdin="a.T.test_x\tpass\na.T.test_y\tskip\nnew.T.test_z\tfail\n")
         self.assertEqual(code, 1)
         self.assertIn("NEW-NOT-PASSING\tnew.T.test_z\tfail", out)
+
+    def test_skipped_class_fixture_is_dropped_and_erroring_fixtures_stay(self):
+        log = self.unittest_log(CLASS_FIXTURE_SOURCE)
+        self.assertIn("setUpClass (test_fixture.B) ... skipped", log)
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        self.assertEqual(self.outcomes(out), {"test_fixture.A.test_a": "pass",
+                                              "test_fixture.C.setUpClass": "error",
+                                              "test_fixture.D.test_d": "pass",
+                                              "test_fixture.D.tearDownClass": "error"}, log)
+        baseline = self.dir / "baseline.tsv"
+        baseline.write_text("test_fixture.A.test_a\tpass\ntest_fixture.C.test_c\tpass\n"
+                            "test_fixture.D.test_d\tpass\n")
+        code, cmp_out, _ = self.script("compare", "--baseline", str(baseline), stdin=out)
+        self.assertEqual(code, 1, cmp_out)
+        self.assertIn("MISSING\ttest_fixture.C.test_c\tpass -> missing", cmp_out)
+        self.assertIn("NEW-NOT-PASSING\ttest_fixture.C.setUpClass\terror", cmp_out)
+
+    def test_skipped_module_fixture_is_dropped(self):
+        (self.dir / "test_fixture.py").write_text(SINGLE_SKIP_FIXTURE)
+        (self.dir / "test_skipmod.py").write_text(MODULE_SKIP_SOURCE)
+        log = subprocess.run([sys.executable, "-m", "unittest", "-v", "test_fixture",
+                              "test_skipmod"], cwd=self.dir, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, timeout=60).stdout
+        self.assertIn("setUpModule (test_skipmod) ... skipped", log)
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        self.assertEqual(self.outcomes(out), {"test_fixture.T.test_one": "pass",
+                                              "test_fixture.T.test_two": "skip"}, log)
 
     def test_truncated_unittest_log_exits_2(self):
         log = "test_a (m.T.test_a) ... ok\n\n" + "-" * 70 + "\nRan 2 tests in 0.001s\n"
