@@ -72,7 +72,8 @@ Commented-out code needs no tool: cite justification 1 ("commented out, no refer
 - Public signatures: `surface` fails on a removed or reordered positional parameter, a changed or
   removed default, or a new required parameter in an exported Python symbol, constructors inherited
   from bases in the repo included. A constructor that changes to or from one inherited from a base it
-  cannot resolve (`Exception`, a library class) also fails. It lists removed exported
+  cannot resolve (`Exception`, a library class) also fails; for a dataclass with such a base, only
+  its own fields are checked. It lists removed exported
   symbols for review; each must be unexported, as above.
 - Database migrations, license headers, and generated code the build regenerates.
 - A feature flag or setting that users can set from outside the repo.

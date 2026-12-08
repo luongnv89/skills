@@ -549,6 +549,17 @@ class SurfaceTests(unittest.TestCase):
         code, out, _ = repo.run("surface", "--base", base, "--worktree")
         self.assertEqual(code, 0, out)
 
+    def test_dataclass_with_an_unresolved_base_still_checks_its_own_fields(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        head = "from dataclasses import dataclass\nfrom external_pkg import Base\n\n\n" \
+               "@dataclass\nclass C(Base):\n    name: str\n"
+        base = repo.commit("initial", {"lib/conf.py": head + "    retries: int = 3\n"})
+        repo.commit("insert", {"lib/conf.py": head + "    cache: dict = None\n    retries: int = 3\n"})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/conf.py::C\tpositional parameter 2 is now 'cache' (was 'retries')", out)
+
     def test_constructor_of_an_unresolved_base_is_not_passed_silently(self):
         repo = Repo()
         self.addCleanup(repo.close)

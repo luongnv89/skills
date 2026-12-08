@@ -754,7 +754,9 @@ class Constructors:
             return arg_params(methods["__init__"].args, True), True
         if deco is not None and const_kw(deco, "init") is not False:
             fields = self.fields(path, cls, seen)
-            return (field_params(fields), True) if fields is not None else UNKNOWN
+            if fields is None:      # an unresolved base: check the class's own fields at least
+                fields = own_fields(cls, bool(const_kw(deco, "kw_only")))
+            return field_params(fields), True
         if "NamedTuple" in {base_name(b) for b in cls.bases}:
             return field_params(own_fields(cls, False)), True
         if "__new__" in methods:
