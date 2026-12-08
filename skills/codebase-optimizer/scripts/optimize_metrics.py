@@ -612,6 +612,8 @@ def cmd_guard(args):
 
 PY_EXTS = (".py", ".pyi")
 POSITIONAL = ("posonly", "pos")
+UNKNOWN = "unknown"     # a constructor inherited from a base the static parse cannot resolve
+TRIVIAL_BASES = ("object", "Generic", "ABC")
 
 
 def unparse(node):
@@ -652,9 +654,9 @@ def arg_params(args, drop_first):
     return out
 
 
-def field_params(cls, kw_only_all):
-    """The __init__ parameters a @dataclass or NamedTuple synthesizes from its fields."""
-    pos, kw, kw_mode = [], [], kw_only_all
+def own_fields(cls, kw_only_all):
+    """{name: (keyword, default, init)} for the fields a class body declares, in order."""
+    fields, kw_mode = {}, kw_only_all
     for stmt in cls.body:
         if not (isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name)):
             continue
@@ -664,10 +666,9 @@ def field_params(cls, kw_only_all):
         if ann in ("KW_ONLY", "dataclasses.KW_ONLY"):
             kw_mode = True
             continue
-        default, value, keyword = None, stmt.value, kw_mode
+        default, value, keyword, init = None, stmt.value, kw_mode, True
         if isinstance(value, ast.Call) and deco_name(value) == "field":
-            if const_kw(value, "init") is False:
-                continue
+            init = const_kw(value, "init") is not False
             if const_kw(value, "kw_only") is not None:
                 keyword = bool(const_kw(value, "kw_only"))
             for item in value.keywords:
@@ -677,32 +678,113 @@ def field_params(cls, kw_only_all):
                     default = "factory:" + unparse(item.value)
         elif value is not None:
             default = unparse(value)
-        (kw if keyword else pos).append(("kw" if keyword else "pos", stmt.target.id, default))
-    return pos + kw
+        fields[stmt.target.id] = (keyword, default, init)
+    return fields
 
 
-def class_symbols(cls, prefix):
-    """{qualname: params or None} for a public class: its constructor and public methods."""
-    found, init = {}, None
-    deco = next((d for d in cls.decorator_list if deco_name(d) == "dataclass"), None)
-    bases = {deco_name(b) for b in cls.bases}
+def field_params(fields):
+    """The __init__ parameters synthesized from {name: (keyword, default, init)}."""
+    pos = [("pos", n, d) for n, (k, d, i) in fields.items() if i and not k]
+    return pos + [("kw", n, d) for n, (k, d, i) in fields.items() if i and k]
+
+
+def base_name(node):
+    return deco_name(node.value if isinstance(node, ast.Subscript) else node)
+
+
+def dataclass_deco(cls):
+    return next((d for d in cls.decorator_list if deco_name(d) == "dataclass"), None)
+
+
+class Constructors:
+    """Resolves the __init__ signature a class has, following base classes in the snapshot."""
+
+    def __init__(self, info, trees):
+        self.info, self.trees = info, trees
+
+    def lookup(self, path, name, depth=0):
+        """(path, ClassDef) that name refers to in module path, or None."""
+        defs, _, imports = self.info[path]
+        if name in defs:
+            return (path, defs[name]) if isinstance(defs[name], ast.ClassDef) else None
+        for level, module, imported, alias in imports:
+            if alias == name and imported != "*" and depth < 8:
+                target = resolve_import(path, level, module, imported, self.trees)
+                return self.lookup(target, imported, depth + 1) if target else None
+        return None
+
+    def bases(self, path, cls):
+        """[(path, ClassDef)] for each non-trivial base, or None when one cannot be resolved."""
+        out = []
+        for node in cls.bases:
+            if base_name(node) in TRIVIAL_BASES:
+                continue
+            node = node.value if isinstance(node, ast.Subscript) else node
+            hit = self.lookup(path, node.id) if isinstance(node, ast.Name) else None
+            if hit is None:
+                return None
+            out.append(hit)
+        return out
+
+    def fields(self, path, cls, seen):
+        """Every dataclass field cls has, inherited ones first, or None when a base is unknown."""
+        bases = self.bases(path, cls)
+        if bases is None:
+            return None
+        merged = {}
+        for b_path, b_cls in reversed(bases):
+            key = (b_path, b_cls.name)
+            found = None if key in seen else self.fields(b_path, b_cls, seen | {key})
+            if found is None:
+                return None
+            merged.update(found)    # an override keeps the parent's position, as dataclasses do
+        deco = dataclass_deco(cls)
+        if deco is not None:
+            merged.update(own_fields(cls, bool(const_kw(deco, "kw_only"))))
+        return merged
+
+    def resolve(self, path, cls, seen=frozenset()):
+        """(params, defined) where defined is False for object's own; UNKNOWN when unresolvable."""
+        seen = seen | {(path, cls.name)}
+        methods = {s.name: s for s in cls.body
+                   if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef)) and
+                   "overload" not in {deco_name(d) for d in s.decorator_list}}
+        deco = dataclass_deco(cls)
+        if "__init__" in methods:
+            return arg_params(methods["__init__"].args, True), True
+        if deco is not None and const_kw(deco, "init") is not False:
+            fields = self.fields(path, cls, seen)
+            return (field_params(fields), True) if fields is not None else UNKNOWN
+        if "NamedTuple" in {base_name(b) for b in cls.bases}:
+            return field_params(own_fields(cls, False)), True
+        if "__new__" in methods:
+            return arg_params(methods["__new__"].args, True), True
+        bases = self.bases(path, cls)
+        if bases is None:
+            return UNKNOWN
+        for b_path, b_cls in bases:
+            found = UNKNOWN if (b_path, b_cls.name) in seen else self.resolve(b_path, b_cls, seen)
+            if found == UNKNOWN or found[1]:
+                return found
+        return [], False
+
+    def params(self, path, cls):
+        found = self.resolve(path, cls)
+        return found if found == UNKNOWN else found[0]
+
+
+def class_symbols(cls, prefix, init):
+    """{qualname: params, None or UNKNOWN} for a public class's constructor and public methods."""
+    found = {}
     for stmt in cls.body:
         if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
             names = {deco_name(d) for d in stmt.decorator_list}
-            if "overload" in names:
+            if "overload" in names or stmt.name.startswith("_"):
                 continue
-            if stmt.name == "__init__":
-                init = arg_params(stmt.args, True)
-            elif not stmt.name.startswith("_"):
-                if names & {"property", "cached_property", "setter", "getter", "deleter"}:
-                    found[prefix + "." + stmt.name] = None
-                else:
-                    found[prefix + "." + stmt.name] = arg_params(stmt.args,
-                                                                 "staticmethod" not in names)
-    if init is None and deco is not None and const_kw(deco, "init") is not False:
-        init = field_params(cls, bool(const_kw(deco, "kw_only")))
-    elif init is None and "NamedTuple" in bases:
-        init = field_params(cls, False)
+            if names & {"property", "cached_property", "setter", "getter", "deleter"}:
+                found[prefix + "." + stmt.name] = None
+            else:
+                found[prefix + "." + stmt.name] = arg_params(stmt.args, "staticmethod" not in names)
     found[prefix] = init
     return found
 
@@ -785,13 +867,13 @@ def surface_symbols(snap, scope):
                 target = resolve_import(path, level, module, name, trees)
                 if target:
                     exported[target].add(name)
-    symbols = {}
+    symbols, ctors = {}, Constructors(info, trees)
     for path, names in exported.items():
         defs = info[path][0]
         for name in sorted(names):
             node = defs.get(name)
             if isinstance(node, ast.ClassDef):
-                for qual, params in class_symbols(node, name).items():
+                for qual, params in class_symbols(node, name, ctors.params(path, node)).items():
                     symbols[path + "::" + qual] = params
             elif node is not None:
                 symbols[path + "::" + name] = arg_params(node.args, False)
@@ -846,7 +928,14 @@ def cmd_surface(args):
     new, broken_new = surface_symbols(Snapshot(repo, head), scope)
     breaks = []
     for key in sorted(set(old) & set(new)):
-        if old[key] is not None and new[key] is not None:
+        if old[key] is None or new[key] is None:
+            continue
+        if (old[key] == UNKNOWN) != (new[key] == UNKNOWN):
+            unresolved = "inherited from a base the static parse cannot resolve"
+            states = (unresolved, "defined") if old[key] == UNKNOWN else ("defined", unresolved)
+            breaks.append((key, "constructor was %s and is now %s; compatibility is unproven"
+                           % states))
+        elif old[key] != UNKNOWN:
             breaks += [(key, why) for why in signature_breaks(old[key], new[key])]
     removed = sorted(set(old) - set(new))
     print("surface: base %s -> %s; Python exported functions, classes and methods "
@@ -869,7 +958,8 @@ def cmd_surface(args):
         print("Error: surface failed: %d signature break(s) in exported symbols.\nFix: discard the "
               "change (change loop, step 5), or keep the old call shape: add new parameters last "
               "with a default or keyword-only, and give new dataclass fields init=False, "
-              "kw_only=True or a place after every existing field." % len(breaks), file=sys.stderr)
+              "kw_only=True or, when no dataclass subclasses the class, a place after every "
+              "existing field." % len(breaks), file=sys.stderr)
         return 1
     print("PASS")
     return 0

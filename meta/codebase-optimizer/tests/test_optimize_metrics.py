@@ -520,6 +520,50 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("# not parsed (syntax error): pkg/broken.py", out)
 
+    def test_constructor_gained_or_lost_by_a_plain_class_fails(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        base = repo.commit("initial", {"lib/shapes.py": "class A:\n    pass\n\n\nclass B:\n"
+                                                        "    def __init__(self, x):\n"
+                                                        "        self.x = x\n"})
+        repo.commit("swap", {"lib/shapes.py": "class A:\n    def __init__(self, cache):\n"
+                                              "        self.cache = cache\n\n\nclass B:\n"
+                                              "    pass\n"})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/shapes.py::A\tnew required positional parameter 'cache'", out)
+        self.assertIn("lib/shapes.py::B\tpositional parameter 1 'x' removed", out)
+
+    def test_field_appended_to_a_subclassed_dataclass_fails_for_the_subclass(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        head = "from dataclasses import dataclass, field\n\n\n@dataclass\nclass Parent:\n    a: int\n"
+        child = "\n\n@dataclass\nclass Child(Parent):\n    b: int = 0\n"
+        base = repo.commit("initial", {"lib/models.py": head + child})
+        repo.commit("append", {"lib/models.py": head + "    cache: int = 0\n" + child})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/models.py::Child\tpositional parameter 2 is now 'cache' (was 'b')", out)
+        self.assertNotIn("lib/models.py::Parent\t", out)
+        repo.write("lib/models.py", head + "    cache: int = field(default=0, kw_only=True)\n" + child)
+        code, out, _ = repo.run("surface", "--base", base, "--worktree")
+        self.assertEqual(code, 0, out)
+
+    def test_constructor_of_an_unresolved_base_is_not_passed_silently(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        base = repo.commit("initial", {"lib/errors.py": "class E(Exception):\n    pass\n\n\n"
+                                                        "class F(Exception):\n    pass\n"})
+        repo.commit("init", {"lib/errors.py": "class E(Exception):\n    def __init__(self, msg):\n"
+                                              "        super().__init__(msg)\n\n\n"
+                                              "class F(Exception):\n    pass\n"})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/errors.py::E\tconstructor was inherited from a base the static parse "
+                      "cannot resolve and is now defined", out)
+        self.assertNotIn("lib/errors.py::F\t", out)
+        self.assertIn("signature breaks: 1", out)
+
 
 UNITTEST_FIXTURE = '''import sys, unittest
 

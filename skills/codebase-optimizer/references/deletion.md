@@ -70,7 +70,9 @@ Commented-out code needs no tool: cite justification 1 ("commented out, no refer
   inside code removed as dead, or inside a duplicate a consolidation removed while one shared copy
   of the same handler remains.
 - Public signatures: `surface` fails on a removed or reordered positional parameter, a changed or
-  removed default, or a new required parameter in an exported Python symbol. It lists removed exported
+  removed default, or a new required parameter in an exported Python symbol, constructors inherited
+  from bases in the repo included. A constructor that changes to or from one inherited from a base it
+  cannot resolve (`Exception`, a library class) also fails. It lists removed exported
   symbols for review; each must be unexported, as above.
 - Database migrations, license headers, and generated code the build regenerates.
 - A feature flag or setting that users can set from outside the repo.
