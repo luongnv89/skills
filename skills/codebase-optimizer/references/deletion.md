@@ -7,9 +7,11 @@ including its golden-output check.
 
 `optimize_metrics.py loc` counts non-blank lines in tracked source files (programming-language
 extensions only). It excludes test files and directories, test-runner config, benchmark directories
-(`bench/`, `benches/`, `benchmark/`, `benchmarks/`), `verification/`, vendored and build-output
-directories, and generated files (by name, or a "generated" or "DO NOT EDIT" header). It prints a rule
-hash.
+(`bench/`, `benches/`, `benchmark/`, `benchmarks/`) and `verification/` when they are the first
+directory below the repo root (or below `--path`), vendored and build-output directories, and
+generated files (by name, or a "generated" or "DO NOT EDIT" header). A nested product package such as
+`src/pkg/verification/` is source. It prints a rule hash, and `excluded_source_dirs` names each
+excluded benchmark or verification directory that holds source files.
 
 - Use the same flags at the original SHA and at `HEAD` (`--exclude`, and `--path` for a
   directory-scoped run). A different rule hash means the two counts are not comparable.
@@ -63,8 +65,13 @@ Commented-out code needs no tool: cite justification 1 ("commented out, no refer
   Zero references inside the repo says nothing about outside callers.
 - Tests, test helpers, fixtures, and code referenced only by tests.
 - Assertions, error handling, input validation, and defensive branches, even ones that look
-  unreachable (hard rule). `guard` lists every removed assertion or error-handling line; each one must
-  sit inside code removed as dead.
+  unreachable (hard rule). `guard` lists every removed assertion or error-handling line (handlers
+  included: `except`, `catch`, `rescue`, `finally`, `ensure`, `recover(`); each one must sit
+  inside code removed as dead, or inside a duplicate a consolidation removed while one shared copy
+  of the same handler remains.
+- Public signatures: `surface` fails on a removed or reordered positional parameter, a changed or
+  removed default, or a new required parameter in an exported Python symbol. It lists removed exported
+  symbols for review; each must be unexported, as above.
 - Database migrations, license headers, and generated code the build regenerates.
 - A feature flag or setting that users can set from outside the repo.
 

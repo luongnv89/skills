@@ -14,6 +14,8 @@
 | Monorepo | Use the command CI runs for the whole repo. Report per-package line changes with `loc --diff HEAD --group-depth 2`, or scope the run with `--path`. |
 | Library | The public surface is every exported symbol, type and error. Never remove one, even with zero references in the repo. |
 | Application | The public surface is CLI flags, routes, file formats, config keys, environment variables, exit codes and messages. |
+| Application with no importable API | `surface` reads every public name in a non-underscore module as exported, so in code nothing outside the repo imports its `FAIL` would discard ordinary refactors. Pass `--path` for the package others do import (a plugin API, a re-exported class). If there is none, say in the gate's `Scope:` line that `surface` is not run, and report `Surface PASS` as `n/a (application)` in Step 6. |
+| Non-Python public API | `surface` checks Python only and passes when it finds no symbols. For exported TypeScript, Go or other types, run the repo's own API-snapshot tool, if it has one, as a golden output recorded at the gate; otherwise say so in `Uncertainty:`. |
 | Existing benchmarks | Use them and their inputs as they are. Hash the inputs at Step 3. |
 | No benchmarkable path | Speed has no measured number. Write why in Speed and in Blockers; the result is `PARTIAL`. |
 | Offline, or a dependency install fails | Record it, skip only the work that needs it, continue the other tasks, and list it in Blockers. |

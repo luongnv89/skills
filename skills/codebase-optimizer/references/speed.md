@@ -50,7 +50,9 @@ upgrades, or different hardware.
 Extra checks for two levers:
 
 - **Caching** — the key covers every input the result depends on, invalidation is correct, memory is
-  bounded, and nothing leaks between users or requests.
+  bounded, and nothing leaks between users or requests. A cache field added to a public dataclass or
+  class must be keyword-only, `init=False`, or appended after every existing field, so the
+  constructor's positional order is unchanged; `surface` fails otherwise.
 - **Concurrency** — output order, the first error reported, when it is reported (streaming input fails
   as early as before) and shared-state safety stay the same. Run the suite twice for each concurrency
   change, because a race can pass once.

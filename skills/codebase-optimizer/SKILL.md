@@ -3,7 +3,7 @@ name: codebase-optimizer
 description: "Optimize a whole codebase toward one or all of: 100x speed, half the lines, a property test per fixed bug, proved or refuted invariants, keeping tests green. Don't use for one-function speedups, read-only audits, PR review or coverage tests."
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   architecture: "sequential workflow (approval gate, frozen baseline, guarded change loop over four target tasks, six-section report)"
@@ -83,8 +83,8 @@ The frozen baseline must describe the code this run changes, so Step 3 syncs bef
 
 1. Run `branch="$(git rev-parse --abbrev-ref HEAD)"`.
 2. If `git status --porcelain --untracked-files=no` prints anything, run
-   `git stash push -m "codebase-optimizer pre-sync"`. Never add `-u`: untracked files stay in
-   place, because other sessions may own them.
+   `git stash push -m "codebase-optimizer pre-sync"`. Never add `-u`: other sessions may own
+   untracked files.
 3. Run `git fetch origin && git pull --rebase origin "$branch"`.
 4. If you stashed in item 2, run `git stash pop`.
 5. If `origin` is missing, `HEAD` is detached, or the pull, rebase or pop conflicts, stop and ask
@@ -134,7 +134,7 @@ remove code.
 1. Run the Repo Sync above.
 2. Record `git rev-parse HEAD` as the original SHA.
 3. Create RUN_DIR and an empty ledger.
-4. Run the full suite twice, saving each test's outcome to `RUN_DIR/tests-baseline.tsv`. If any test
+4. Run the full suite twice, saving its `outcomes` to `RUN_DIR/tests-baseline.tsv`. If any test
    fails, stop: `Result: BLOCKED — suite not green at the original SHA`, naming the failing tests. If
    the two runs differ, stop and ask the user: a flaky test would trigger false reverts.
 5. Record the collected, passed and skipped counts, and the marker count printed by
@@ -153,10 +153,10 @@ in RUN_DIR, and Speed has before numbers or a recorded reason why no path can be
 
 1. Make one logical change. Leave it uncommitted.
 2. Run the test command of record.
-3. Run `optimize_metrics.py guard --base <original SHA> --worktree`.
+3. Run `optimize_metrics.py guard` and `surface` with `--base <original SHA> --worktree`.
 4. If golden outputs exist, run their scenarios and compare after the recorded normalization.
-5. If a test that passed at baseline now fails, errors, is skipped or is missing, the collected count
-   drops, `guard` prints `FAIL`, or a golden output differs, discard the change:
+5. If a test that passed at baseline now fails, errors, is skipped or is missing (`compare`), the
+   collected count drops, `guard` or `surface` prints `FAIL`, or a golden output differs, discard the change:
    - Run `git restore --staged --worktree -- <paths this change touched>`.
    - Delete by name each file the change created.
    - If the change added or removed a dependency, reinstall from the restored lockfile
@@ -197,8 +197,9 @@ The change loop is closed; later ideas go in Blockers.
 1. Run the test command of record. Every test that passed at baseline must pass, no test may be
    skipped that was not skipped at baseline, and the collected count must be at least the baseline
    count plus the tests this run added.
-2. Run `optimize_metrics.py guard --base <original SHA>`. It must print `PASS`. Check every line it
-   lists as removed error handling against a dead-code removal in the ledger.
+2. Run `optimize_metrics.py guard` and `surface` with `--base <original SHA>`. Both must print `PASS`.
+   Check every line `guard` lists as removed error handling against a dead-code removal in the
+   ledger.
 3. Save `loc --rev HEAD --by-file` to `RUN_DIR/loc-after.tsv`, then run
    `loc --rev <original SHA> --diff HEAD`. Lines it reports as reclassified are not deletions.
 4. If Speed ran, re-check the input hashes, then run the scenarios on a worktree of the baseline
@@ -291,4 +292,4 @@ Optional and propose-only. After the run's result is delivered, run this check:
 
 - `references/`: `preflight.md` (Steps 1–2), one file per task, `ambition.md`, `report-template.md`,
   `output-format.md`, `edge-cases.md`.
-- `scripts/optimize_metrics.py`: `loc`, `bugfixes`, `guard`, `ledger`, read-only (`--help`).
+- `scripts/optimize_metrics.py`: read-only subcommands (`--help`).

@@ -97,7 +97,7 @@ it.
 | `references/report-template.md` | The six-section report |
 | `references/output-format.md` | Step check names, final-report fields, outcome-to-status table |
 | `references/edge-cases.md` | Shallow clones, red or flaky suites, monorepos, interrupted runs and more |
-| `scripts/optimize_metrics.py` | `loc`, `bugfixes`, `guard`, `ledger`: read-only, deterministic numbers for the report |
+| `scripts/optimize_metrics.py` | `loc`, `bugfixes`, `guard`, `surface`, `ledger`, `outcomes`, `compare`: read-only, deterministic numbers and checks for the report |
 
 Tests for the script: `python3 -m unittest discover -s meta/codebase-optimizer/tests -p 'test_*.py' -v`.
 Eval fixtures: `bash eval-fixtures/codebase-optimizer/build-fixtures.sh <dest-dir>`.

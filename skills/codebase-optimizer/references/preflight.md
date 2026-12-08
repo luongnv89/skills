@@ -29,6 +29,14 @@ Rules:
   `--junitxml=<RUN_DIR file>`, Jest or Vitest with a JSON or JUnit reporter, `cargo test` (lists
   each test), `mvn test` without `-q` (Surefire reports), `dotnet test --logger trx`. Choose this
   form now; it is the test command for the whole run, so the command never changes mid-run.
+- **Outcome files.** For `python -m unittest -v`, `pytest -v -rA` (`-rA` alone drops skipped test
+  ids) and `go test -json`, run with stderr merged (`2>&1`) and pipe the log to
+  `optimize_metrics.py outcomes --format unittest|pytest|go`; it writes `test-id<TAB>outcome` lines.
+  Step 3 saves them as `RUN_DIR/tests-baseline.tsv`; each change-loop run pipes its own `outcomes` output through
+  `optimize_metrics.py compare --baseline "$RUN_DIR/tests-baseline.tsv"`, which prints `FAIL` when a
+  baseline test is missing or no longer passes, a new test does not pass, or an outcome is unknown.
+  Exit 2 from `outcomes` means the log could not be parsed reliably: treat that run as failed. Other runners: write the same
+  two-column file from their report.
 - Never add a filter, `-k`, `--lf`, a changed-only flag (`--onlyChanged`, `--changed`) or watch
   mode.
 - A command that cannot run (missing toolchain, missing service) is not a test command of record.
@@ -41,7 +49,7 @@ the gate. Never download a tool on the fly: use `npx --no-install`, never bare `
 
 | Need | Look for | When missing |
 |---|---|---|
-| Property-testing library | Hypothesis, fast-check, proptest or quickcheck, Go `testing/quick` or rapid, jqwik, FsCheck or CsCheck, StreamData or PropEr, QuickCheck or Hedgehog, ScalaCheck, rapidcheck, Eris | list the ecosystem's standard library under *Will add*; it lands as a dev dependency in its own commit |
+| Property-testing library | Hypothesis, fast-check, proptest or quickcheck, Go `testing/quick` or rapid, jqwik, FsCheck or CsCheck, StreamData or PropEr, QuickCheck or Hedgehog, ScalaCheck, rapidcheck, Eris | list the ecosystem's standard library under *Will add*; it lands as a dev dependency in its own commit. With no dependency manifest, or a CI that installs nothing, list "seeded stdlib property tests" instead (`bug-property-tests.md` section 3) |
 | Profiler | cProfile or py-spy, `node --cpu-prof`, pprof, perf or samply, JFR or async-profiler, dotnet-trace, rbspy or stackprof | time the scenario's stages inside the harness; coarser, so the Speed section says so |
 | Benchmark runner | the project's own benchmarks, hyperfine, pytest-benchmark, `go test -bench`, criterion, JMH, BenchmarkDotNet, `vitest bench` | a timing loop in the harness: warm-up, 10 or more runs, median |
 | Coverage | coverage.py, c8 or V8 coverage, `go test -cover`, cargo-llvm-cov, JaCoCo, coverlet, SimpleCov | deletion justification 3 is unavailable |
@@ -84,7 +92,7 @@ codebase-optimizer: approval needed before any change
 Repo:       <path> @ <short sha> on <branch>; work branch optimize/<YYYY-MM-DD>, never pushed
 Scope:      <targets with their numbers, e.g. speed 100x · non-test lines -50% · a property test per fixed bug · invariants proved or refuted>; directory <all | dir>
 Suite:      <test command>, about <duration> per run; it runs twice now and once after every change
-So far:     <N> non-test lines (rule <hash>) · <M> bug-fix candidates (<K> likely bugs)
+So far:     <N> non-test lines (rule <hash>; excluded source dirs: <loc's excluded_source_dirs>) · <M> bug-fix candidates (<K> likely bugs, <S> check-squash)
 Will add:   <each dev dependency, the bench/ harness, verification/ files>, each in its own commit
 Missing:    <tools>; to install one, name it in your reply
 Retries:    <each open IMPOSSIBLE.md entry: its next try, or "not retried: <reason>"; or none>
