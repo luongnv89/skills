@@ -26,7 +26,7 @@ After each step, print:
 | 5 Task 3 Property tests | `Candidates triaged`, `Tests written`, `Revert checks run`, `No existing test edited` |
 | 5 Task 1 Speed | `Hotspots profiled`, `Allowed levers only`, `Golden outputs match`, `Per-change speedups recorded` |
 | 5 Task 4 Invariants | `Sweep coverage recorded`, `Every invariant has a status`, `PROVED artifacts committed` |
-| 6 Final verification | `Baseline tests pass at HEAD`, `Guard PASS`, `Line counts`, `Benchmarks re-run`, `Proofs re-checked` |
+| 6 Final verification | `Baseline tests pass at HEAD`, `Guard PASS`, `Surface PASS`, `Line counts`, `Benchmarks re-run`, `Proofs re-checked` |
 | 7 Report | `Six sections in order`, `Summary reconciles`, `Blockers complete and tagged`, `IMPOSSIBLE.md appended` |
 
 Step 4, the change loop, has no block of its own. Each task's block reports its loop results, such as
@@ -43,7 +43,8 @@ any `THROTTLE` from `optimize_metrics.py ledger`.
 | `Decision:` | the approval the user must give (merging or reviewing the branch; fixing a counterexample in a separate change), or `No approval needed.`; then `Next:` with the user's next action | an invented approval gate |
 
 Nothing comes before `Result:` in the final message: the gate and step blocks were printed earlier
-and are not repeated. After the four lines, print the report's Summary table and the report's path.
+and are not repeated. So print the Step 6 and Step 7 blocks in a message of their own, before the
+final one, and start the final message with `Result:`. After the four lines, print the report's Summary table and the report's path.
 In `Uncertainty:`, prefix each assumption with `assumed:` and each inference with `inferred:`; a cause
 you did not measure (machine load, network) is `inferred:`. Each of the four lines is one line, no bullets.
 

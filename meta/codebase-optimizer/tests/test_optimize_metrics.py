@@ -20,7 +20,7 @@ GIT_ENV = {
     "GIT_COMMITTER_NAME": "Fixture", "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
     "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
 }
-SUBCOMMANDS = ("loc", "bugfixes", "guard")
+SUBCOMMANDS = ("loc", "bugfixes", "guard", "surface")
 
 
 class Repo:
@@ -100,6 +100,7 @@ class LocTests(unittest.TestCase):
         self.assertEqual(field(out, "source_files"), "2")
         for part in ("generated=2", "test=2", "test-config=1", "vendor=1", "bench=1"):
             self.assertIn(part, out)
+        self.assertEqual(field(out, "excluded_source_dirs"), "bench/=1")
 
     def test_by_file_and_diff_reconcile(self):
         self.repo.commit("remove util", remove=["src/util.js"])
@@ -326,6 +327,544 @@ class GuardTests(unittest.TestCase):
         code, out, _ = self.guard("--worktree")
         self.assertEqual(code, 1)
         self.assertIn("tests/test_core.py", out)
+
+
+class LocScopeTests(unittest.TestCase):
+    """Benchmark and verification dirs are excluded only at the repo root or the scope root."""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.repo.commit("initial", {
+            "src/pkg/verification/check.py": "def check(x):\n    return x\n",
+            "src/pkg/benchmarks/runner.py": "def run():\n    pass\n",
+            "verification/proof.py": "x = 1\n",
+            "verification/INV-001.tla": "---- MODULE x ----\n",
+            "bench/run.py": "print('bench')\n",
+        })
+
+    def test_nested_verification_package_is_source_root_one_is_not(self):
+        code, out, err = self.repo.run("loc", "--by-file")
+        self.assertEqual(code, 0, err)
+        self.assertIn("2\tsrc/pkg/verification/check.py", out)
+        self.assertIn("2\tsrc/pkg/benchmarks/runner.py", out)
+        self.assertNotIn("\tverification/proof.py", out)
+        self.assertEqual(field(out, "total_lines"), "4")
+        self.assertEqual(field(out, "excluded_source_dirs"), "bench/=1 verification/=1")
+
+    def test_scope_root_counts_as_the_top(self):
+        self.repo.commit("scoped", {"src/verification/inner.py": "y = 2\n"})
+        code, out, _ = self.repo.run("loc", "--path", "src", "--by-file")
+        self.assertEqual(code, 0)
+        self.assertNotIn("src/verification/inner.py", out)
+        self.assertIn("src/pkg/verification/check.py", out)
+        self.assertEqual(field(out, "excluded_source_dirs"), "src/verification/=1")
+
+
+class SquashHintTests(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.repo.commit("initial", {"src/core.py": "x = 1\n"})
+        self.repo.commit("feat(cli): add export command (#31)\n\n## Options\n"
+                         "Option 1 - Minimal fix\n\n* fix(cli): review feedback",
+                         {"src/core.py": "x = 2\n"})
+        self.repo.commit("feat(cli): add import, fix crash in parser", {"src/core.py": "x = 3\n"})
+        self.repo.commit("refactor: split module\n\nThe old code crashed on empty input.",
+                         {"src/core.py": "x = 4\n"})
+
+    def test_fix_word_only_in_a_feat_body_is_check_squash(self):
+        code, out, err = self.repo.run("bugfixes")
+        self.assertEqual(code, 0, err)
+        rows = rows_by_subject(out)
+        self.assertEqual(rows["feat(cli): add export command (#31)"][4], "check-squash")
+        self.assertEqual(rows["feat(cli): add import, fix crash in parser"][4], "likely-bug")
+        self.assertIn("check-squash 1;", out.splitlines()[0])
+
+    def test_broad_body_words_also_give_check_squash(self):
+        code, out, _ = self.repo.run("bugfixes", "--broad")
+        self.assertEqual(code, 0)
+        self.assertEqual(rows_by_subject(out)["refactor: split module"][4], "check-squash")
+
+
+class GuardHandlerTests(unittest.TestCase):
+    def test_removed_except_and_catch_lines_are_listed(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        base = repo.commit("initial", {
+            "src/io.py": "def read(p):\n    try:\n        return open(p).read()\n"
+                         "    except OSError:\n        return ''\n",
+            "src/net.js": "export function get(u) {\n  try {\n    return f(u);\n"
+                          "  } catch (e) {\n    return null;\n  }\n}\n",
+        })
+        repo.commit("drop handlers", {
+            "src/io.py": "def read(p):\n    return open(p).read()\n",
+            "src/net.js": "export function get(u) {\n  return f(u);\n}\n",
+        })
+        code, out, _ = repo.run("guard", "--base", base)
+        self.assertEqual(code, 0, out)
+        self.assertIn("removed assertion or error-handling lines in non-test code: 2", out)
+        self.assertIn("except OSError:", out)
+        self.assertIn("} catch (e) {", out)
+
+    def test_removed_comment_with_handler_words_is_not_listed(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        base = repo.commit("initial", {
+            "src/io.py": "def read(p):\n    # ensure we never except here\n    try:\n"
+                         "        return open(p).read()\n    except OSError:\n        return ''\n",
+        })
+        repo.commit("drop handler", {"src/io.py": "def read(p):\n    return open(p).read()\n"})
+        code, out, _ = repo.run("guard", "--base", base)
+        self.assertEqual(code, 0, out)
+        self.assertIn("removed assertion or error-handling lines in non-test code: 1", out)
+        self.assertIn("except OSError:", out)
+        self.assertNotIn("ensure we never", out)
+
+
+SURFACE_BASE = {
+    "pkg/__init__.py": "from ._impl import Config\nfrom .api import load\n",
+    "pkg/_impl.py": "from dataclasses import dataclass, field\n\n\n@dataclass\nclass Config:\n"
+                    "    name: str\n    retries: int = 3\n\n    def run(self, n, verbose=False):\n"
+                    "        return n\n\n\nclass _Hidden:\n    pass\n",
+    "pkg/api.py": "def load(path, strict=False, *, mode='r'):\n    return path\n\n\n"
+                  "def _private(a):\n    return a\n",
+}
+
+
+class SurfaceTests(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.base = self.repo.commit("initial", SURFACE_BASE)
+
+    def surface(self, files, *extra):
+        self.repo.commit("change", files)
+        return self.repo.run("surface", "--base", self.base, *extra)
+
+    def config(self, fields):
+        return {"pkg/_impl.py": SURFACE_BASE["pkg/_impl.py"].replace(
+            "    name: str\n    retries: int = 3\n", fields)}
+
+    def test_field_inserted_before_a_defaulted_field_fails(self):
+        code, out, err = self.surface(self.config(
+            "    name: str\n    cache: dict = None\n    retries: int = 3\n"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("pkg/_impl.py::Config\tpositional parameter 2 is now 'cache' (was 'retries')",
+                      out)
+        self.assertIn("Fix:", err)
+
+    def test_field_appended_last_or_init_false_or_kw_only_passes(self):
+        for fields in ("    name: str\n    retries: int = 3\n    cache: dict = None\n",
+                       "    name: str\n    cache: dict = field(default=None, init=False)\n"
+                       "    retries: int = 3\n",
+                       "    name: str\n    cache: dict = field(default=None, kw_only=True)\n"
+                       "    retries: int = 3\n"):
+            with self.subTest(fields=fields):
+                code, out, _ = self.surface(self.config(fields))
+                self.assertEqual(code, 0, out)
+                self.assertTrue(out.rstrip().endswith("PASS"))
+
+    def test_changed_default_fails(self):
+        code, out, _ = self.surface({"pkg/api.py": SURFACE_BASE["pkg/api.py"].replace(
+            "strict=False", "strict=True")})
+        self.assertEqual(code, 1)
+        self.assertIn("default of 'strict' changed: False -> True", out)
+
+    def test_reordered_or_keyword_only_positional_parameter_fails(self):
+        code, out, _ = self.surface({"pkg/api.py": SURFACE_BASE["pkg/api.py"].replace(
+            "def load(path, strict=False, *, mode='r')", "def load(strict=False, path=None, *, mode='r')")})
+        self.assertEqual(code, 1)
+        self.assertIn("positional parameter 1 is now 'strict' (was 'path')", out)
+        self.repo.write("pkg/_impl.py", SURFACE_BASE["pkg/_impl.py"].replace(
+            "def run(self, n, verbose=False)", "def run(self, n, *, verbose=False)"))
+        code, out, _ = self.repo.run("surface", "--base", self.base, "--worktree")
+        self.assertEqual(code, 1)
+        self.assertIn("pkg/_impl.py::Config.run\tpositional parameter 2 'verbose' removed "
+                      "(now keyword-only)", out)
+
+    def test_compatible_additions_and_private_changes_pass(self):
+        code, out, _ = self.surface({
+            "pkg/api.py": "def load(path, strict=False, extra=None, *, mode='r', fast=False, **kw):"
+                          "\n    return path\n\n\ndef _private(b, c):\n    return b\n",
+        })
+        self.assertEqual(code, 0, out)
+        self.assertIn("signature breaks: 0", out)
+
+    def test_parameter_made_positional_only_fails(self):
+        code, out, _ = self.surface({"pkg/api.py": SURFACE_BASE["pkg/api.py"].replace(
+            "strict=False, *", "strict=False, /, *")})
+        self.assertEqual(code, 1, out)
+        self.assertIn("pkg/api.py::load\t'path' is now positional-only", out)
+
+    def test_star_re_exported_function_is_checked(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        base = repo.commit("initial", {"lib/__init__.py": "from ._core import *\n",
+                                       "lib/_core.py": "def build(a, b):\n    return a\n\n\n"
+                                                       "def _helper(x):\n    return x\n"})
+        repo.commit("reorder", {"lib/_core.py": "def build(b, a):\n    return a\n"})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/_core.py::build\tpositional parameter 1 is now 'b' (was 'a')", out)
+
+    def test_removed_symbol_is_listed_not_failed(self):
+        code, out, _ = self.surface({"pkg/api.py": "def _private(a):\n    return a\n",
+                                     "pkg/__init__.py": "from ._impl import Config\n"})
+        self.assertEqual(code, 0, out)
+        self.assertIn("removed exported symbols: 1", out)
+        self.assertIn("pkg/api.py::load", out)
+
+    def test_syntax_error_is_reported_not_a_crash(self):
+        code, out, _ = self.surface({"pkg/broken.py": "def (:\n"})
+        self.assertEqual(code, 0, out)
+        self.assertIn("# not parsed (syntax error): pkg/broken.py", out)
+
+    def test_constructor_gained_or_lost_by_a_plain_class_fails(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        base = repo.commit("initial", {"lib/shapes.py": "class A:\n    pass\n\n\nclass B:\n"
+                                                        "    def __init__(self, x):\n"
+                                                        "        self.x = x\n"})
+        repo.commit("swap", {"lib/shapes.py": "class A:\n    def __init__(self, cache):\n"
+                                              "        self.cache = cache\n\n\nclass B:\n"
+                                              "    pass\n"})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/shapes.py::A\tnew required positional parameter 'cache'", out)
+        self.assertIn("lib/shapes.py::B\tpositional parameter 1 'x' removed", out)
+
+    def test_field_appended_to_a_subclassed_dataclass_fails_for_the_subclass(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        head = "from dataclasses import dataclass, field\n\n\n@dataclass\nclass Parent:\n    a: int\n"
+        child = "\n\n@dataclass\nclass Child(Parent):\n    b: int = 0\n"
+        base = repo.commit("initial", {"lib/models.py": head + child})
+        repo.commit("append", {"lib/models.py": head + "    cache: int = 0\n" + child})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/models.py::Child\tpositional parameter 2 is now 'cache' (was 'b')", out)
+        self.assertNotIn("lib/models.py::Parent\t", out)
+        repo.write("lib/models.py", head + "    cache: int = field(default=0, kw_only=True)\n" + child)
+        code, out, _ = repo.run("surface", "--base", base, "--worktree")
+        self.assertEqual(code, 0, out)
+
+    def test_dataclass_with_an_unresolved_base_still_checks_its_own_fields(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        head = "from dataclasses import dataclass\nfrom external_pkg import Base\n\n\n" \
+               "@dataclass\nclass C(Base):\n    name: str\n"
+        base = repo.commit("initial", {"lib/conf.py": head + "    retries: int = 3\n"})
+        repo.commit("insert", {"lib/conf.py": head + "    cache: dict = None\n    retries: int = 3\n"})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/conf.py::C\tpositional parameter 2 is now 'cache' (was 'retries')", out)
+
+    def test_constructor_of_an_unresolved_base_is_not_passed_silently(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        base = repo.commit("initial", {"lib/errors.py": "class E(Exception):\n    pass\n\n\n"
+                                                        "class F(Exception):\n    pass\n"})
+        repo.commit("init", {"lib/errors.py": "class E(Exception):\n    def __init__(self, msg):\n"
+                                              "        super().__init__(msg)\n\n\n"
+                                              "class F(Exception):\n    pass\n"})
+        code, out, _ = repo.run("surface", "--base", base)
+        self.assertEqual(code, 1, out)
+        self.assertIn("lib/errors.py::E\tconstructor was inherited from a base the static parse "
+                      "cannot resolve and is now defined", out)
+        self.assertNotIn("lib/errors.py::F\t", out)
+        self.assertIn("signature breaks: 1", out)
+
+
+UNITTEST_FIXTURE = '''import sys, unittest
+
+class T(unittest.TestCase):
+    def test_ok(self):
+        pass
+
+    def test_noisy(self):
+        sys.stderr.write("warning: odd\\nsecond line\\n")
+
+    def test_glued(self):
+        sys.stderr.write("partial-no-newline:")
+
+    def test_doc(self):
+        """A docstring test."""
+
+    @unittest.skip("not today")
+    def test_skip(self):
+        pass
+
+    def test_fail(self):
+        sys.stderr.write("noise before the failure\\n")
+        self.assertEqual(1, 2)
+
+    def test_error(self):
+        raise RuntimeError("boom")
+
+    @unittest.expectedFailure
+    def test_xfail(self):
+        self.assertEqual(1, 2)
+'''
+
+DISPLACED_FIXTURE = '''import sys, unittest
+
+class T(unittest.TestCase):
+    def test_ok_then_skip(self):
+        sys.stderr.write("result=ok\\n")
+        self.skipTest("later")
+
+    @unittest.expectedFailure
+    def test_ok_then_xfail(self):
+        sys.stderr.write("result=ok\\n")
+        self.assertEqual(1, 2)
+
+    def test_progress(self):
+        sys.stderr.write("Progress: ")
+'''
+
+
+SINGLE_SKIP_FIXTURE = '''import unittest
+
+class T(unittest.TestCase):
+    def test_one(self):
+        pass
+
+    @unittest.skip("later")
+    def test_two(self):
+        pass
+'''
+
+SINGLE_FAIL_FIXTURE = '''import unittest
+
+class T(unittest.TestCase):
+    def test_three(self):
+        pass
+
+    def test_four(self):
+        self.assertEqual(1, 2)
+'''
+
+TRAILING_STDERR_FIXTURE = '''import sys, unittest
+
+class T(unittest.TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        sys.stderr.write("closing notebook\\n")
+
+    @unittest.skip("later")
+    def test_last(self):
+        pass
+'''
+
+
+CLASS_FIXTURE_SOURCE = '''import unittest
+
+class A(unittest.TestCase):
+    def test_a(self):
+        pass
+
+class B(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raise unittest.SkipTest("no dep")
+
+    def test_b(self):
+        pass
+
+class C(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raise RuntimeError("boom")
+
+    def test_c(self):
+        pass
+
+class D(unittest.TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        raise RuntimeError("late")
+
+    def test_d(self):
+        pass
+'''
+
+MODULE_SKIP_SOURCE = '''import unittest
+
+def setUpModule():
+    raise unittest.SkipTest("no module dep")
+
+class M(unittest.TestCase):
+    def test_m(self):
+        pass
+'''
+
+
+class OutcomeTests(unittest.TestCase):
+    """outcomes and compare read files or stdin; they need no git repository."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+
+    def script(self, *args, stdin=None):
+        proc = subprocess.run([sys.executable, str(SCRIPT), *args], input=stdin,
+                              capture_output=True, text=True, timeout=60)
+        return proc.returncode, proc.stdout, proc.stderr
+
+    def outcomes(self, out):
+        return dict(line.split("\t") for line in out.splitlines() if not line.startswith("#"))
+
+    def unittest_log(self, source=UNITTEST_FIXTURE):
+        (self.dir / "test_fixture.py").write_text(source)
+        proc = subprocess.run([sys.executable, "-m", "unittest", "-v", "test_fixture"],
+                              cwd=self.dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, timeout=60)
+        return proc.stdout
+
+    def test_unittest_log_with_stderr_and_docstrings(self):
+        log = self.unittest_log()
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        got = {k.rsplit(".", 1)[1]: v for k, v in self.outcomes(out).items()}
+        self.assertEqual(got, {"test_ok": "pass", "test_noisy": "pass", "test_glued": "pass",
+                               "test_doc": "pass", "test_skip": "skip", "test_fail": "fail",
+                               "test_error": "error", "test_xfail": "xfail"}, log)
+
+    def test_last_token_of_a_test_wins_over_earlier_stderr(self):
+        log = self.unittest_log(DISPLACED_FIXTURE)
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        got = {k.rsplit(".", 1)[1]: v for k, v in self.outcomes(out).items()}
+        self.assertEqual(got, {"test_ok_then_skip": "skip", "test_ok_then_xfail": "xfail",
+                               "test_progress": "pass"}, log)
+
+    def test_single_key_summary_line_is_not_a_test(self):
+        for source, summary, want in (
+                (SINGLE_SKIP_FIXTURE, "OK (skipped=1)", {"test_one": "pass", "test_two": "skip"}),
+                (SINGLE_FAIL_FIXTURE, "FAILED (failures=1)",
+                 {"test_three": "pass", "test_four": "fail"})):
+            log = self.unittest_log(source)
+            self.assertIn(summary, log)
+            code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+            self.assertEqual(code, 0, err + log)
+            got = {k.rsplit(".", 1)[1]: v for k, v in self.outcomes(out).items()}
+            self.assertEqual(got, want, log)
+
+    def test_several_runs_in_one_log_are_summed(self):
+        log = self.unittest_log(SINGLE_SKIP_FIXTURE) + self.unittest_log(SINGLE_FAIL_FIXTURE)
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        got = {k.rsplit(".", 1)[1]: v for k, v in self.outcomes(out).items()}
+        self.assertEqual(got, {"test_one": "pass", "test_two": "skip", "test_three": "pass",
+                               "test_four": "fail"}, log)
+
+    def test_ok_inside_a_word_is_not_a_token(self):
+        log = self.unittest_log(TRAILING_STDERR_FIXTURE)
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        self.assertEqual(self.outcomes(out), {"test_fixture.T.test_last": "skip"}, log)
+        code, _, err = self.script("outcomes", "--format", "unittest",
+                                   stdin="test_a (m.T.test_a) ... notebook\nRan 1 tests in 0.001s\n")
+        self.assertEqual(code, 2)
+        self.assertIn("m.T.test_a", err)
+
+    def test_unknown_outcomes_exit_2_and_fail_compare(self):
+        code, _, err = self.script("outcomes", "--format", "unittest",
+                                   stdin="test_a (m.T.test_a) ... \nRan 1 tests in 0.001s\n")
+        self.assertEqual(code, 2)
+        self.assertIn("m.T.test_a", err)
+        self.assertIn("Fix:", err)
+        baseline = self.dir / "baseline.tsv"
+        baseline.write_text("a.T.test_x\tskip\na.T.test_y\tunknown\n")
+        code, out, _ = self.script("compare", "--baseline", str(baseline),
+                                   stdin="a.T.test_x\tunknown\na.T.test_y\tfail\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("UNKNOWN\ta.T.test_x\tskip -> unknown", out)
+        self.assertIn("UNKNOWN\ta.T.test_y\tunknown -> fail", out)
+
+    def test_compare_applies_the_change_loop_rule(self):
+        log = self.unittest_log()
+        _, current, _ = self.script("outcomes", "--format", "unittest", stdin=log)
+        baseline = self.dir / "baseline.tsv"
+        baseline.write_text("\n".join(line.replace("\tfail", "\tpass").replace("\terror", "\tpass")
+                                      for line in current.splitlines()) + "\nold.T.test_gone\tskip\n")
+        code, out, err = self.script("compare", "--baseline", str(baseline), stdin=current)
+        self.assertEqual(code, 1)
+        self.assertIn("REGRESSED\ttest_fixture.T.test_fail\tpass -> fail", out)
+        self.assertIn("REGRESSED\ttest_fixture.T.test_error\tpass -> error", out)
+        self.assertIn("MISSING\told.T.test_gone\tskip -> missing", out)
+        self.assertIn("Fix:", err)
+        same = self.dir / "same.tsv"
+        same.write_text("a.T.test_x\tpass\na.T.test_y\tskip\n")
+        code, out, _ = self.script("compare", "--baseline", str(same),
+                                   stdin="a.T.test_x\tpass\na.T.test_y\tpass\nnew.T.test_z\tpass\n")
+        self.assertEqual(code, 0, out)
+        code, out, _ = self.script("compare", "--baseline", str(same),
+                                   stdin="a.T.test_x\tpass\na.T.test_y\tskip\nnew.T.test_z\tfail\n")
+        self.assertEqual(code, 1)
+        self.assertIn("NEW-NOT-PASSING\tnew.T.test_z\tfail", out)
+
+    def test_skipped_class_fixture_is_dropped_and_erroring_fixtures_stay(self):
+        log = self.unittest_log(CLASS_FIXTURE_SOURCE)
+        self.assertIn("setUpClass (test_fixture.B) ... skipped", log)
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        self.assertEqual(self.outcomes(out), {"test_fixture.A.test_a": "pass",
+                                              "test_fixture.C.setUpClass": "error",
+                                              "test_fixture.D.test_d": "pass",
+                                              "test_fixture.D.tearDownClass": "error"}, log)
+        baseline = self.dir / "baseline.tsv"
+        baseline.write_text("test_fixture.A.test_a\tpass\ntest_fixture.C.test_c\tpass\n"
+                            "test_fixture.D.test_d\tpass\n")
+        code, cmp_out, _ = self.script("compare", "--baseline", str(baseline), stdin=out)
+        self.assertEqual(code, 1, cmp_out)
+        self.assertIn("MISSING\ttest_fixture.C.test_c\tpass -> missing", cmp_out)
+        self.assertIn("NEW-NOT-PASSING\ttest_fixture.C.setUpClass\terror", cmp_out)
+
+    def test_skipped_module_fixture_is_dropped(self):
+        (self.dir / "test_fixture.py").write_text(SINGLE_SKIP_FIXTURE)
+        (self.dir / "test_skipmod.py").write_text(MODULE_SKIP_SOURCE)
+        log = subprocess.run([sys.executable, "-m", "unittest", "-v", "test_fixture",
+                              "test_skipmod"], cwd=self.dir, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, timeout=60).stdout
+        self.assertIn("setUpModule (test_skipmod) ... skipped", log)
+        code, out, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 0, err + log)
+        self.assertEqual(self.outcomes(out), {"test_fixture.T.test_one": "pass",
+                                              "test_fixture.T.test_two": "skip"}, log)
+
+    def test_truncated_unittest_log_exits_2(self):
+        log = "test_a (m.T.test_a) ... ok\n\n" + "-" * 70 + "\nRan 2 tests in 0.001s\n"
+        code, _, err = self.script("outcomes", "--format", "unittest", stdin=log)
+        self.assertEqual(code, 2)
+        self.assertIn("Ran 2", err)
+
+    def test_pytest_and_go_logs(self):
+        log = ("tests/test_a.py::test_x PASSED                [ 33%]\n"
+               "tests/test_a.py::test_y[a b] FAILED          [ 66%]\n"
+               "tests/test_a.py::test_z SKIPPED (no db)      [100%]\n"
+               "=== short test summary info ===\n"
+               "PASSED tests/test_a.py::test_x\n"
+               "FAILED tests/test_a.py::test_y[a b] - AssertionError: no\n"
+               "SKIPPED [1] tests/test_a.py:9: no db\n")
+        code, out, _ = self.script("outcomes", "--format", "pytest", stdin=log)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.outcomes(out), {"tests/test_a.py::test_x": "pass",
+                                              "tests/test_a.py::test_y[a b]": "fail",
+                                              "tests/test_a.py::test_z": "skip"})
+        events = [{"Action": "run", "Package": "m/p", "Test": "TestA"},
+                  {"Action": "output", "Package": "m/p", "Test": "TestA", "Output": "ok\n"},
+                  {"Action": "pass", "Package": "m/p", "Test": "TestA"},
+                  {"Action": "fail", "Package": "m/p", "Test": "TestB/sub"},
+                  {"Action": "skip", "Package": "m/p", "Test": "TestC"},
+                  {"Action": "pass", "Package": "m/p"}]
+        code, out, _ = self.script("outcomes", "--format", "go",
+                                   stdin="\n".join(json.dumps(e) for e in events) + "\nnoise\n")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.outcomes(out), {"m/p::TestA": "pass", "m/p::TestB/sub": "fail",
+                                              "m/p::TestC": "skip"})
 
 
 HEADER = "task\tcommit\tpaths\tmetric\tbefore\tafter\tjustification\tnote\n"
