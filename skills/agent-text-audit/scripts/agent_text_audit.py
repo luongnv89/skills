@@ -771,7 +771,9 @@ def audit_run(run, row, prereg, manifest, work, home_dirs):
                     if token.startswith(("/", "~", "-", "$")) or (base == repo_dir and ".." not in token.split("/")):
                         continue
                     full = os.path.normpath(os.path.join(base, token))
-                    if inside(full, repo_dir) and full != repo_dir:
+                    if not inside(full, repo_dir):
+                        check_path(name, os.path.realpath(full), os.path.realpath(full))  # a cd that left the copy
+                    elif full != repo_dir:
                         resolved.append(os.path.relpath(full, repo_dir).replace(os.sep, "/"))
             local += "\n" + "\n".join(resolved)
         tokens = set(TOKEN.findall(local))

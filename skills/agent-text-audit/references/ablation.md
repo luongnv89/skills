@@ -145,7 +145,8 @@ instructions from `$WORK` and loads no other instruction file there.
      repository, of `$WORK` outside the run's own copy, of user-level skills or rules, or a fetch
      of the repository's remote. Relative paths in a shell command resolve against the Bash
      working directory, which a `cd` moves for later commands and calls, so `cd docs` then
-     `cat ../README.md` stays inside the copy and counts as an open. A `cd` it cannot follow
+     `cat ../README.md` stays inside the copy and counts as an open, while `cd ~` then
+     `cat .claude/CLAUDE.md` is a leak. A `cd` it cannot follow
      (`cd -`, `cd $VAR`, one inside `( )`, `$( )` or a heredoc, or into a missing directory)
      keeps the last known directory, so a `..` flag after one may be a false positive: read the
      command in the transcript before relaunching. For each run, run `$S conditions --work "$WORK" --reset <id>` and

@@ -34,8 +34,9 @@ FILES = {
 TEXT = ["AGENTS.md", "CLAUDE.md", "docs/arch.md", "docs/style.md", ".claude/skills/demo/SKILL.md"]
 
 
-def run(*args, cwd=None):
-    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=ENV, cwd=cwd)
+def run(*args, cwd=None, env=None):
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,
+                          env=dict(ENV, **(env or {})), cwd=cwd)
 
 
 def git(path, *args):
@@ -474,13 +475,18 @@ class OpensTest(Fixture):
             [("Bash", {"command": "cat > s.sh <<'EOF'\ncd docs\nEOF\ncat ../AGENTS.md"})],
             [("Bash", {"command": "cd docs"}), ("Bash", {"command": "cd ../.. && ls"}),
              ("Bash", {"command": "cat ../AGENTS.md"})],
+            [("Bash", {"command": "cd ~ && cat .claude/CLAUDE.md"})],
+            [("Bash", {"command": "cd && cat .claude/CLAUDE.md"})],
         ]
+        home = self.work.parent / "home"
+        home.mkdir()
         self.finish_all(extra=dict(zip(ids, attempts)))
-        proc = run("opens", "--work", str(self.work))
+        proc = run("opens", "--work", str(self.work), env={"HOME": str(home)})
         self.assertEqual(proc.returncode, 1)
         data = json.loads((self.work / "opens.json").read_text())["runs"]
         for run_id, attempt in zip(ids, attempts):
-            self.assertTrue(any("../AGENTS.md" in leak or "prereg.json" in leak for leak in data[run_id]["leaks"]),
+            self.assertTrue(any(mark in leak for leak in data[run_id]["leaks"]
+                                for mark in ("../AGENTS.md", "prereg.json", str(home / ".claude/CLAUDE.md"))),
                             (attempt, data[run_id]["leaks"]))
         for run_id in ids[len(attempts):]:
             self.assertEqual(data[run_id]["leaks"], [])
