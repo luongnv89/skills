@@ -9,7 +9,7 @@
 
 > Check how ready a repo is for agent automation, pick what to fix from a menu built from its current state, and let the right setup skills do the work in the right order.
 
-Version: 1.0.2
+Version: 1.1.1
 
 ## Installation
 
@@ -25,7 +25,7 @@ Or via [agent-skill-manager (asm)](https://www.npmjs.com/package/agent-skill-man
 asm install github:luongnv89/skills:skills/automation-ready
 ```
 
-It runs five other skills from this catalog, so install them too: devops-pipeline, code-analysis-setup, verify-setup, agent-config and test-coverage. With `asm` on your PATH, a missing one is fetched only when its step runs.
+It runs six other skills from this catalog, so install them too: devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage and oss-ready. The seventh, init-idd, comes from the IDD repo: `asm install github:luongnv89/idd:skills/init-idd -p claude --yes`. With `asm` on your PATH, a missing one is fetched only when its step runs.
 
 ## Usage
 
@@ -40,26 +40,29 @@ It surveys the repo without changing anything and prints one menu:
 ```text
 ◆ automation-ready menu — inventory at 46b805e (main)
 ··································································
- #  Layer               Status   Evidence                                        Skill                Rec
- 1  Quality gates       partial  .pre-commit-config.yaml, not installed; no CI   devops-pipeline      ✓
- 2  Static analysis     partial  lint yes · SAST no · secrets no · deps no       code-analysis-setup  ✓
- 3  Verify harness      missing  no verify skill; CLI entry (pyproject.toml)     verify-setup         ✓
- 4  Agent instructions  partial  CLAUDE.md, no AGENTS.md                         agent-config         ✓
- 5  Tests               partial  1 test file; coverage 61.9% < 80 (coverage.xml) test-coverage        ✓
+ #  Layer               Status   Evidence                                                        Skill                Rec
+ 1  Quality gates       partial  .pre-commit-config.yaml, not installed; no CI                   devops-pipeline      ✓
+ 2  Static analysis     partial  lint yes · SAST no · secrets no · deps no                       code-analysis-setup  ✓
+ 3  Verify harness      missing  no verify skill; CLI entry (pyproject.toml)                     verify-setup         ✓
+ 4  Agent instructions  partial  CLAUDE.md, no AGENTS.md                                         agent-config         ✓
+ 5  Tests               partial  1 test file; coverage 61.9% < 80 (coverage.xml)                 test-coverage        ✓
+ 6  Open-source files   partial  LICENSE; no README, CONTRIBUTING, conduct, security, templates  oss-ready            ✓
+ 7  IDD config          missing  no .idd.yml                                                     init-idd             ✓
 Branch:   main → new local branch chore/automation-ready-20261202 (no copy on origin). No origin, so nothing is pulled, and your reply approves every skill skipping its own sync.
 Commits:  off: nothing is committed, test-coverage's tests included. With `commit`, each finished step is committed on the run branch (never pushed).
 Approvals: each skill then runs as if you had invoked it, with its own plan, diff or merge questions.
+Open source: the survey cannot see whether the repo is private. oss-ready asks before adding community files when gh reports it private.
 Survey:   file and git checks only; nothing was run, so `ready` means the files are in place, not that they work.
-Reply:    ok (= 1 2 3 4 5) · all · numbers (e.g. 1 4) · none — add `commit` to commit each step
+Reply:    ok (= 1 2 3 4 5 6 7) · all · numbers (e.g. 1 4) · none — add `commit` to commit each step
 ```
 
 Reply `ok commit` to run the recommended steps and commit each one, `1 4` to run only hooks/CI and AGENTS.md, or `none` to stop with the report.
 
 ## Highlights
 
-- **Proposals from the repo as it is now:** a read-only survey rates five layers `missing`, `partial`, `stale`, `ready` or `n/a`, with the files and counts behind each rating. Run it again later and it proposes only what has drifted, such as an AGENTS.md older than the last CI change
+- **Proposals from the repo as it is now:** a read-only survey rates seven layers `missing`, `partial`, `stale`, `ready` or `n/a`, with the files and counts behind each rating. Run it again later and it proposes only what has drifted, such as an AGENTS.md older than the last CI change
 - **You pick, then each skill still asks:** the menu only selects steps. Each skill then runs as if you had invoked it, with its own plan, diff or merge questions
-- **Dependency order:** hooks and CI first, then static analysis merged into them, then the verify skill that reads those commands, then AGENTS.md documenting all of it, then tests committed through the new hooks
+- **Dependency order:** hooks and CI first, then static analysis merged into them, then the verify skill that reads those commands, then AGENTS.md documenting all of it, then tests committed through the new hooks, then the open-source files and the IDD config, which read what the earlier steps set up
 - **Safe with your work in progress:** the run works on a new local `chore/automation-ready-<date>` branch. Snapshots keep your uncommitted files out of every step commit and report any stash a step leaves behind. It never pushes, merges or skips a hook
 - **Before → after:** the run surveys again at the end and reports each layer's change, with the evidence, what is still unchecked, and your next decision
 
@@ -71,13 +74,13 @@ Reply `ok commit` to run the recommended steps and commit each one, `1 4` to run
 | "How ready is this codebase for agents? Don't change anything." | Survey and show the menu, then stop with no change |
 | "Set up hooks and tests so agents can work here" | Preselect those two layers in the menu and wait for your reply |
 
-Not for: one setup on its own (run that skill directly), a website's agent readiness (`website-agent-readiness`), or open-source community files (`oss-ready`).
+Not for: one setup on its own (run that skill directly), or a website's agent readiness (`website-agent-readiness`).
 
 ## How It Works
 
 ```mermaid
 graph TD
-    A["Survey five layers, read-only"] --> B["Menu: status, evidence, recommended set"]
+    A["Survey seven layers, read-only"] --> B["Menu: status, evidence, recommended set"]
     B --> C{"Reply"}
     C -->|none / no user| G["Report, nothing changed"]
     C -->|selection| D["Sync once, run branch, snapshot"]
@@ -101,7 +104,7 @@ graph TD
 
 ## Output
 
-- A menu with every layer's status and evidence, and, after your reply, the selected skills' own outputs (hook and CI config, analyzers, a verify skill, AGENTS.md, tests)
+- A menu with every layer's status and evidence, and, after your reply, the selected skills' own outputs (hook and CI config, analyzers, a verify skill, AGENTS.md, tests, open-source community files, `.idd.yml`)
 - With `commit`, one local Conventional Commit per finished step on the run branch (test-coverage commits its own tests); without it, nothing is committed and the report drafts the commits
 - A final report: before → after per layer, the step ledger, then Result, Evidence, Uncertainty and Decision
 - Nothing pushed, merged or opened as a pull request

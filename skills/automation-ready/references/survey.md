@@ -70,7 +70,11 @@ for r in coverage/coverage-summary.json coverage/lcov.info lcov.info coverage.xm
 done
 t=$(grep -Ehs '^[[:space:]]*fail_under[[:space:]]*=' pyproject.toml setup.cfg .coveragerc tox.ini | head -1 | sed 's/[^0-9.]//g')
 m=${m# }; echo "L5 manifests=${m:-none} test_files=$n coverage=$cov threshold=${t:-80}"
-for s in devops-pipeline code-analysis-setup verify-setup agent-config test-coverage; do
+one() { r=$(printf '%s\n' "$files" | grep -Ei "$1" | head -1); echo "${r:-none}"; }
+echo "L6 license=$(one '^(\.github/|docs/)?(licen[sc]e|copying)(\.[a-z]+)?$') readme=$(one '^(\.github/|docs/)?readme(\.[a-z]+)?$') contributing=$(one '^(\.github/|docs/)?contributing(\.[a-z]+)?$') conduct=$(one '^(\.github/|docs/)?code_of_conduct(\.[a-z]+)?$') security=$(one '^(\.github/|docs/)?security(\.[a-z]+)?$') issue_template=$(one '^(\.github/|docs/)?issue_template(\.md|/[^/]+\.(md|ya?ml))$') pr_template=$(one '^(\.github/|docs/)?pull_request_template(\.md|/[^/]+\.md)$')"
+ig=no; grep -Eqs '^[[:space:]]*/?\.idd(/|/cache/?)?[[:space:]]*$' .gitignore && ig=yes
+echo "L7 idd_config=$(one '^\.idd\.yml$') legacy_config=$(one '^\.gitissue\.yml$') cache_ignored=$ig"
+for s in devops-pipeline code-analysis-setup verify-setup agent-config test-coverage oss-ready init-idd; do
   p=missing
   for b in "$here/.." "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.codex/skills"; do
     [ -f "$b/$s/SKILL.md" ] && { p="$(cd "$b/$s" && pwd)/SKILL.md"; break; }
@@ -91,9 +95,13 @@ Give each layer the first status whose rule matches, reading left to right. Cite
 | 3 | no verify skill and `app_signals=none` | no verify skill | — | `cmd_changes` above 0 | a verify skill, `cmd_changes=0` or `uncommitted` |
 | 4 | — | no `AGENTS.md` and no CLAUDE file | a CLAUDE file but no `AGENTS.md`, any `no-import`, or `AGENTS.md` at 150 lines or more | `cmd_changes` above 0 | otherwise |
 | 5 | `manifests=none` | `test_files=0` | tests, and coverage `none`, `unparsed` or below `threshold` | — | coverage at or above `threshold` |
+| 6 | — | `license`, `contributing`, `conduct`, `security`, `issue_template` and `pr_template` all `none` (a README alone does not count) | any of the seven values `none`: name each | — | none of the seven is `none` |
+| 7 | — | `idd_config=none` and `legacy_config=none` | a `legacy_config` without an `idd_config`, or an `idd_config` with `cache_ignored=no` | — | an `idd_config` with `cache_ignored=yes` |
 
 - `cmd_changes` counts the commits since the file last changed that touched CI, task runners or hook config: the commands an agent runs may have moved. Changes to package manifests do not count, because dependency bumps would flag every repo.
 - A coverage report is from an earlier run and may be out of date. Say so in the Evidence column; `test-coverage` measures again in its own Step 1. `.coverage` (Python) is `unparsed`: after a layer 5 step, the final report cites the coverage `test-coverage` measured, labeled as reported by the skill.
+- Layer 6 matches file names only, in any letter case, at the root, in `.github/` or in `docs/`. `oss-ready` also checks `docs/`, the manifest fields and `.gitignore`, and writes only what is missing.
+- Layer 7: `legacy_config` is a `.gitissue.yml` from before IDD's rename; `init-idd` migrates it. `cache_ignored` reads the repo's own `.gitignore` for `.idd/` or `.idd/cache/`.
 - Layer 1 with `other_ci` only: CI outside GitHub is out of `devops-pipeline`'s scope, so the layer is about hooks only.
 
 ## Recommendation rules
@@ -109,4 +117,5 @@ Give each layer the first status whose rule matches, reading left to right. Cite
 - **No commits yet** (`head=none`): end `BLOCKED` after the survey and ask for a first commit. Snapshots, branches and step commits need one.
 - **Husky or lefthook** (`hook_manager`): `pre-commit install` refuses to run beside them. The handoff tells layers 1 and 2 to keep that manager.
 - **Uncommitted work at the start** (`dirty` above 0): the pre-run snapshot lists it, and no step commit includes it.
+- **Private repo**: the survey makes no network call, so it cannot read the repo's visibility, and it recommends a `missing` layer 6 like any other layer. Say so in the menu (`menu-and-report.md`). `oss-ready` reads the visibility itself with `gh` and asks before it adds community files to a private repo; without `gh` it records the visibility as unknown and continues.
 - **The survey looks wrong** for a layer (a heuristic missed an app entry point or a linter): the user can run that skill directly. Never change a status by hand to make a layer selectable.

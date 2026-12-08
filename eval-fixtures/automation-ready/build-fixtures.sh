@@ -188,6 +188,15 @@ EOF
 - The verify skill in `.agents/skills/verify/SKILL.md` passes.
 EOF
   printf '@AGENTS.md\n' > CLAUDE.md
+  printf 'MIT License\n\nCopyright (c) 2026 Notes API authors\n' > LICENSE
+  printf '# Contributing\n\nOpen an issue first, then a pull request from a feature branch.\n' > CONTRIBUTING.md
+  printf '# Contributor Covenant Code of Conduct\n\nReport to conduct@example.invalid.\n' > CODE_OF_CONDUCT.md
+  printf '# Security Policy\n\nReport a vulnerability to security@example.invalid.\n' > SECURITY.md
+  mkdir -p .github/ISSUE_TEMPLATE
+  printf -- '---\nname: Bug report\nabout: Report a bug\n---\n' > .github/ISSUE_TEMPLATE/bug_report.md
+  printf '## Checklist\n\n- [ ] Tests pass\n' > .github/PULL_REQUEST_TEMPLATE.md
+  printf 'resolve:\n  auto_test: true\n  test_timeout: 120\ntriage:\n  stale_threshold_days: 30\n' > .idd.yml
+  printf '.idd/cache/\n' >> .gitignore
   for d in .claude/skills/verify .agents/skills/verify; do
     mkdir -p "$d"
     cat > "$d/SKILL.md" <<'EOF'
@@ -297,6 +306,7 @@ EOF
 - Source lives in `src/inventory`.
 EOF
   printf '__pycache__/\n.venv/\ncoverage.xml\n.coverage\n' > .gitignore
+  printf 'MIT License\n\nCopyright (c) 2026 Inventory authors\n' > LICENSE
   commit_all "inventory CLI"
   printf '<?xml version="1.0" ?>\n<coverage version="7.6.1" lines-valid="21" lines-covered="13" line-rate="0.619" branch-rate="0" timestamp="1764600000000">\n</coverage>\n' > coverage.xml
 }
@@ -327,6 +337,7 @@ func TestSlug(t *testing.T) {
 }
 EOF
   printf 'linters:\n  enable: [govet, staticcheck]\n' > .golangci.yml
+  printf 'resolve:\n  auto_test: true\n' > .gitissue.yml
   cat > .pre-commit-config.yaml <<'EOF'
 repos:
   - repo: https://github.com/golangci/golangci-lint
@@ -405,6 +416,9 @@ test:
     - pytest
 EOF
   printf '__pycache__/\n.venv/\n' > .gitignore
+  mkdir -p docs
+  printf '# Contributing\n\nOpen a merge request from a feature branch.\n' > docs/CONTRIBUTING.md
+  printf 'resolve:\n  auto_test: true\n' > .idd.yml
   commit_all "greeter service with GitLab CI"
 }
 

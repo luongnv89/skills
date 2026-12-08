@@ -221,7 +221,7 @@ row per defect.
 | Optimize for SEO, AI-bot or app-store search | [**search-optimizer**](skills/search-optimizer/) | Web: seo-ai-optimizer · website-agent-readiness · viral-product-evaluator. App store: aso-marketing · viral-product-evaluator |
 | Take an idea to a build plan | [**product-planner**](skills/product-planner/) | idea-validator → prd-generator → (brand-name-checker) → tad-generator → tasks-generator, resuming from the furthest existing artifact |
 | Review or improve code | [**code-review**](skills/code-review/) | One skill, four modes: review, perf, clean, cleanup |
-| Make a repo ready for agent automation | [**automation-ready**](skills/automation-ready/) | Surveys the repo, then runs only the steps you pick: devops-pipeline → code-analysis-setup → verify-setup → agent-config → test-coverage |
+| Make a repo ready for agent automation | [**automation-ready**](skills/automation-ready/) | Surveys the repo, then runs only the steps you pick: devops-pipeline → code-analysis-setup → verify-setup → agent-config → test-coverage → oss-ready → init-idd |
 | Draw a diagram | [**diagram-generator**](skills/diagram-generator/) | Routes to drawio-generator or excalidraw-generator |
 
 These other task areas don't have a task skill. Each skill in them stands alone, so invoke them in this order:
@@ -284,7 +284,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
 | [**auto-push**](skills/auto-push/) | 1.2.3 | low | Commit message + stage + push with secret and size checks |
-| [**automation-ready**](skills/automation-ready/) | 1.0.2 | high | Survey a repo's hooks and CI, static analysis, verify skill, AGENTS.md and tests; propose steps from what it finds, then run the setup skills you pick in dependency order, with optional per-step commits |
+| [**automation-ready**](skills/automation-ready/) | 1.1.1 | high | Survey a repo's hooks and CI, static analysis, verify skill, AGENTS.md, tests, open-source files and IDD config; propose steps from what it finds, then run the setup skills you pick in dependency order, with optional per-step commits |
 | [**cleanup-project**](skills/cleanup-project/) | 1.1.2 | high | Review uncommitted changes, update ignore files, delete merged branches locally and on origin, end on clean main |
 | [**code-analysis-setup**](skills/code-analysis-setup/) | 1.0.1 | high | Plan a free static-analysis layer (lint, SAST, secrets, deps) across one or more repos, then merge it into existing hooks and CI after approval, with baselines and a timed hook |
 | [**devops-pipeline**](skills/devops-pipeline/) | 2.9.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |

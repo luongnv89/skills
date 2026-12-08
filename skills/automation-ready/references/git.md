@@ -101,6 +101,8 @@ A commit given paths commits only those paths, so anything else the user had sta
 | 2 | `ci: add static analysis (<categories the step added>)` |
 | 3 | `test: add verify skill and feature map` (status `stale` or `ready`: `test: update verify skill and feature map`) |
 | 4 | `docs: add AGENTS.md agent instructions` (an existing file: `docs: update AGENTS.md agent instructions`) |
+| 6 | `docs: add open-source community files` (status `ready`: `docs: update open-source community files`) |
+| 7 | `chore: add .idd.yml IDD config` (an existing config: `chore: update .idd.yml IDD config`) |
 
 The body is one line: `Step <k> of an automation-ready run, made by <skill>.` Add no trailer lines.
 
