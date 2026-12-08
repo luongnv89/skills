@@ -1,17 +1,17 @@
 ---
 name: automation-ready
-description: "Audit a repo's readiness for agent automation (AGENTS.md, hooks/CI, static analysis, tests, verify skill), propose steps from its current state, and run the setup skills you pick. Don't use for a single setup, website agent-readiness, or OSS files."
+description: "Audit a repo's readiness for agent automation (AGENTS.md, hooks/CI, static analysis, tests, verify skill, OSS files, IDD config), propose steps from its state, and run the setup skills you pick. Don't use for one setup or website agent-readiness."
 license: MIT
 metadata:
-  version: 1.0.2
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
-  dependencies: "devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage"
+  dependencies: "devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage, oss-ready, init-idd"
 ---
 
 # Automation Ready
 
-Survey a repository's five automation **layers**, print a numbered **menu** from what the survey found, run the picked layers through their setup skills in a fixed order, then survey again and report before → after. Every status comes from the repo as it is now, so any moment suits a run. The menu picks steps only: each skill still shows its own plan or diff and waits for the user.
+Survey a repository's seven readiness **layers**, print a numbered **menu** from what the survey found, run the picked layers through their setup skills in a fixed order, then survey again and report before → after. Every status comes from the repo as it is now, so any moment suits a run. The menu picks steps only: each skill still shows its own plan or diff and waits for the user.
 
 ## When to Use
 
@@ -20,7 +20,7 @@ Survey a repository's five automation **layers**, print a numbered **menu** from
 | "Make this repo ready for automation", "get this codebase agent-ready" | The full workflow |
 | "How ready is this repo for agents? Don't change anything." | Steps 1–2 without the question; the run ends `NO CHANGE` |
 
-Not for: one setup on its own (run that skill directly), a website's agent readiness (`website-agent-readiness`), or open-source community files (`oss-ready`).
+Not for: one setup on its own (run that skill directly), or a website's agent readiness (`website-agent-readiness`).
 
 ## Layers
 
@@ -31,8 +31,10 @@ Not for: one setup on its own (run that skill directly), a website's agent readi
 | 3 | Verify harness (repo-local verify skill) | `verify-setup` |
 | 4 | Agent instructions (`AGENTS.md`, CLAUDE files) | `agent-config` |
 | 5 | Tests and coverage | `test-coverage` |
+| 6 | Open-source files (LICENSE, README, CONTRIBUTING, community templates) | `oss-ready` |
+| 7 | IDD config (`.idd.yml`) | `init-idd` |
 
-Selected layers always run in this order. Layer 2 merges into the hooks and CI of layer 1, layer 3 takes its commands from them, and layer 4 records what layers 1–3 added. Layer 5 runs last because `test-coverage` commits its own tests through the new hooks.
+Selected layers always run in this order. Layer 2 merges into the hooks and CI of layer 1, layer 3 takes its commands from them, and layer 4 records what layers 1–3 added. Layer 5 follows them because `test-coverage` commits its own tests through the new hooks. Layers 6 and 7 run last: `oss-ready` takes the commands for README and CONTRIBUTING from the repo, and `init-idd` detects the test runner, so both read what the earlier layers set up.
 
 ## Rules
 
@@ -40,11 +42,11 @@ Selected layers always run in this order. Layer 2 merges into the hooks and CI o
 2. **Run steps inline, one at a time**, never in a subagent: every skill needs the user's replies.
 3. **Never imitate a skill.** A skill that cannot be resolved is a skipped step.
 4. **Never bypass a hook** (`--no-verify`), push, merge, or open a pull request.
-5. **Load lazily.** Read a skill's `SKILL.md` only when its step starts; five skills and their references at once would crowd the context budget the steps need.
+5. **Load lazily.** Read a skill's `SKILL.md` only when its step starts; seven skills and their references at once would crowd the context budget the steps need.
 
 ## Dependency Preflight (mandatory)
 
-The five skills are declared in frontmatter `metadata.dependencies`; a run needs only the selected ones, and the survey prints a `skill <name>=<path|lease|missing>` line for each. Before the first step, run:
+The seven skills are declared in frontmatter `metadata.dependencies`; a run needs only the selected ones, and the survey prints a `skill <name>=<path|lease|missing>` line for each. Before the first step, run:
 
 ```bash
 if command -v asm >/dev/null && asm deps --help >/dev/null 2>&1; then
@@ -58,7 +60,7 @@ printf 'ar_session=%s\n' "automation-ready-$(date +%s)-$$"   # record it; reuse 
 ```
 
 1. When a step starts, use the path the survey printed. With no path and `ar_mode=lease`, run `asm deps acquire <skill> --session <ar_session> --json` for that skill only, and use the returned `skillMdPath`.
-2. Neither gives a `SKILL.md` → print `Missing skill: <skill> — install: asm install github:luongnv89/skills:skills/<skill> -p claude --yes` (without `asm`: `npx skills add https://github.com/luongnv89/skills --skill <skill>`) and record the step `SKIPPED`.
+2. Neither gives a `SKILL.md` → print `Missing skill: <skill> — install: asm install github:luongnv89/skills:skills/<skill> -p claude --yes` (without `asm`: `npx skills add https://github.com/luongnv89/skills --skill <skill>`) and record the step `SKIPPED`. `init-idd` lives in another repo, so its line is `asm install https://github.com/luongnv89/idd --skill init-idd`.
 3. **Release in `finally`.** If any acquire ran, run `asm deps release --session <ar_session> --json` once at every terminal outcome, stops included, after the final report.
 
 ## Repo Sync Before Edits (mandatory)
@@ -119,7 +121,7 @@ Edge cases (monorepo, CI outside GitHub, libraries, unsupported test stacks, unc
 ## Acceptance Criteria
 
 - Before the menu reply, `git status --porcelain` and `git stash list` are unchanged; after the run, no stash the run made is left.
-- The menu shows all five layers with status and evidence; only numbered layers are selectable.
+- The menu shows all seven layers with status and evidence; only numbered layers are selectable.
 - Each selected layer ran through its own skill, in table order, or was recorded `SKIPPED` with its install command.
 - No skill approval was given for the user; nothing ran `--no-verify`, pushed, merged or opened a pull request.
 - Each step commit holds only that step's `commit-<k>.txt` paths, never a path that was uncommitted before the run.
