@@ -1,0 +1,8 @@
+# Ruff settings for the repo's helper scripts and tests (used by the ruff-check hook).
+# eval-fixtures/ holds deliberately shaped test inputs: never lint or rewrite them.
+extend-exclude = ["eval-fixtures"]
+force-exclude = true
+
+[lint]
+# The classic default set: syntax errors, undefined names, unused imports/variables.
+select = ["E4", "E7", "E9", "F"]

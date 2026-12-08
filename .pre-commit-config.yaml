@@ -1,0 +1,58 @@
+# Quality gates for this skills catalog. Fast checks run on every commit (changed
+# files only); the test suites of the skills a push touches run on pre-push.
+# Install both hook types: pre-commit install && pre-commit install --hook-type pre-push
+# Never bypass them with --no-verify: CI re-runs both stages on every pull request.
+
+# Hooks with no `stages:` run in EVERY stage; this keeps them on commit only.
+# Hooks whose own manifest sets `stages:` (trailing-whitespace, end-of-file-fixer,
+# check-added-large-files, ...) keep theirs and also run on push.
+default_stages: [pre-commit]
+# eval-fixtures/ holds deliberately shaped test inputs; dist/ is generated.
+exclude: ^(eval-fixtures|dist)/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]   # two trailing spaces are a Markdown line break
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check                        # rules in ruff.toml
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+
+  - repo: local
+    hooks:
+      # Structural check of every meta/<skill>/evals/evals.json (about a second).
+      - id: validate-evals
+        name: validate evals.json files
+        entry: python3 scripts/validate-evals.py
+        language: system
+        files: ^meta/.*/evals/evals\.json$
+        pass_filenames: false
+
+      # The unittest suites (meta/<skill>/tests) of the skills the pushed range
+      # touches; every suite when there is no range. All suites together take
+      # about 270 s, past the 60 s push budget, so the selection is per skill.
+      # always_run: a deletion-only push passes no file and would skip it.
+      - id: affected-skill-tests
+        name: unit tests of the skills this change touches
+        entry: bash scripts/affected-tests.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [pre-push]
