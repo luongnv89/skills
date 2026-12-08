@@ -3,7 +3,7 @@ name: automation-ready
 description: "Audit a repo's readiness for agent automation (AGENTS.md, hooks/CI, static analysis, tests, verify skill, OSS files, IDD config), propose steps from its state, and run the setup skills you pick. Don't use for one setup or website agent-readiness."
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.1.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
   dependencies: "devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage, oss-ready, init-idd"
@@ -60,7 +60,7 @@ printf 'ar_session=%s\n' "automation-ready-$(date +%s)-$$"   # record it; reuse 
 ```
 
 1. When a step starts, use the path the survey printed. With no path and `ar_mode=lease`, run `asm deps acquire <skill> --session <ar_session> --json` for that skill only, and use the returned `skillMdPath`.
-2. Neither gives a `SKILL.md` → print `Missing skill: <skill> — install: asm install github:luongnv89/skills:skills/<skill> -p claude --yes` (without `asm`: `npx skills add https://github.com/luongnv89/skills --skill <skill>`) and record the step `SKIPPED`. `init-idd` lives in another repo, so its line is `asm install https://github.com/luongnv89/idd --skill init-idd`.
+2. Neither gives a `SKILL.md` → print `Missing skill: <skill> — install: asm install github:luongnv89/skills:skills/<skill> -p claude --yes` (without `asm`: `npx skills add https://github.com/luongnv89/skills --skill <skill>`) and record the step `SKIPPED`. `init-idd` lives in another repo, so its line is `asm install github:luongnv89/idd:skills/init-idd -p claude --yes` (without `asm`: `npx skills add https://github.com/luongnv89/idd --skill init-idd`).
 3. **Release in `finally`.** If any acquire ran, run `asm deps release --session <ar_session> --json` once at every terminal outcome, stops included, after the final report.
 
 ## Repo Sync Before Edits (mandatory)

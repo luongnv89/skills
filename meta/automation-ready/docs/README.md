@@ -9,7 +9,7 @@
 
 > Check how ready a repo is for agent automation, pick what to fix from a menu built from its current state, and let the right setup skills do the work in the right order.
 
-Version: 1.1.0
+Version: 1.1.1
 
 ## Installation
 
@@ -25,7 +25,7 @@ Or via [agent-skill-manager (asm)](https://www.npmjs.com/package/agent-skill-man
 asm install github:luongnv89/skills:skills/automation-ready
 ```
 
-It runs six other skills from this catalog, so install them too: devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage and oss-ready. The seventh, init-idd, comes from the IDD repo: `asm install https://github.com/luongnv89/idd --skill init-idd`. With `asm` on your PATH, a missing one is fetched only when its step runs.
+It runs six other skills from this catalog, so install them too: devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage and oss-ready. The seventh, init-idd, comes from the IDD repo: `asm install github:luongnv89/idd:skills/init-idd -p claude --yes`. With `asm` on your PATH, a missing one is fetched only when its step runs.
 
 ## Usage
 

@@ -4,6 +4,7 @@
 
 ### Fixes
 
+- **`automation-ready` 1.1.0 → 1.1.1: the missing-skill line for `init-idd` now installs it.** `asm install` reads `--skill` as `--path`, so `--skill init-idd` looked for `init-idd/` at the root of `luongnv89/idd` and stopped with `No SKILL.md found`; the skill lives at `skills/init-idd/`. The line is now `asm install github:luongnv89/idd:skills/init-idd -p claude --yes`, and its no-`asm` fallback points at the IDD repo (`npx skills add https://github.com/luongnv89/idd --skill init-idd`) instead of this catalog. The docs README carries the same command.
 - **`cut-release` 4.0.0 → 4.0.1: the release-tool check in Step 1 now runs under bash.** Under zsh, `ls -d .releaserc* .changeset …` stopped at the first glob with no match (`no matches found`), so the `.changeset`, `lerna.json` and `pnpm-workspace.yaml` checks never ran and the check passed without having looked. Wrapping the line in `bash -c '…'` makes an unmatched glob a missing file, as the check expects.
 
 ### Features
