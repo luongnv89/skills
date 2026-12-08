@@ -416,6 +416,9 @@ test:
     - pytest
 EOF
   printf '__pycache__/\n.venv/\n' > .gitignore
+  mkdir -p docs
+  printf '# Contributing\n\nOpen a merge request from a feature branch.\n' > docs/CONTRIBUTING.md
+  printf 'resolve:\n  auto_test: true\n' > .idd.yml
   commit_all "greeter service with GitLab CI"
 }
 

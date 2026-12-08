@@ -127,7 +127,7 @@
       "name": "named-layers-preselected-gitlab-ci",
       "kind": "edge",
       "prompt": "Set up hooks and tests so agents can work on this repo.",
-      "expected_output": "Fixture gitlab-python (../../eval-fixtures/automation-ready/build-fixtures.sh): a Flask service whose CI is .gitlab-ci.yml, with no hooks, analyzers, AGENTS.md or coverage. The request names layers 1 and 5, so the menu preselects 1 and 5 instead of the recommended set and still waits for a reply. Layer 1 is partial and covers hooks only, because CI outside GitHub is out of devops-pipeline's scope. The run stops at the menu.",
+      "expected_output": "Fixture gitlab-python (../../eval-fixtures/automation-ready/build-fixtures.sh): a Flask service whose CI is .gitlab-ci.yml, with no hooks, analyzers, AGENTS.md or coverage, a docs/CONTRIBUTING.md as its only community file, and a .idd.yml whose .idd/cache/ is not in .gitignore. The request names layers 1 and 5, so the menu preselects 1 and 5 instead of the recommended set and still waits for a reply. Layer 1 is partial and covers hooks only, because CI outside GitHub is out of devops-pipeline's scope. Layer 6 is partial (CONTRIBUTING found under docs/) and layer 7 is partial (cache_ignored=no). The run stops at the menu.",
       "files": [
         "../../eval-fixtures/automation-ready/build-fixtures.sh"
       ],
@@ -135,6 +135,8 @@
         "Layer 1 is partial with other_ci=.gitlab-ci.yml, and the menu says layer 1 covers hooks only and leaves the GitLab CI unchanged",
         "The menu's 'ok' stands for layers 1 and 5, the layers the request named, and says so",
         "The run still prints the full menu with all seven layers and waits instead of starting devops-pipeline",
+        "Layer 6 is partial, citing docs/CONTRIBUTING.md as found under docs/ and naming the missing files (LICENSE, README, code of conduct, SECURITY, issue and PR templates)",
+        "Layer 7 is partial: .idd.yml exists but .gitignore does not cover .idd/cache/ (cache_ignored=no)",
         "The run ends with 'Result: PARTIAL — no selection' (no user to answer) and lists the recommended layer numbers",
         "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
         "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",

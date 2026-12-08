@@ -51,6 +51,7 @@ It surveys the repo without changing anything and prints one menu:
 Branch:   main → new local branch chore/automation-ready-20261202 (no copy on origin). No origin, so nothing is pulled, and your reply approves every skill skipping its own sync.
 Commits:  off: nothing is committed, test-coverage's tests included. With `commit`, each finished step is committed on the run branch (never pushed).
 Approvals: each skill then runs as if you had invoked it, with its own plan, diff or merge questions.
+Open source: the survey cannot see whether the repo is private. oss-ready asks before adding community files when gh reports it private.
 Survey:   file and git checks only; nothing was run, so `ready` means the files are in place, not that they work.
 Reply:    ok (= 1 2 3 4 5 6 7) · all · numbers (e.g. 1 4) · none — add `commit` to commit each step
 ```
