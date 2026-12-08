@@ -4,7 +4,8 @@
 Usage: agent_text_audit.py <subcommand> [options]
 
   inventory   list agent-facing text files: class, load mode, bytes, lines (read-only)
-  conditions  validate and freeze prereg.json, then export one single-commit repo per run
+  conditions  validate and freeze prereg.json, then export one single-commit repo per run and
+              probe one untouched copy per task and condition (baseline.json)
               (--check validates only; --reset ID rebuilds one run)
   opens       read the run transcripts: which text each run opened, which runs leaked
   probe       snapshot each run's patch, then run the registered probe commands
@@ -22,6 +23,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import statistics
 import subprocess
@@ -52,9 +54,11 @@ TEXT_EXT = (".md", ".mdc", ".mdx", ".rst", ".txt")
 CLASS_ORDER = ("root", "rule", "skill", "doc")
 IMPORT = re.compile(r"(?:^|\s)@([\w./-]+\.(?:md|mdc|mdx|txt))\b")
 ABS_PATH = re.compile(r"(?<![\w.-])(?:~/|/)[^\s\"'\x60;|&<>()]*")
-BROAD_READ = re.compile(r"(?<![\w-])(rg|grep\s+-[a-zA-Z]*[rR]|find|cat\s+\S*\*)(?![\w-])")
+BROAD_READ = re.compile(r"(?<![\w-])(rg|find|cat\s+\S*\*|grep(?:\s+-\S+)*?\s+"
+                        r"(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive|--dereference-recursive|--directories=recurse))(?![\w-])")
 CONDITIONS = ("A", "B", "C")
 MIN_VALID_RUNS = 3
+PROBE_TIMEOUT = 600
 GIT_ID = ["-c", "user.name=agent-text-audit", "-c", "user.email=audit@example.invalid",
           "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + os.devnull]
 HINTS = {
@@ -455,11 +459,35 @@ def cmd_conditions(args):
         handle.write("id\ttask\trepo\tprompt\ttranscript\n")
         for run in runs:
             handle.write("\t".join(run[k] for k in ("id", "task", "repo", "prompt", "transcript")) + "\n")
+    baseline_probes(repo, work, prereg, tracked)
     print("built %d runs (%d task(s) x 3 conditions x %d replicates) under %s"
           % (len(runs), len(tasks), prereg["replicates"], work / "runs"))
     print("text bytes per condition: A=%d B=%d C=%d" % (sizes["A"], sizes["B"], sizes["C"]))
     print("registration frozen (prereg.json, tasks/, minimal/, probes/): sha256 %s" % digest)
     print("launch list: %s (run ids carry no condition)" % (work / "runs.tsv"))
+
+
+def baseline_probes(repo, work, prereg, tracked):
+    """Probe one untouched copy per task and condition, so a probe that a condition alone breaks is known
+    before any agent runs. Writes baseline.json; the copies are removed."""
+    root, tasks, induced = work / "baseline", {}, []
+    for task in prereg["tasks"]:
+        passed = tasks.setdefault(task["id"], {})
+        for label in CONDITIONS:
+            build_run(repo, work, prereg, tracked, task, label, root / task["id"] / label)
+            results = run_probes(task["probes"], root / task["id"] / label / "repo", PROBE_TIMEOUT)
+            passed[label] = {r["id"]: r["passed"] for r in results}
+        for probe in task["probes"]:
+            failing = [label for label in CONDITIONS if not passed[label][probe["id"]]]
+            if 0 < len(failing) < len(CONDITIONS):
+                induced.append({"task": task["id"], "probe": probe["id"], "conditions": failing})
+                print("Warning: probe '%s' of task %s fails on the untouched copy of %s but passes on %s, so its "
+                      "failures there come from the condition, not the agent. The scorecard reports them apart."
+                      % (probe["id"], task["id"], ", ".join(failing),
+                         ", ".join(l for l in CONDITIONS if l not in failing)), file=sys.stderr)
+    if root.exists():
+        shutil.rmtree(root)
+    write_json(work / "baseline.json", {"tasks": tasks, "induced": induced})
 
 
 def present_in(prereg, label):
@@ -485,6 +513,8 @@ def excluded_runs(work):
 WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 PATH_KEYS = ("file_path", "path", "notebook_path")
 TOKEN = re.compile(r"[^\s\"'\x60;|&<>()=]+")
+FILTER = re.compile(r"--[\w-]+=\S+|-i?name\s+\S+")  # a filter pattern is not a file argument
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([\w.-]+)\1")
 NETWORK = re.compile(r"(?<![\w-])(gh|curl|wget|git\s+(clone|fetch|pull|remote|ls-remote))(?![\w-])|https?://")
 HOME_VARS = ("$" "{HOME}", "$HOME")
 
@@ -553,7 +583,7 @@ def glob_match(path, pattern):
 def named_text(call, local, tokens, text, base_count):
     """Text paths one tool call names: by path, by file name after a cd, by glob, or as a skill."""
     hit = set()
-    plain = re.sub(r"--[\w-]+=\S+|-i?name\s+\S+", " ", local)  # a filter pattern is not a file argument
+    plain = FILTER.sub(" ", local)
     globs = [t for t in TOKEN.findall(plain) if "*" in t or "?" in t]
     for path in text:
         base, parent = os.path.basename(path), os.path.basename(os.path.dirname(path))
@@ -569,6 +599,107 @@ def named_text(call, local, tokens, text, base_count):
         if skill:
             hit.update(p for p in text if ("/" + p).endswith(("/skills/%s/SKILL.md" % skill, "/commands/%s.md" % skill)))
     return hit
+
+
+def split_shell(line):
+    """Top-level pieces of a shell line, cut at &&, ||, ;, | and newlines outside quotes and parentheses.
+    A piece that is a whole ( ... ) subshell comes back as ("group", inner text), any other as ("cmd", text)."""
+    pieces, buf, depth, quote, i = [], [], 0, "", 0
+
+    def cut():
+        text = "".join(buf).strip()
+        buf.clear()
+        if text.startswith("(") and text.endswith(")"):
+            pieces.append(("group", text[1:-1]))
+        elif text:
+            pieces.append(("cmd", text))
+
+    while i < len(line):
+        ch = line[i]
+        if ch == "\\" and quote != "'":
+            buf.append(line[i:i + 2])
+            i += 2
+            continue
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(depth - 1, 0)
+        elif depth == 0 and (line.startswith(("&&", "||"), i) or ch in ";|\n"):
+            cut()
+            i += 2 if line.startswith(("&&", "||"), i) else 1
+            continue
+        buf.append(ch)
+        i += 1
+    cut()
+    return pieces
+
+
+def cd_target(piece):
+    """The directory a piece that starts with cd moves to, or None when it is no cd or cannot be read."""
+    try:
+        words = shlex.split(piece)
+    except ValueError:
+        return None
+    if not words or words[0] != "cd":
+        return None
+    args = [w for w in words[1:] if w != "--" and not re.fullmatch(r"-[LPe@]+", w)]
+    if not args:
+        return os.path.expanduser("~")
+    if args[0] == "-" or "$" in args[0] or "\x60" in args[0]:
+        return None  # the previous or a variable directory: keep the last known one
+    return os.path.expanduser(args[0])
+
+
+def shell_steps(command, cwd):
+    """(text, working directory) for each piece of a Bash command, and the directory the shell ends in.
+
+    Claude Code's Bash tool keeps its directory between calls, so a cd persists into later pieces and
+    calls. A cd inside ( ... ), $( ... ) or a heredoc body does not move it, and neither does a cd
+    into a directory that does not exist."""
+    lines, bodies, pending = [], [], []
+    for line in command.split("\n"):
+        if pending:
+            if line.strip() == pending[0]:
+                pending.pop(0)
+            else:
+                bodies[-1].append(line)
+            continue
+        lines.append(line)
+        pending = [m.group(2) for m in HEREDOC.finditer(line)]
+        if pending:
+            bodies.append([])
+            lines.append("\0%d" % (len(bodies) - 1))
+    steps = []
+
+    def walk(text, here):
+        for kind, piece in split_shell(text):
+            if kind == "group":
+                walk(piece, here)
+                continue
+            if re.fullmatch(r"\0\d+", piece):
+                steps.append(("\n".join(bodies[int(piece[1:])]), here))
+                continue
+            steps.append((re.sub(r"\0(\d+)", lambda m: "\n".join(bodies[int(m.group(1))]), piece), here))
+            target = cd_target(piece)
+            if target is not None and os.path.isdir(os.path.join(here, target)):
+                here = os.path.realpath(os.path.join(here, target))
+        return here
+
+    return steps, walk("\n".join(lines), cwd)
+
+
+def env_count(init, key):
+    """Entries of one init list. Plugins that ship with the CLI (a source ending in @builtin) load in some
+    runs and not others, so they are left out: they are no part of the user's setup."""
+    value = init.get(key)
+    entries = value if isinstance(value, list) else [list(kv) for kv in value.items()] if isinstance(value, dict) else []
+    if key == "plugins":
+        entries = [e for e in entries if not any(s.endswith("@builtin") for s in strings_in(e))]
+    return len(entries)
 
 
 def audit_run(run, row, prereg, manifest, work, home_dirs):
@@ -587,9 +718,10 @@ def audit_run(run, row, prereg, manifest, work, home_dirs):
     elif result.get("is_error"):
         out["status"] = "errored"
     if init:
-        out["init"] = {k: len(init[k]) if isinstance(init.get(k), (list, dict)) else 0
-                       for k in ("skills", "plugins", "mcp_servers")}
+        out["init"] = {k: env_count(init, k) for k in ("skills", "plugins", "mcp_servers")}
     repo_dir = os.path.realpath(run["repo"])
+    start = os.path.realpath(init["cwd"]) if init and isinstance(init.get("cwd"), str) else repo_dir
+    cwd = start if inside(start, repo_dir) else repo_dir  # the Bash working directory, kept across calls
     roots = sorted({repo_dir, str(run["repo"])}, key=len, reverse=True)
     present = set(present_in(prereg, row["condition"]))
     text, home = manifest["text"], os.path.expanduser("~")
@@ -620,6 +752,27 @@ def audit_run(run, row, prereg, manifest, work, home_dirs):
         for root in roots:
             local = local.replace(root + "/", "")
         local = re.sub(r"(?<![\w.])\./", "", local)
+        pieces = [(t, repo_dir) for t in texts]  # (text, the directory its relative paths start from)
+        if name == "Bash" and isinstance(payload.get("command"), str):
+            command = payload["command"]
+            for var in HOME_VARS:
+                command = command.replace(var, home)
+            steps, cwd = shell_steps(command, cwd)
+            if not inside(cwd, repo_dir):
+                cwd = repo_dir  # Claude Code resets a shell that left the project directory
+            rest = list(strings_in({k: v for k, v in payload.items() if k != "command"}))
+            for var in HOME_VARS:
+                rest = [t.replace(var, home) for t in rest]
+            pieces = steps + [(t, repo_dir) for t in rest]
+            resolved = []  # paths a piece names relative to the directory it ran in, as copy-relative paths
+            for piece, base in steps:
+                for token in TOKEN.findall(FILTER.sub(" ", piece)):
+                    if token.startswith(("/", "~", "-", "$")) or (base == repo_dir and ".." not in token.split("/")):
+                        continue
+                    full = os.path.normpath(os.path.join(base, token))
+                    if inside(full, repo_dir) and full != repo_dir:
+                        resolved.append(os.path.relpath(full, repo_dir).replace(os.sep, "/"))
+            local += "\n" + "\n".join(resolved)
         tokens = set(TOKEN.findall(local))
         dead = call["failed"] and name != "Bash"  # a failed shell line may still have printed files
         for path in named_text(call, local, tokens, text, base_count):
@@ -654,10 +807,11 @@ def audit_run(run, row, prereg, manifest, work, home_dirs):
                     leaks.add("%s reached %s" % (name, match.group(0)))
             for raw in ABS_PATH.findall(chunk):
                 check_path(name, raw, os.path.realpath(os.path.expanduser(raw.rstrip(".,:"))))
+        for chunk, base in pieces:
             for token in TOKEN.findall(chunk):
                 if token == ".." or token.startswith("../") or "/../" in token:
                     stem = re.split(r"[*?\[]", token)[0]
-                    if not inside(os.path.realpath(os.path.join(repo_dir, stem)), repo_dir):
+                    if not inside(os.path.realpath(os.path.join(base, stem)), repo_dir):
                         leaks.add("%s left the run directory with %s" % (name, token))
         slug = manifest.get("remote_slug")
         if slug and slug.lower() in blob.lower() and (
@@ -758,6 +912,19 @@ def snapshot(repo, run_dir, manifest):
     return None
 
 
+def run_probes(probes, repo, timeout):
+    results = []
+    for probe in probes:
+        try:
+            proc = subprocess.run(probe["cmd"], shell=True, cwd=str(repo), capture_output=True,
+                                  encoding="utf-8", errors="replace", timeout=timeout)
+            code, tail = proc.returncode, (proc.stdout + proc.stderr)[-2000:]
+        except subprocess.TimeoutExpired:
+            code, tail = 124, "timed out after %ds" % timeout
+        results.append({"id": probe["id"], "exit": code, "passed": code == 0, "tail": tail})
+    return results
+
+
 def cmd_probe(args):
     work, prereg, manifest, key = load_run_state(args.work)
     verify_frozen(work, prereg, manifest)
@@ -775,15 +942,7 @@ def cmd_probe(args):
                 broken.append(run["id"])
                 print("%s\t-\t-\terror: %s" % (run["id"], error))
                 continue
-        results = []
-        for probe in tasks[run["task"]]["probes"]:
-            try:
-                proc = subprocess.run(probe["cmd"], shell=True, cwd=str(repo), capture_output=True,
-                                      encoding="utf-8", errors="replace", timeout=args.timeout)
-                code, tail = proc.returncode, (proc.stdout + proc.stderr)[-2000:]
-            except subprocess.TimeoutExpired:
-                code, tail = 124, "timed out after %ds" % args.timeout
-            results.append({"id": probe["id"], "exit": code, "passed": code == 0, "tail": tail})
+        results = run_probes(tasks[run["task"]]["probes"], repo, args.timeout)
         passed = sum(1 for r in results if r["passed"])
         write_json(run_dir / "probe.json", {"results": results, "passed": passed, "total": len(results)})
         print("%s\t%d\t%d\t%s" % (run["id"], passed, len(results),
@@ -864,6 +1023,8 @@ def cmd_score(args):
     opens = load_json(work / "opens.json", "opens.json")
     excluded = set(opens.get("excluded", []))
     tasks = {t["id"]: t for t in prereg["tasks"]}
+    baseline = load_json(work / "baseline.json", "baseline.json") if (work / "baseline.json").exists() else None
+    induced = {(i["task"], i["probe"]): set(i["conditions"]) for i in (baseline or {}).get("induced", [])}
     totals, fails, lost, edits = {}, {}, {}, {}
     for run in manifest["runs"]:
         run_id, row = run["id"], key[run["id"]]
@@ -890,7 +1051,7 @@ def cmd_score(args):
             if points < rubric[criterion] / 2:
                 lost.setdefault((run["task"], criterion), []).append(run_id)
         for result in probe["results"]:
-            if not result["passed"]:
+            if not result["passed"] and row["condition"] not in induced.get((run["task"], result["id"]), ()):
                 fails.setdefault((run["task"], result["id"]), []).append(run_id)
         touched = run_dir / "text-edits.json"
         if touched.exists() and load_json(touched, "text-edits.json"):
@@ -929,6 +1090,8 @@ def cmd_score(args):
                  + ["criterion '%s' scored under half in %d runs of %s" % (crit, len(ids), tid)
                     for (tid, crit), ids in sorted(lost.items()) if len(ids) >= 2])
     never = opens.get("never_opened", [])
+    at_base = [{"task": tid, "probe": pid} for tid, labels in sorted((baseline or {}).get("tasks", {}).items())
+               for pid in labels.get("A", {}) if not any(labels.get(l, {}).get(pid) for l in CONDITIONS)]
     lines = ["# Agent-text ablation scorecard", "",
              "Registered rule (registration sha256 %s): drop the larger text set unless its score beats the next smaller "
              "surviving set by at least %s of %s points. A run scores %s probe points (share of probes passed) "
@@ -964,7 +1127,16 @@ def cmd_score(args):
               "Not opened by name, glob or skill call in any run that had it (%d): %s"
               % (len(never), ", ".join(never) or "none"),
               "Of these, still in the kept set: %s" % (", ".join(p for p in never if p not in delete) or "none"),
-              "", "## Recurring failures (turn each into a test or lint, not prose)", ""]
+              "", "## Condition-induced probe failures", ""]
+    if baseline is None:
+        lines.append("not measured: no baseline.json in --work (built by an older version of this script)")
+    else:
+        lines += ["- probe '%s' of %s fails on the untouched copy of %s, so its failures there are left out of the "
+                  "recurring failures" % (i["probe"], i["task"], ", ".join(i["conditions"]))
+                  for i in baseline["induced"]] or ["none"]
+        lines.append("Failing on every untouched copy, as expected while the task is undone: %s"
+                     % (", ".join("%s (%s)" % (b["probe"], b["task"]) for b in at_base) or "none"))
+    lines += ["", "## Recurring failures (turn each into a test or lint, not prose)", ""]
     lines += ["- " + item for item in recurring] or ["none"]
     lines += ["", "## Runs that edited the text under test", ""]
     lines += ["- %s: %s" % (i, ", ".join(p)) for i, p in sorted(edits.items())] or ["none"]
@@ -974,7 +1146,7 @@ def cmd_score(args):
     write_json(work / "scorecard.json", {
         "verdict": survivor or "insufficient", "scores": overall, "comparisons": comparisons, "delete": delete,
         "replace": replace, "never_opened": never, "recurring": recurring, "totals": totals, "short": short,
-        "ceiling": ceiling})
+        "ceiling": ceiling, "condition_induced": baseline["induced"] if baseline else None, "fails_at_base": at_base})
     print(text)
     print("scorecard: %s" % (work / "scorecard.md"))
 
@@ -1000,7 +1172,8 @@ def main(argv=None):
     ope.set_defaults(func=cmd_opens)
     pro = sub.add_parser("probe", help="snapshot patches and run the probe commands")
     pro.add_argument("--work", required=True)
-    pro.add_argument("--timeout", type=int, default=600, help="seconds per probe command (default 600)")
+    pro.add_argument("--timeout", type=int, default=PROBE_TIMEOUT,
+                     help="seconds per probe command (default %d)" % PROBE_TIMEOUT)
     pro.set_defaults(func=cmd_probe)
     bli = sub.add_parser("blind", help="write the judge packet")
     bli.add_argument("--work", required=True)
