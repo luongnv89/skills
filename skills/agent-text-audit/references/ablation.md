@@ -123,8 +123,9 @@ instructions from `$WORK` and loads no other instruction file there.
    It then runs every probe on one untouched copy per task and condition, writes
    `$WORK/baseline.json` and removes those copies. A probe that passes on one condition's copy
    and fails on another's is printed as a warning: its failures there come from the condition, not
-   the agent. The scorecard lists it under *Condition-induced probe failures* and leaves those
-   failures out of *Recurring failures*; run totals still count it, as registered.
+   the agent. No agent has run yet, so rescope it now (Register item 2) by registering again in a
+   new `$WORK`. Otherwise the scorecard lists it under *Condition-induced probe failures* and
+   leaves those failures out of *Recurring failures*; run totals still count it, as registered.
 2. Launch every row of `runs.tsv` as a fresh process with its `repo` as the working directory, at
    most 3 at a time. For Claude Code:
 

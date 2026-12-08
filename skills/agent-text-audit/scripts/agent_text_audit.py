@@ -482,7 +482,8 @@ def baseline_probes(repo, work, prereg, tracked):
             if 0 < len(failing) < len(CONDITIONS):
                 induced.append({"task": task["id"], "probe": probe["id"], "conditions": failing})
                 print("Warning: probe '%s' of task %s fails on the untouched copy of %s but passes on %s, so its "
-                      "failures there come from the condition, not the agent. The scorecard reports them apart."
+                      "failures there come from the condition, not the agent. No agent has run yet: to rescope it, "
+                      "register again in a new --work. Otherwise the scorecard reports them apart."
                       % (probe["id"], task["id"], ", ".join(failing),
                          ", ".join(l for l in CONDITIONS if l not in failing)), file=sys.stderr)
     if root.exists():
