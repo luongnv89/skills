@@ -29,13 +29,15 @@ instructions from `$WORK` and loads no other instruction file there.
 4. If the answer lists an instruction file outside `$WORK/preflight`, an ancestor directory of
    `$WORK` holds one (seen on one machine: `~/.claude/CLAUDE.md` loaded for a copy under the
    home directory). Move `$WORK` to a place with no `CLAUDE.md`, `AGENTS.md` or `.claude/` in
-   any ancestor (macOS: `/Users/Shared/agent-text-audit/`), create it with `mkdir -p -m 700`
+   any ancestor (macOS: `/Users/Shared/agent-text-audit/`, the default there, because a copy under
+   the home directory loads `~/.claude/CLAUDE.md`), create it with `mkdir -p -m 700`
    because the copies hold the repository's source, and repeat once. Nothing is registered yet,
    so nothing needs copying. If the file still loads, name it under `Unverified:` as a constant every
    condition shares.
 5. If the transcript's first event lists a skill, plugin or MCP server from the user's own
    setup, add the flag that removes it, or name it under `Unverified:` the same way. Skills and
-   plugins that ship with the CLI are the same in every condition: ignore them.
+   plugins that ship with the CLI are the same in every condition: ignore them. `opens` leaves
+   plugins whose source ends in `@builtin` out of its environment check.
 
 ## Register
 
@@ -51,6 +53,10 @@ instructions from `$WORK` and loads no other instruction file there.
    - At least 2 probes: shell commands that exit 0 on a correct result. Include the tests of the
      change and stress cases for its edges (empty input, largest input, the error path). Keep
      probe scripts under `$WORK/probes/` and call them by absolute path, so no run can read them.
+     Scope each probe to the files the task changes. A repo-wide check, such as a link checker,
+     fails in B and C whatever the agent does when those conditions remove a doc that other files
+     link to. Narrow it to the task's files, or replace that doc with a stub in `replace` instead
+     of removing it. Run item 1 reports any probe that fails on an untouched condition copy.
 3. Define the three conditions and show them as one table (path → A / B / C):
    - **A, full**: all current agent text.
    - **B, domain-only**: A without the text on how to work in general (process, style, workflow,
@@ -96,7 +102,8 @@ instructions from `$WORK` and loads no other instruction file there.
 
    This is the prune rule: drop the larger text set unless its score beats the next smaller
    surviving set by at least `margin` points. The default is 2 of 10. B is compared with C, then A
-   with the survivor.
+   with the survivor. `"replicates": 4` costs one run per cell more and keeps the verdict when
+   one run per cell has to be excluded (Run item 3); with 3, one exclusion makes it insufficient.
 5. Run `$S conditions --work "$WORK" --check`. It validates the registration and builds nothing.
    Fix what it refuses: text bytes must shrink A > B > C, each rubric must sum to
    `judge_points`, every condition may change paths in `text` only, and C keeps root
@@ -113,6 +120,12 @@ instructions from `$WORK` and loads no other instruction file there.
 
 1. Run `$S conditions --work "$WORK"`. It validates again, records the hash, and builds one single-commit repository per run with no history, no remote and no condition name.
    `$WORK/runs.tsv` lists `id`, `task`, `repo`, `prompt`, `transcript` for each.
+   It then runs every probe on one untouched copy per task and condition, writes
+   `$WORK/baseline.json` and removes those copies. A probe that passes on one condition's copy
+   and fails on another's is printed as a warning: its failures there come from the condition, not
+   the agent. No agent has run yet, so rescope it now (Register item 2) by registering again in a
+   new `$WORK`. Otherwise the scorecard lists it under *Condition-induced probe failures* and
+   leaves those failures out of *Recurring failures*; run totals still count it, as registered.
 2. Launch every row of `runs.tsv` as a fresh process with its `repo` as the working directory, at
    most 3 at a time. For Claude Code:
 
@@ -130,7 +143,13 @@ instructions from `$WORK` and loads no other instruction file there.
 3. Run `$S opens --work "$WORK"`. It lists what each run opened and acts on its exit code:
    - **Exit 1**: the named runs leaked or did not finish. A leak is a read of the original
      repository, of `$WORK` outside the run's own copy, of user-level skills or rules, or a fetch
-     of the repository's remote. For each run, run `$S conditions --work "$WORK" --reset <id>` and
+     of the repository's remote. Relative paths in a shell command resolve against the Bash
+     working directory, which a `cd` moves for later commands and calls, so `cd docs` then
+     `cat ../README.md` stays inside the copy and counts as an open, while `cd ~` then
+     `cat .claude/CLAUDE.md` is a leak. A `cd` it cannot follow
+     (`cd -`, `cd $VAR`, one inside `( )`, `$( )` or a heredoc, or into a missing directory)
+     keeps the last known directory, so a `..` flag after one may be a false positive: read the
+     command in the transcript before relaunching. For each run, run `$S conditions --work "$WORK" --reset <id>` and
      launch it again, at most twice. If it still fails, run `$S opens --work "$WORK" --exclude
      <id>`. An exclusion leaves its condition under 3 valid runs unless `replicates` is above 3.
    - **Exit 3**: the transcripts are not Claude Code stream-json, so the leak audit could not

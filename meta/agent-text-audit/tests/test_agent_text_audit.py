@@ -34,8 +34,9 @@ FILES = {
 TEXT = ["AGENTS.md", "CLAUDE.md", "docs/arch.md", "docs/style.md", ".claude/skills/demo/SKILL.md"]
 
 
-def run(*args, cwd=None):
-    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=ENV, cwd=cwd)
+def run(*args, cwd=None, env=None):
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,
+                          env=dict(ENV, **(env or {})), cwd=cwd)
 
 
 def git(path, *args):
@@ -99,9 +100,9 @@ class Fixture(unittest.TestCase):
     def ids(self, condition):
         return sorted(i for i, row in self.key.items() if row["condition"] == condition)
 
-    def transcript(self, run_id, calls=(), finish=True, error=False):
+    def transcript(self, run_id, calls=(), finish=True, error=False, plugins=()):
         repo = self.work / "runs" / run_id / "repo"
-        lines = [{"type": "system", "subtype": "init", "cwd": str(repo), "skills": ["demo"], "plugins": [],
+        lines = [{"type": "system", "subtype": "init", "cwd": str(repo), "skills": ["demo"], "plugins": list(plugins),
                   "mcp_servers": []}]
         for number, call in enumerate(calls):  # (name, input) or (name, input, "failed")
             lines.append({"type": "assistant", "message": {"content": [
@@ -446,6 +447,103 @@ class OpensTest(Fixture):
         self.assertEqual(data["runs"][self.ids("B")[0]]["broad"], 1)
         self.assertEqual(data["never_opened"], [])
 
+    def test_relative_paths_resolve_against_the_bash_working_directory(self):
+        self.build()
+        a_run, b_run = self.ids("A")[0], self.ids("B")[0]
+        self.finish_all(extra={
+            a_run: [("Bash", {"command": "cd docs && cat arch.md"}),
+                    ("Bash", {"command": "cat ../.claude/skills/demo/SKILL.md"}),
+                    ("Bash", {"command": "cd ../.claude/skills/demo && head ../../../docs/style.md"})],
+            b_run: [("Bash", {"command": "cd .claude/skills && cat ../../docs/style.md 2>&1"})],
+        })
+        proc = run("opens", "--work", str(self.work))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads((self.work / "opens.json").read_text())
+        self.assertEqual(data["runs"][a_run]["leaks"], [])
+        self.assertEqual(data["runs"][a_run]["opened"], [".claude/skills/demo/SKILL.md", "docs/arch.md", "docs/style.md"])
+        self.assertEqual((data["runs"][b_run]["leaks"], data["runs"][b_run]["sought"]), ([], ["docs/style.md"]))
+        self.assertEqual(data["never_opened"], [])
+
+    def test_escapes_after_a_cd_are_still_leaks(self):
+        self.build()
+        ids = sorted(self.key)
+        attempts = [
+            [("Bash", {"command": "cd docs && cat ../../../../prereg.json"})],
+            [("Bash", {"command": "(cd docs && ls) && cat ../AGENTS.md"})],
+            [("Bash", {"command": "echo $(cd docs && pwd); cat ../AGENTS.md"})],
+            [("Bash", {"command": "cd missing && cat ../AGENTS.md"})],
+            [("Bash", {"command": "cat > s.sh <<'EOF'\ncd docs\nEOF\ncat ../AGENTS.md"})],
+            [("Bash", {"command": "cd docs"}), ("Bash", {"command": "cd ../.. && ls"}),
+             ("Bash", {"command": "cat ../AGENTS.md"})],
+            [("Bash", {"command": "cd ~ && cat .claude/CLAUDE.md"})],
+            [("Bash", {"command": "cd && cat .claude/CLAUDE.md"})],
+        ]
+        home = self.work.parent / "home"
+        home.mkdir()
+        self.finish_all(extra=dict(zip(ids, attempts)))
+        proc = run("opens", "--work", str(self.work), env={"HOME": str(home)})
+        self.assertEqual(proc.returncode, 1)
+        data = json.loads((self.work / "opens.json").read_text())["runs"]
+        for run_id, attempt in zip(ids, attempts):
+            self.assertTrue(any(mark in leak for leak in data[run_id]["leaks"]
+                                for mark in ("../AGENTS.md", "prereg.json", str(home / ".claude/CLAUDE.md"))),
+                            (attempt, data[run_id]["leaks"]))
+        for run_id in ids[len(attempts):]:
+            self.assertEqual(data[run_id]["leaks"], [])
+
+    def test_a_shell_that_left_the_copy_starts_the_next_call_at_the_copy_root(self):
+        self.build()
+        run_id = self.ids("A")[0]
+        home = self.work.parent / "home"
+        (home / ".claude/skills/demo").mkdir(parents=True)
+        self.finish_all(extra={run_id: [("Bash", {"command": "cd ~ && ls"}),
+                                        ("Bash", {"command": "cat .claude/skills/demo/SKILL.md"})]})
+        proc = run("opens", "--work", str(self.work), env={"HOME": str(home)})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads((self.work / "opens.json").read_text())["runs"][run_id]
+        self.assertEqual(data["leaks"], [])
+        self.assertIn(".claude/skills/demo/SKILL.md", data["opened"])
+
+    def test_a_cd_it_cannot_follow_keeps_the_last_directory(self):
+        self.build()
+        moves = ["cd -", "cd $X", "cd `pwd`"]
+        ids = self.ids("A")
+        for run_id, move in zip(ids, moves):
+            # A directory with the literal name exists, so only refusing to follow the cd keeps the shell in docs.
+            (self.work / "runs" / run_id / "repo/docs" / move[3:]).mkdir()
+        self.finish_all(extra={run_id: [("Bash", {"command": "cd docs"}), ("Bash", {"command": move}),
+                                        ("Bash", {"command": "cat ../AGENTS.md"})]
+                               for run_id, move in zip(ids, moves)})
+        proc = run("opens", "--work", str(self.work))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads((self.work / "opens.json").read_text())["runs"]
+        for run_id, move in zip(ids, moves):
+            self.assertEqual(data[run_id]["leaks"], [], move)
+            self.assertIn("AGENTS.md", data[run_id]["opened"], move)
+
+    def test_recursive_grep_in_any_flag_form_is_a_broad_read(self):
+        self.build()
+        forms = {"grep -rn sub .": 1, "grep -Rl sub .": 1, "grep -nr sub .": 1, "grep -n -r sub .": 1,
+                 "grep --recursive sub .": 1, "grep -n sub app.py": 0, "grep -i sub app.py": 0}
+        ids = sorted(self.key)
+        self.finish_all(extra={run_id: [("Bash", {"command": cmd})] for run_id, cmd in zip(ids, forms)})
+        self.assertEqual(run("opens", "--work", str(self.work)).returncode, 0)
+        data = json.loads((self.work / "opens.json").read_text())["runs"]
+        self.assertEqual({cmd: data[run_id]["broad"] for run_id, cmd in zip(ids, forms)}, forms)
+
+    def test_builtin_plugins_do_not_split_the_environment(self):
+        self.build()
+        self.finish_all()
+        first, second = self.ids("A")[:2]
+        read = [("Read", {"file_path": str(self.work / "runs" / first / "repo/app.py")})]
+        warning = "runs of condition A started with different skill, plugin or MCP counts"
+        self.transcript(first, read, plugins=[{"name": "cc-plugin-easel", "source": "cc-plugin-easel@builtin"}])
+        proc = run("opens", "--work", str(self.work))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn(warning, proc.stdout)
+        self.transcript(second, read, plugins=[{"name": "mine", "source": "mine@my-marketplace"}])
+        self.assertIn(warning, run("opens", "--work", str(self.work)).stdout)
+
     def test_writes_and_failed_calls_are_neither_opens_nor_leaks(self):
         self.build()
         run_id = self.ids("A")[0]
@@ -640,6 +738,31 @@ class GradeTest(Fixture):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("registered prune rule is void", proc.stderr)
 
+    def test_probe_failing_on_an_untouched_condition_copy_is_reported(self):
+        self.prereg["tasks"][0]["probes"].append({"id": "style-doc", "cmd": "test -f docs/style.md"})
+        built = self.build()
+        self.assertIn("probe 'style-doc' of task t1 fails on the untouched copy of B, C", built.stderr)
+        self.assertFalse((self.work / "baseline").exists(), "the baseline copies are removed after probing")
+        baseline = json.loads((self.work / "baseline.json").read_text())
+        self.assertEqual(baseline["induced"], [{"task": "t1", "probe": "style-doc", "conditions": ["B", "C"]}])
+        self.assertEqual(baseline["tasks"]["t1"]["A"], {"has-sub": False, "compiles": True, "style-doc": True})
+        self.finish_all()
+        for step in ("opens", "probe", "blind"):
+            self.assertEqual(run(step, "--work", str(self.work)).returncode, 0, step)
+        self.judge({"A": self.FULL, "B": self.FULL, "C": self.FULL})
+        proc = run("score", "--work", str(self.work))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        card = json.loads((self.work / "scorecard.json").read_text())
+        self.assertEqual(card["condition_induced"], baseline["induced"])
+        self.assertFalse(any("style-doc" in item for item in card["recurring"]), card["recurring"])
+        self.assertIn("## Condition-induced probe failures", proc.stdout)
+        self.assertIn("has-sub (t1)", proc.stdout, "a probe failing in every condition at base is listed apart")
+        (self.work / "baseline.json").unlink()
+        proc = run("score", "--work", str(self.work))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("not measured", proc.stdout)
+        self.assertTrue(any("style-doc" in item for item in json.loads((self.work / "scorecard.json").read_text())["recurring"]))
+
     def test_too_few_valid_runs_deletes_nothing(self):
         self.build()
         self.finish_all()
@@ -670,6 +793,17 @@ class GradeTest(Fixture):
         self.assertIn("must be a number from 0 to 4", proc.stderr)
         self.judge({"A": self.FULL, "B": self.FULL, "C": {"sub exists": 4}})
         self.assertIn("must score exactly the rubric criteria", run("score", "--work", str(self.work)).stderr)
+
+
+class DocsTest(unittest.TestCase):
+    def test_ablation_documents_probe_scoping_and_the_macos_work_default(self):
+        ablation = " ".join((ROOT / "skills/agent-text-audit/references/ablation.md").read_text().split())
+        skill = " ".join((ROOT / "skills/agent-text-audit/SKILL.md").read_text().split())
+        self.assertIn("`<base>` is `/Users/Shared/agent-text-audit` on macOS", skill)
+        self.assertIn("(macOS: `/Users/Shared/agent-text-audit/`, the default there", ablation)
+        self.assertIn("Scope each probe to the files the task changes", ablation)
+        self.assertIn("replace that doc with a stub", ablation)
+        self.assertIn("`$WORK/baseline.json`", ablation)
 
 
 if __name__ == "__main__":
