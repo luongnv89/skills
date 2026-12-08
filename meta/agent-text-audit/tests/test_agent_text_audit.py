@@ -491,6 +491,36 @@ class OpensTest(Fixture):
         for run_id in ids[len(attempts):]:
             self.assertEqual(data[run_id]["leaks"], [])
 
+    def test_a_shell_that_left_the_copy_starts_the_next_call_at_the_copy_root(self):
+        self.build()
+        run_id = self.ids("A")[0]
+        home = self.work.parent / "home"
+        (home / ".claude/skills/demo").mkdir(parents=True)
+        self.finish_all(extra={run_id: [("Bash", {"command": "cd ~ && ls"}),
+                                        ("Bash", {"command": "cat .claude/skills/demo/SKILL.md"})]})
+        proc = run("opens", "--work", str(self.work), env={"HOME": str(home)})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads((self.work / "opens.json").read_text())["runs"][run_id]
+        self.assertEqual(data["leaks"], [])
+        self.assertIn(".claude/skills/demo/SKILL.md", data["opened"])
+
+    def test_a_cd_it_cannot_follow_keeps_the_last_directory(self):
+        self.build()
+        moves = ["cd -", "cd $X", "cd `pwd`"]
+        ids = self.ids("A")
+        for run_id, move in zip(ids, moves):
+            # A directory with the literal name exists, so only refusing to follow the cd keeps the shell in docs.
+            (self.work / "runs" / run_id / "repo/docs" / move[3:]).mkdir()
+        self.finish_all(extra={run_id: [("Bash", {"command": "cd docs"}), ("Bash", {"command": move}),
+                                        ("Bash", {"command": "cat ../AGENTS.md"})]
+                               for run_id, move in zip(ids, moves)})
+        proc = run("opens", "--work", str(self.work))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads((self.work / "opens.json").read_text())["runs"]
+        for run_id, move in zip(ids, moves):
+            self.assertEqual(data[run_id]["leaks"], [], move)
+            self.assertIn("AGENTS.md", data[run_id]["opened"], move)
+
     def test_recursive_grep_in_any_flag_form_is_a_broad_read(self):
         self.build()
         forms = {"grep -rn sub .": 1, "grep -Rl sub .": 1, "grep -nr sub .": 1, "grep -n -r sub .": 1,
