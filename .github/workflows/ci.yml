@@ -89,8 +89,12 @@ jobs:
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
-      - name: Run both hook stages over every file
-        run: |
-          pip install pre-commit
-          pre-commit run --all-files
-          pre-commit run --all-files --hook-stage pre-push
+      - name: Install pre-commit
+        run: pip install pre-commit
+      - name: Run the commit-stage hooks over every file
+        run: pre-commit run --all-files
+      # Its own step, run even when the commit stage fails, so the test
+      # suites still report on a branch that has lint findings.
+      - name: Run the push-stage hooks (every test suite) over every file
+        if: ${{ !cancelled() }}
+        run: pre-commit run --all-files --hook-stage pre-push
