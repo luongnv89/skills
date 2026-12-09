@@ -9,6 +9,10 @@ Skill **definitions** live in `skills/<name>/` (suite children in `skills/<umbre
 - Package: `python3 ~/.claude/skills/skill-creator/scripts/package_skill.py skills/<name>` (writes `dist/`)
 - Scaffold: `python3 ~/.claude/skills/skill-creator/scripts/init_skill.py <name> --path skills/`
 - Check every `meta/<name>/evals/evals.json`: `python3 scripts/validate-evals.py`
+- Install the git hooks once per clone: `pre-commit install && pre-commit install --hook-type pre-push`
+- Test one skill: `cd meta/<name> && python3 -m unittest discover -s tests -p 'test_*.py'` (stdlib `unittest`, not pytest)
+- Test the skills a branch touches: `PRE_COMMIT_FROM_REF=origin/main PRE_COMMIT_TO_REF=HEAD bash scripts/affected-tests.sh` (without the refs it runs all 19 suites, about 4 minutes)
+- Lint changed files: `pre-commit run --files <file>...` (ruff, shellcheck, bandit, gitleaks, YAML/JSON checks)
 - Trigger evals (tests the *installed* copy): `python3 scripts/run-skill-evals.py <name> --runs 3`
 - Local install: `bash install.sh`. It's an interactive TUI that installs for real, takes no flags, and needs a TTY
 - There is no npm, pnpm, make, or pytest here. Don't invent test commands.
@@ -16,10 +20,12 @@ Skill **definitions** live in `skills/<name>/` (suite children in `skills/<umbre
 ## Constraints
 - Never: edit installed skill copies (`~/.claude/skills/`, `~/.agents/skills/`) from this repo
 - Never: hand-edit `dist/`; regenerate it with `package_skill.py`
+- Never: bypass the git hooks with `--no-verify`; fix what they report (CI re-runs both hook stages on every PR)
 - Never: commit `*-workspace/`, `.asm-improver/`, `.claude/scheduled_tasks.lock`, secrets, `.env`, or `**/credentials*`
 - Never: add non-runtime files under `skills/`; they ship with every installed copy. A skill's `docs/`, `evals/` and `tests/` go in `meta/<name>/`, mirroring the `skills/` path; eval fixtures go in `eval-fixtures/<name>/`
 - Prefer SKILL.md frontmatter top-level keys `name`, `description`, `license`, `metadata`, with `version`, `effort`, `dependencies` (comma-separated string) and `compatibility` under `metadata`; older skills that keep `effort`, `dependencies` or `compatibility` at the top level are fine (released asm versions read `dependencies` only there)
 - Never: commit or push without an explicit user request (drafting the message is fine)
+- Ask first: adding to `.gitleaksignore`, `bandit-baseline.json` or an inline `# nosec`; a real secret is rotated, never baselined
 - Ask first: destructive ops (`rm -rf`, `git reset --hard`, force-push, branch delete)
 - Ask first: a change that touches more than one skill
 
