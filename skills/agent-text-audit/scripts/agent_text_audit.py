@@ -1458,15 +1458,10 @@ def run_probes(probes, repo, timeout):
     results = []
     for probe in probes:
         try:
-            proc = subprocess.run(
-                probe["cmd"],
-                shell=True,
-                cwd=str(repo),
-                capture_output=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-            )
+            # fmt: off
+            proc = subprocess.run(probe["cmd"], shell=True, cwd=str(repo), capture_output=True,
+                                  encoding="utf-8", errors="replace", timeout=timeout)
+            # fmt: on
             code, tail = proc.returncode, (proc.stdout + proc.stderr)[-2000:]
         except subprocess.TimeoutExpired:
             code, tail = 124, "timed out after %ds" % timeout
