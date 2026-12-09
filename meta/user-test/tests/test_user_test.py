@@ -404,7 +404,7 @@ class CheckpointTests(Base):
         code, _, err = ut("checkpoint", "save", "--run-dir", run_dir, "--fix", "f-1", "../outside.txt")
         self.assertEqual(code, 2)
         code, _, err = ut("checkpoint", "save", "--run-dir", run_dir, "--fix", "f-1",
-                          str(run_dir.relative_to(self.root) / "run.json"))
+                          str(run_dir.relative_to(self.root.resolve()) / "run.json"))
         self.assertEqual(code, 2)
         code, _, err = ut("checkpoint", "restore", "--run-dir", run_dir, "--fix", "never-saved")
         self.assertEqual(code, 2)
