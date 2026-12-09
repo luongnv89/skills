@@ -359,10 +359,10 @@ def check_workflows(root, out):
             continue
         for start, end in step_blocks(lines):
             block = lines[start:end]
-            if any("cache-from" in l for l in block):
+            if any("cache-from" in line for line in block):
                 continue
-            for n, l in enumerate(block, start + 1):
-                if BUILD.search(l):
+            for n, line in enumerate(block, start + 1):
+                if BUILD.search(line):
                     out.append(f".github/workflows/{clean(name, None)}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer")
                     break
 
@@ -375,11 +375,11 @@ def step_blocks(lines):
 
     Indentation-based, no YAML parser, one pass. Lines outside any steps list form blocks of their own."""
     bounds, steps_ind, item_ind = [0], None, None
-    for n, l in enumerate(lines):
-        s = l.lstrip(" ")
+    for n, line in enumerate(lines):
+        s = line.lstrip(" ")
         if not s.strip() or s.startswith("#"):
             continue
-        i = len(l) - len(s)
+        i = len(line) - len(s)
         is_item = s.startswith("-") and steps_ind is not None and i >= steps_ind and item_ind in (None, i)
         if steps_ind is not None and not is_item and (i < steps_ind or (i == steps_ind and not s.startswith("-"))):
             bounds.append(n)  # left the steps list

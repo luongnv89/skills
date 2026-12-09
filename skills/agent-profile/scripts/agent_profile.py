@@ -197,7 +197,7 @@ def _opencode_models(bin_path):
     ok, out, err = probe([bin_path, "models"], retries=1)
     if not ok:
         return [], "opencode models", None, err
-    ids = [l.strip() for l in out.splitlines() if re.match(r"^[\w.\-]+/[\w.\-:]+$", l.strip())]
+    ids = [line.strip() for line in out.splitlines() if re.match(r"^[\w.\-]+/[\w.\-:]+$", line.strip())]
     return [{"id": i, "thinking": None, "note": ""} for i in ids], "opencode models", True, ""
 
 
@@ -1040,9 +1040,15 @@ def cmd_stop(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("detect"); s.add_argument("--harness", action="append", choices=list(ADAPTERS)); s.add_argument("--json", action="store_true")
-    s = sub.add_parser("list"); s.add_argument("--project"); s.add_argument("--json", action="store_true")
-    s = sub.add_parser("show"); s.add_argument("name"); s.add_argument("--project")
+    s = sub.add_parser("detect")
+    s.add_argument("--harness", action="append", choices=list(ADAPTERS))
+    s.add_argument("--json", action="store_true")
+    s = sub.add_parser("list")
+    s.add_argument("--project")
+    s.add_argument("--json", action="store_true")
+    s = sub.add_parser("show")
+    s.add_argument("name")
+    s.add_argument("--project")
     s = sub.add_parser("save")
     for f in ("--name", "--harness", "--model"):
         s.add_argument(f, required=True)
@@ -1050,19 +1056,30 @@ def main():
         s.add_argument(f)
     s.add_argument("--permissions", choices=PERMISSIONS, default="edits")
     s.add_argument("--scope", choices=("global", "project"), default="global")
-    s.add_argument("--replace", action="store_true"); s.add_argument("--typed-model", action="store_true")
-    s = sub.add_parser("delete"); s.add_argument("name"); s.add_argument("--scope", choices=("global", "project"), required=True); s.add_argument("--project")
+    s.add_argument("--replace", action="store_true")
+    s.add_argument("--typed-model", action="store_true")
+    s = sub.add_parser("delete")
+    s.add_argument("name")
+    s.add_argument("--scope", choices=("global", "project"), required=True)
+    s.add_argument("--project")
     for c in ("command", "run"):
-        s = sub.add_parser(c); s.add_argument("name"); s.add_argument("--prompt-file", required=True)
-        s.add_argument("--cwd", default=os.getcwd()); s.add_argument("--project")
+        s = sub.add_parser(c)
+        s.add_argument("name")
+        s.add_argument("--prompt-file", required=True)
+        s.add_argument("--cwd", default=os.getcwd())
+        s.add_argument("--project")
         if c == "run":
             s.add_argument("--background", action="store_true")
             s.add_argument("--timeout", type=int,
                            help=f"seconds; default {FOREGROUND_TIMEOUT} foreground, {BACKGROUND_TIMEOUT} background")
             s.add_argument("--confirm-full", action="store_true")
-    s = sub.add_parser("status"); s.add_argument("run_dir")
-    s = sub.add_parser("stop"); s.add_argument("run_dir")
-    s = sub.add_parser("_execute"); s.add_argument("run_dir"); s.add_argument("--timeout", type=int, default=BACKGROUND_TIMEOUT)
+    s = sub.add_parser("status")
+    s.add_argument("run_dir")
+    s = sub.add_parser("stop")
+    s.add_argument("run_dir")
+    s = sub.add_parser("_execute")
+    s.add_argument("run_dir")
+    s.add_argument("--timeout", type=int, default=BACKGROUND_TIMEOUT)
     a = ap.parse_args()
 
     if a.cmd == "detect":

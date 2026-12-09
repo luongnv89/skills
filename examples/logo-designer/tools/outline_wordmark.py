@@ -23,7 +23,6 @@ Usage:
 Prints the metrics and the final d-string to stdout. Re-runnable.
 """
 import argparse
-import os
 
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont

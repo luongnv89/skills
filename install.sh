@@ -75,6 +75,7 @@ discover_skills() {
 # ─── Interactive checkbox list (Bash 3.2 compatible) ────────────────────────
 # Usage: checkbox_select <title> <items_array_name> <descs_array_name> <selection_array_name>
 # Modifies the selection array in-place (0/1 values) via eval.
+# shellcheck disable=SC2154  # count/sel_val/item_val/desc_val/cur_val are declared via eval "local ..."
 checkbox_select() {
   local title="$1"
   local items_name=$2
@@ -428,12 +429,19 @@ main() {
   # ── Step 1: Select skills ──
   # Build tool descriptions for display (empty — tools have no extra desc)
   local TOOL_DESCS=()
+  # shellcheck disable=SC2088  # display label, the tilde is not meant to expand
   TOOL_DESCS+=("~/.claude/skills/")
+  # shellcheck disable=SC2088  # display label, the tilde is not meant to expand
   TOOL_DESCS+=("~/.agents/skills/ + .cursor/rules/")
+  # shellcheck disable=SC2088  # display label, the tilde is not meant to expand
   TOOL_DESCS+=("~/.agents/skills/ + .windsurf/rules/")
+  # shellcheck disable=SC2088  # display label, the tilde is not meant to expand
   TOOL_DESCS+=("~/.agents/skills/ + .github/instructions/")
+  # shellcheck disable=SC2088  # display label, the tilde is not meant to expand
   TOOL_DESCS+=("~/.agents/skills/ + ~/.codex/AGENTS.md")
+  # shellcheck disable=SC2088  # display label, the tilde is not meant to expand
   TOOL_DESCS+=("~/.agents/skills/")
+  # shellcheck disable=SC2088  # display label, the tilde is not meant to expand
   TOOL_DESCS+=("~/.agents/skills/")
 
   # Initialise tool selection array
@@ -442,7 +450,9 @@ main() {
   done
 
   # Prepend "Install All" option
+  # shellcheck disable=SC2034  # read by name via eval in checkbox_select/radio_select
   local ALL_SKILLS=("Install All" "${SKILLS[@]}")
+  # shellcheck disable=SC2034  # read by name via eval in checkbox_select/radio_select
   local ALL_SKILL_DESCS=("Select/deselect all skills at once" "${SKILL_DESCS[@]}")
   local ALL_SKILL_SEL=(0)
   for (( i = 0; i < ${#SKILLS[@]}; i++ )); do
@@ -474,7 +484,9 @@ main() {
 
   # ── Step 2: Select tools ──
   # Prepend "Install All" option for tools
+  # shellcheck disable=SC2034  # read by name via eval in checkbox_select/radio_select
   local ALL_TOOLS=("Install All" "${TOOLS[@]}")
+  # shellcheck disable=SC2034  # read by name via eval in checkbox_select/radio_select
   local ALL_TOOL_DESCS=("Select all tools (shared .agents/skills/ + symlinks)" "${TOOL_DESCS[@]}")
   local ALL_TOOL_SEL=(0)
   for (( i = 0; i < ${#TOOLS[@]}; i++ )); do
@@ -505,7 +517,9 @@ main() {
   fi
 
   # ── Step 3: Select installation scope ──
+  # shellcheck disable=SC2034  # read by name via eval in checkbox_select/radio_select
   local SCOPE_ITEMS=("Global" "Project")
+  # shellcheck disable=SC2034  # read by name via eval in checkbox_select/radio_select
   local SCOPE_DESCS=("Install to ~/  (available in all projects)" "Install to ./  (current project only)")
   local SCOPE_CHOICE=0
 

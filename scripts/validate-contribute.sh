@@ -8,7 +8,7 @@ MODE="check"
 [ "${1:-}" = "--check" ] && MODE="check"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
+cd "$ROOT" || exit 1
 
 fail=0
 ok()   { printf '[CHECK] %-44s OK\n' "$1"; }

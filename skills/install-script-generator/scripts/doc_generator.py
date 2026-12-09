@@ -110,7 +110,7 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
     lines.extend(["", "---", "", "## Quick Start", ""])
 
     # Quick start section
-    lines.append(f"### Verify Installation")
+    lines.append("### Verify Installation")
     lines.append("")
     lines.append("```bash")
     lines.append(f"{target} --version")
@@ -121,10 +121,10 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
     lines.extend([
         "### Basic Usage",
         "",
-        f"```bash",
+        "```bash",
         f"# Check {target} help",
         f"{target} --help",
-        f"```",
+        "```",
         "",
     ])
 
@@ -215,13 +215,13 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
     if plan:
         pm = plan.get("package_manager", "")
         if pm == "brew":
-            lines.append(f"```bash")
+            lines.append("```bash")
             lines.append(f"brew reinstall {target}")
-            lines.append(f"```")
+            lines.append("```")
         elif pm == "apt":
-            lines.append(f"```bash")
+            lines.append("```bash")
             lines.append(f"sudo apt remove {target} && sudo apt install {target}")
-            lines.append(f"```")
+            lines.append("```")
 
     lines.append("")
 

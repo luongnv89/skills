@@ -173,7 +173,7 @@ def get_cpu_info():
     elif system == "Windows":
         wmic = run_command("wmic cpu get name", shell=True)
         if wmic:
-            lines = [l.strip() for l in wmic.split('\n') if l.strip() and l.strip() != "Name"]
+            lines = [line.strip() for line in wmic.split('\n') if line.strip() and line.strip() != "Name"]
             if lines:
                 info["model"] = lines[0]
 

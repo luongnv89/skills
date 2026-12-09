@@ -433,4 +433,3 @@ The `appstore-review-checker` skill is **mature and comprehensive**. The 2026 Ap
 ✅ Provide more granular guidance for regulated categories (health, kids, crypto)
 
 **Estimated implementation effort:** 4-6 hours for full implementation, testing, and documentation.
-

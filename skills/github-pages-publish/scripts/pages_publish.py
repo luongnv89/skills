@@ -192,7 +192,10 @@ def cmd_log_init(a):
 def cmd_log(a):
     if not os.path.exists(a.file):
         die(2, "log file %s does not exist" % a.file, "run `log-init` first and pass its path")
-    cell = lambda s: (s or "").replace("|", "\\|").replace("\n", " ")
+
+    def cell(s):
+        return (s or "").replace("|", "\\|").replace("\n", " ")
+
     now = dt.datetime.now(dt.timezone.utc).strftime("%H:%M:%S")
     with open(a.file, "a") as f:
         f.write("| %s | %s | %s | %s | %s |\n" % (now, cell(a.step), a.status.upper(), cell(a.msg),
@@ -615,7 +618,7 @@ def cmd_sync_site(a):
     if new_paths:
         chk = subprocess.run(["git", "-C", repo, "check-ignore", "--no-index", "--stdin"],
                              input="\n".join(new_paths) + "\n", capture_output=True, text=True)
-        ignored = [l for l in chk.stdout.splitlines() if l]
+        ignored = [line for line in chk.stdout.splitlines() if line]
     manifest_changed = (prev is None or moved_from is not None or sorted(prev.get("files", [])) != new_files
                         or bool(added or changed or deleted))
     if not a.dry_run:
@@ -847,34 +850,59 @@ def cmd_verify(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    p = sp.add_parser("log-init"); p.add_argument("--dir", default=".pages-publish"); p.add_argument("--request")
+    p = sp.add_parser("log-init")
+    p.add_argument("--dir", default=".pages-publish")
+    p.add_argument("--request")
     p.set_defaults(fn=cmd_log_init)
-    p = sp.add_parser("log"); p.add_argument("--file", required=True); p.add_argument("--step", required=True)
+    p = sp.add_parser("log")
+    p.add_argument("--file", required=True)
+    p.add_argument("--step", required=True)
     p.add_argument("--status", required=True, choices=["pass", "fail", "skip", "info", "ask"])
-    p.add_argument("--msg", required=True); p.add_argument("--cmd"); p.set_defaults(fn=cmd_log)
-    p = sp.add_parser("preflight"); p.add_argument("--repo", required=True); p.set_defaults(fn=cmd_preflight)
-    p = sp.add_parser("check-site"); p.add_argument("--dir", required=True)
+    p.add_argument("--msg", required=True)
+    p.add_argument("--cmd")
+    p.set_defaults(fn=cmd_log)
+    p = sp.add_parser("preflight")
+    p.add_argument("--repo", required=True)
+    p.set_defaults(fn=cmd_preflight)
+    p = sp.add_parser("check-site")
+    p.add_argument("--dir", required=True)
     p.add_argument("--project-site", nargs="?", const="", metavar="REPO",
                    help="site is served under /<REPO>/; links already under that base stay valid")
-    p.add_argument("--fix-root-links", action="store_true"); p.set_defaults(fn=cmd_check_site)
-    p = sp.add_parser("sync-site"); p.add_argument("--src", required=True); p.add_argument("--repo-dir", required=True)
-    p.add_argument("--site-dir", required=True); p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--fix-root-links", action="store_true")
+    p.set_defaults(fn=cmd_check_site)
+    p = sp.add_parser("sync-site")
+    p.add_argument("--src", required=True)
+    p.add_argument("--repo-dir", required=True)
+    p.add_argument("--site-dir", required=True)
+    p.add_argument("--dry-run", action="store_true")
     p.add_argument("--move-from", help="previous site folder to move away from (deletes its published files)")
-    p.add_argument("--paths-out", help="append changed repo paths to this file"); p.set_defaults(fn=cmd_sync_site)
-    p = sp.add_parser("workflow"); p.add_argument("--repo-dir", required=True); p.add_argument("--site-dir", required=True)
-    p.add_argument("--branch", required=True); p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--paths-out", help="append changed repo paths to this file")
+    p.set_defaults(fn=cmd_sync_site)
+    p = sp.add_parser("workflow")
+    p.add_argument("--repo-dir", required=True)
+    p.add_argument("--site-dir", required=True)
+    p.add_argument("--branch", required=True)
+    p.add_argument("--dry-run", action="store_true")
     p.add_argument("--offline", action="store_true", help="use pinned fallback action versions")
     p.add_argument("--keep-versions", action="store_true", help="keep action majors already in the workflow")
     p.add_argument("--paths-out", help="append the workflow path to this file when it changes")
     p.set_defaults(fn=cmd_workflow)
-    p = sp.add_parser("configure"); p.add_argument("--repo", required=True); p.add_argument("--dry-run", action="store_true")
+    p = sp.add_parser("configure")
+    p.add_argument("--repo", required=True)
+    p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_configure)
-    p = sp.add_parser("verify"); p.add_argument("--repo", required=True); p.add_argument("--repo-dir", required=True)
-    p.add_argument("--site-dir", required=True); p.add_argument("--workflow", default="pages.yml")
-    p.add_argument("--sha", help="commit to verify (default: HEAD of --repo-dir)"); p.add_argument("--url")
+    p = sp.add_parser("verify")
+    p.add_argument("--repo", required=True)
+    p.add_argument("--repo-dir", required=True)
+    p.add_argument("--site-dir", required=True)
+    p.add_argument("--workflow", default="pages.yml")
+    p.add_argument("--sha", help="commit to verify (default: HEAD of --repo-dir)")
+    p.add_argument("--url")
     p.add_argument("--event", help="only runs from this event, e.g. workflow_dispatch")
-    p.add_argument("--run-timeout", type=int, default=900); p.add_argument("--live-timeout", type=int, default=600)
-    p.add_argument("--max-files", type=int, default=100); p.set_defaults(fn=cmd_verify)
+    p.add_argument("--run-timeout", type=int, default=900)
+    p.add_argument("--live-timeout", type=int, default=600)
+    p.add_argument("--max-files", type=int, default=100)
+    p.set_defaults(fn=cmd_verify)
     a = ap.parse_args()
     a.fn(a)
 

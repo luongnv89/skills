@@ -112,7 +112,7 @@ class Fixture(unittest.TestCase):
                 {"type": "tool_result", "tool_use_id": "tu_%d" % number, "is_error": len(call) > 2, "content": "out"}]}})
         if finish:
             lines.append({"type": "result", "subtype": "success", "is_error": error, "result": "done"})
-        (self.work / "runs" / run_id / "transcript.jsonl").write_text("\n".join(json.dumps(l) for l in lines) + "\n")
+        (self.work / "runs" / run_id / "transcript.jsonl").write_text("\n".join(json.dumps(record) for record in lines) + "\n")
 
     def finish_all(self, solved=("A", "B", "C"), extra=None):
         """Give every run a clean transcript; runs of the solved conditions also implement the task."""

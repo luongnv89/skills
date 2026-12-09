@@ -195,7 +195,8 @@ def validate_single_row(data: dict, tolerance: int = 1) -> None:
     for k in ("x", "y", "width", "height"):
         if k not in area:
             raise SystemExit(f"layout 'area' rect missing {k}")
-    ax = _finite_float(area["x"], "area x"); ay = _finite_float(area["y"], "area y")
+    ax = _finite_float(area["x"], "area x")
+    ay = _finite_float(area["y"], "area y")
     aw = _finite_float(area["width"], "area width", positive=True)
     ah = _finite_float(area["height"], "area height", positive=True)
 
@@ -213,7 +214,8 @@ def validate_single_row(data: dict, tolerance: int = 1) -> None:
         for k in ("x", "y", "width", "height"):
             if k not in rect:
                 raise SystemExit(f"pane {pid!r} rect missing {k}")
-        x = _finite_float(rect["x"], f"pane {pid!r} x"); y = _finite_float(rect["y"], f"pane {pid!r} y")
+        x = _finite_float(rect["x"], f"pane {pid!r} x")
+        y = _finite_float(rect["y"], f"pane {pid!r} y")
         w = _finite_float(rect["width"], f"pane {pid!r} width", positive=True)
         h = _finite_float(rect["height"], f"pane {pid!r} height", positive=True)
         rects.append((x, y, w, h, str(pid)))

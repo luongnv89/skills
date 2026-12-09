@@ -132,7 +132,6 @@ def generate_plan(target, env_info, dependencies=None):
     system = os_info.get("system", "").lower()
     summary = env_info.get("summary", {})
     pm = summary.get("primary_package_manager")
-    has_sudo = summary.get("has_sudo", False)
 
     plan = {
         "target": target,

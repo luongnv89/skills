@@ -258,7 +258,10 @@ def blank_frames(ffmpeg: str, path: Path, count: int) -> list[str]:
 def loop_seam(frames: dict[int, Image.Image], last: int) -> tuple[list[str], str]:
     """A loop seam jumping more than twice the neighboring frame steps fails."""
     gray = {i: im.convert("L").resize((480, round(480 * im.height / im.width))) for i, im in frames.items()}
-    diff = lambda a, b: ImageStat.Stat(ImageChops.difference(gray[a], gray[b])).mean[0]
+
+    def diff(a, b):
+        return ImageStat.Stat(ImageChops.difference(gray[a], gray[b])).mean[0]
+
     problems = []
     seam, near = diff(last, 0), max(diff(0, 1), diff(last - 1, last))
     if seam > 2 * near + 1.0:
@@ -344,7 +347,10 @@ def creative_split(d: Path) -> tuple[list[Path], list[tuple[str, str]], dict | N
         prints = files if isinstance(files, dict) else {}
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         variants, prints = None, None  # no record: any lowercase id folder may be a variant
-    kit_name = lambda p: p.suffix.lower() in IMAGE_EXT + VIDEO_EXT and p.stem.split("-")[0] in KINDS
+
+    def kit_name(p):
+        return p.suffix.lower() in IMAGE_EXT + VIDEO_EXT and p.stem.split("-")[0] in KINDS
+
     kit, foreign = [], []
 
     def other(p: Path) -> None:

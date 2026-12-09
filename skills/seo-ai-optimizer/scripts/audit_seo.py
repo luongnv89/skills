@@ -11,7 +11,6 @@ Usage:
 
 import argparse
 import sys
-import os
 import re
 import json
 import urllib.parse
