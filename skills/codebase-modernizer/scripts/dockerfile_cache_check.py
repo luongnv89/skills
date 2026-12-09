@@ -7,6 +7,7 @@ Finds Dockerfiles and GitHub workflows under REPO_DIR and prints one line per
 finding: `path:line  FINDING-ID  message`. Exit 0 always; it never writes.
 Findings are heuristics: read each cited line before reporting it.
 """
+
 import fnmatch
 import json
 import os
@@ -15,19 +16,65 @@ import shlex
 import signal
 import sys
 
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "vendor", "target", "dist", "build"}
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "vendor",
+    "target",
+    "dist",
+    "build",
+}
 
 # Files that may be copied before the dependency install without busting it.
 MANIFESTS = [
-    "package.json", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", ".yarnrc.yml",
-    ".yarnrc", ".npmrc", "pnpm-lock.yaml", "pnpm-workspace.yaml", "bun.lock", "bun.lockb",
-    "requirements*.txt", "constraints*.txt", "pyproject.toml", "poetry.lock", "uv.lock",
-    "pipfile", "pipfile.lock", "setup.cfg", "go.mod", "go.sum", "gemfile", "gemfile.lock",
-    "composer.json", "composer.lock", "cargo.toml", "cargo.lock", "*.csproj", "*.fsproj",
-    "*.sln", "packages.lock.json", "nuget.config", "directory.*.props", "pom.xml",
-    "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts",
-    "gradle.properties", "gradlew", "gradle", "mix.exs", "mix.lock", ".python-version",
-    ".nvmrc", ".tool-versions",
+    "package.json",
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "yarn.lock",
+    ".yarnrc.yml",
+    ".yarnrc",
+    ".npmrc",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "bun.lock",
+    "bun.lockb",
+    "requirements*.txt",
+    "constraints*.txt",
+    "pyproject.toml",
+    "poetry.lock",
+    "uv.lock",
+    "pipfile",
+    "pipfile.lock",
+    "setup.cfg",
+    "go.mod",
+    "go.sum",
+    "gemfile",
+    "gemfile.lock",
+    "composer.json",
+    "composer.lock",
+    "cargo.toml",
+    "cargo.lock",
+    "*.csproj",
+    "*.fsproj",
+    "*.sln",
+    "packages.lock.json",
+    "nuget.config",
+    "directory.*.props",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "settings.gradle",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradlew",
+    "gradle",
+    "mix.exs",
+    "mix.lock",
+    ".python-version",
+    ".nvmrc",
+    ".tool-versions",
 ]
 
 INSTALL = re.compile(
@@ -47,7 +94,8 @@ APT_UPDATE = re.compile(r"(?<![\w-])apt(-get)?(?:\s+-\S+){0,20}\s+update")
 APT_INSTALL = re.compile(r"(?<![\w-])apt(-get)?(?:\s+-\S+){0,20}\s+install")
 MAX_BYTES = 1024 * 1024
 PER_BUILD_ARG = re.compile(
-    r"(^|_)(SHA|COMMIT(_?SHA)?|REVISION|BUILD_?(DATE|TIME|NUMBER|ID)|TIMESTAMP|SOURCE_DATE_EPOCH|CACHEBUST)(_|$)|^GIT_", re.I
+    r"(^|_)(SHA|COMMIT(_?SHA)?|REVISION|BUILD_?(DATE|TIME|NUMBER|ID)|TIMESTAMP|SOURCE_DATE_EPOCH|CACHEBUST)(_|$)|^GIT_",
+    re.I,
 )
 
 
@@ -61,7 +109,9 @@ def tool_key(inst):
 
 def install_args(match, cmd):
     """Arguments of an install up to the next command separator, at most 300 chars: bounded work per install."""
-    return re.split(r"&&|;|\|\||\n", cmd[match.end():match.end() + 300], maxsplit=1)[0].split()
+    return re.split(r"&&|;|\|\||\n", cmd[match.end() : match.end() + 300], maxsplit=1)[
+        0
+    ].split()
 
 
 def project_only(match, cmd, installed):
@@ -75,11 +125,21 @@ def project_only(match, cmd, installed):
     if tool == "uv" and low.startswith("uv sync"):
         return "uv:partial" in installed  # after uv sync --no-install-project
     if tool == "poetry":
-        return "poetry:partial" in installed or "--only-root" in words  # after poetry install --no-root
-    if tool in ("pip", "uv"):  # pip install / uv pip install of the project itself, not the requirements again
-        if any(w.startswith(("-r", "--requirement", "-c", "--constraint")) for w in words):
+        return (
+            "poetry:partial" in installed or "--only-root" in words
+        )  # after poetry install --no-root
+    if tool in (
+        "pip",
+        "uv",
+    ):  # pip install / uv pip install of the project itself, not the requirements again
+        if any(
+            w.startswith(("-r", "--requirement", "-c", "--constraint")) for w in words
+        ):
             return False
-        return any(w in (".", "./") or w.startswith(("-e", "--editable", "--no-deps")) for w in words)
+        return any(
+            w in (".", "./") or w.startswith(("-e", "--editable", "--no-deps"))
+            for w in words
+        )
     return False  # npm ci, bundle install, ... again after the copy is a full reinstall
 
 
@@ -92,12 +152,16 @@ def dependency_tool(match, cmd):
     low = inst.lower()
     if "-g" in words or "--global" in words or low.startswith("cargo install"):
         return None  # a global tool, not the project's dependencies
-    if re.match(r"pip|python|uv\s+pip", low) and not any(w.startswith(("-r", "--requirement")) for w in words):
+    if re.match(r"pip|python|uv\s+pip", low) and not any(
+        w.startswith(("-r", "--requirement")) for w in words
+    ):
         return None  # `pip install <tool>`; only `-r <file>` installs the project's dependencies
     return tool_key(inst)
 
 
-HEREDOC_SCAN = re.compile(r"(\$?\(\()|(\)\))|(?<!<)<<(?!<)-?\s*[\"']?([A-Za-z_]\w*)[\"']?")
+HEREDOC_SCAN = re.compile(
+    r"(\$?\(\()|(\)\))|(?<!<)<<(?!<)-?\s*[\"']?([A-Za-z_]\w*)[\"']?"
+)
 
 
 def heredoc_delims(joined):
@@ -190,10 +254,25 @@ MANIFEST_RE = re.compile("|".join(fnmatch.translate(pat) for pat in MANIFESTS))
 
 
 # Concrete names for testing a glob source: each manifest, with any wildcard filled in.
-MANIFEST_NAMES = sorted({p.replace("*", "-dev") for p in MANIFESTS} | {p.replace("*", "") for p in MANIFESTS})
+MANIFEST_NAMES = sorted(
+    {p.replace("*", "-dev") for p in MANIFESTS}
+    | {p.replace("*", "") for p in MANIFESTS}
+)
 # A glob that also matches one of these copies source code, not just manifests (e.g. `*`, `*.*`).
-SOURCE_NAMES = ["main.py", "app.py", "index.js", "index.ts", "main.go", "main.rs", "program.cs", "src", "app", "lib",
-                "readme.md", "dockerfile"]
+SOURCE_NAMES = [
+    "main.py",
+    "app.py",
+    "index.js",
+    "index.ts",
+    "main.go",
+    "main.rs",
+    "program.cs",
+    "src",
+    "app",
+    "lib",
+    "readme.md",
+    "dockerfile",
+]
 
 
 def is_manifest(src):
@@ -204,7 +283,8 @@ def is_manifest(src):
         return False
     # Glob source (e.g. package*.json): bounded work, about 100 fnmatch calls on a short pattern.
     return any(fnmatch.fnmatchcase(n, base) for n in MANIFEST_NAMES) and not any(
-        fnmatch.fnmatchcase(n, base) for n in SOURCE_NAMES)
+        fnmatch.fnmatchcase(n, base) for n in SOURCE_NAMES
+    )
 
 
 def is_context_copy(src):
@@ -214,17 +294,23 @@ def is_context_copy(src):
     return not is_manifest(s)
 
 
-ANSI = re.compile(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)?|(\x1b\[|\x9b)[0-?]*[ -/]*[@-~]?|\x1b[@-_]?")
+ANSI = re.compile(
+    r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)?|(\x1b\[|\x9b)[0-?]*[ -/]*[@-~]?|\x1b[@-_]?"
+)
 
 
 def clean(text, limit=120):
     """Drop terminal escape sequences and control characters (incl. bidi) from echoed text; paths are not truncated."""
-    kept = "".join(c for c in ANSI.sub("", str(text)) if c.isprintable() or c == "\u00a0")
+    kept = "".join(
+        c for c in ANSI.sub("", str(text)) if c.isprintable() or c == "\u00a0"
+    )
     return kept[:limit] if limit else kept
 
 
 def report_copy(rel, dirty, inst, line, out):
-    rust = " (Rust: the stub-target variant)" if inst.lower().startswith("cargo") else ""
+    rust = (
+        " (Rust: the stub-target variant)" if inst.lower().startswith("cargo") else ""
+    )
     out.append(
         f"{rel}:{dirty[0]}  COPY-BEFORE-INSTALL  copies `{clean(dirty[1])}` before `{clean(inst)}` at line {line};"
         f" every change under it reinstalls (rule 2{rust})"
@@ -233,7 +319,9 @@ def report_copy(rel, dirty, inst, line, out):
 
 def check_dockerfile(path, rel, out):
     if os.path.getsize(path) > MAX_BYTES:
-        out.append(f"{rel}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB; read it by hand")
+        out.append(
+            f"{rel}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB; read it by hand"
+        )
         return
     with open(path, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
@@ -243,7 +331,9 @@ def check_dockerfile(path, rel, out):
     pending = []  # per-build ARG/ENV (line, name) not yet reported against any install
     waiting = []  # per-build ARG/ENV reported against a system install, awaiting a language install
     in_stage = False
-    installed = set()  # tools that installed dependencies in this stage before its first source copy
+    installed = (
+        set()
+    )  # tools that installed dependencies in this stage before its first source copy
     copies = {}  # copy line -> (src, install, install line, is a language install); one finding per copy
     args = {}  # per-build ARG/ENV line -> (name, install, install line, is a language install)
     for line, word, rest in logical_lines(text):
@@ -253,8 +343,14 @@ def check_dockerfile(path, rel, out):
             toks = rest.split()
             toks = [t for t in toks if not t.startswith("--")]
             base = toks[0].lower() if toks else ""
-            alias = toks[2].lower() if len(toks) >= 3 and toks[1].lower() == "as" else f"#{len(stages)}"
-            dirty, installed = stages.get(base, (None, set()))  # FROM an earlier stage inherits its copies
+            alias = (
+                toks[2].lower()
+                if len(toks) >= 3 and toks[1].lower() == "as"
+                else f"#{len(stages)}"
+            )
+            dirty, installed = stages.get(
+                base, (None, set())
+            )  # FROM an earlier stage inherits its copies
             installed = set(installed)
             pending, waiting = [], []
             in_stage = True
@@ -288,7 +384,9 @@ def check_dockerfile(path, rel, out):
         if word == "RUN":
             cmd = re.sub(r"--mount=\S+|--network=\S+|--security=\S+", "", rest)
             if APT_UPDATE.search(cmd) and not APT_INSTALL.search(cmd):
-                out.append(f"{rel}:{line}  APT-SPLIT  `apt-get update` without `install` in the same RUN (rule 4)")
+                out.append(
+                    f"{rel}:{line}  APT-SPLIT  `apt-get update` without `install` in the same RUN (rule 4)"
+                )
             found = list(INSTALL.finditer(cmd))
             installs = [x.group(0).strip() for x in found]
             if installs:
@@ -300,11 +398,19 @@ def check_dockerfile(path, rel, out):
                         if tool:
                             installed.add(tool)
                             words = install_args(x, cmd)
-                            if (tool == "uv" and ("--no-install-project" in words or "--no-install-workspace" in words)) \
-                                    or (tool == "poetry" and "--no-root" in words):
+                            if (
+                                tool == "uv"
+                                and (
+                                    "--no-install-project" in words
+                                    or "--no-install-workspace" in words
+                                )
+                            ) or (tool == "poetry" and "--no-root" in words):
                                 installed.add(tool + ":partial")
-                elif lang and all(project_only(x, cmd, installed) for x in found
-                                  if not SYSTEM_INSTALL.match(x.group(0).strip())):
+                elif lang and all(
+                    project_only(x, cmd, installed)
+                    for x in found
+                    if not SYSTEM_INSTALL.match(x.group(0).strip())
+                ):
                     pass  # two-phase layout: dependencies were installed before the source copy (rule 2)
                 else:
                     seen = copies.get(dirty[0])
@@ -327,20 +433,30 @@ def check_dockerfile(path, rel, out):
             f" `{clean(inst)}` at line {inst_line}; a new value reruns it (rule 6)"
         )
     d = os.path.dirname(path)
-    if not (os.path.exists(os.path.join(d, ".dockerignore")) or os.path.exists(path + ".dockerignore")):
-        out.append(f"{rel}:1  NO-DOCKERIGNORE  no .dockerignore beside it (assumes the build context is its folder; rule 3)")
+    if not (
+        os.path.exists(os.path.join(d, ".dockerignore"))
+        or os.path.exists(path + ".dockerignore")
+    ):
+        out.append(
+            f"{rel}:1  NO-DOCKERIGNORE  no .dockerignore beside it (assumes the build context is its folder; rule 3)"
+        )
 
 
 def check_workflows(root, out):
     wdir = os.path.join(root, ".github", "workflows")
     real_root = os.path.realpath(root)
     real_wdir = os.path.realpath(wdir)
-    if not os.path.isdir(real_wdir) or os.path.commonpath([real_wdir, real_root]) != real_root:
+    if (
+        not os.path.isdir(real_wdir)
+        or os.path.commonpath([real_wdir, real_root]) != real_root
+    ):
         return  # absent, or a symlink out of the repo
     try:
         names = sorted(os.listdir(wdir))
     except OSError as exc:
-        out.append(f".github/workflows:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
+        out.append(
+            f".github/workflows:1  UNREADABLE  {exc.strerror or type(exc).__name__}"
+        )
         return
     for name in names:
         if not name.endswith((".yml", ".yaml")):
@@ -350,12 +466,16 @@ def check_workflows(root, out):
             continue
         try:
             if os.path.getsize(path) > MAX_BYTES:
-                out.append(f".github/workflows/{clean(name, None)}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB")
+                out.append(
+                    f".github/workflows/{clean(name, None)}:1  UNREADABLE  larger than {MAX_BYTES // 1024} KiB"
+                )
                 continue
             with open(path, encoding="utf-8", errors="replace") as fh:
                 lines = fh.read().splitlines()
         except OSError as exc:
-            out.append(f".github/workflows/{clean(name, None)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
+            out.append(
+                f".github/workflows/{clean(name, None)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}"
+            )
             continue
         for start, end in step_blocks(lines):
             block = lines[start:end]
@@ -363,11 +483,15 @@ def check_workflows(root, out):
                 continue
             for n, line in enumerate(block, start + 1):
                 if BUILD.search(line):
-                    out.append(f".github/workflows/{clean(name, None)}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer")
+                    out.append(
+                        f".github/workflows/{clean(name, None)}:{n}  CI-NO-CACHE  image build with no cache-from; every run rebuilds every layer"
+                    )
                     break
 
 
-BUILD = re.compile(r"docker/build-push-action|docker\s+(buildx\s+)?build\b|docker\s+compose\s+build")
+BUILD = re.compile(
+    r"docker/build-push-action|docker\s+(buildx\s+)?build\b|docker\s+compose\s+build"
+)
 
 
 def step_blocks(lines):
@@ -380,8 +504,17 @@ def step_blocks(lines):
         if not s.strip() or s.startswith("#"):
             continue
         i = len(line) - len(s)
-        is_item = s.startswith("-") and steps_ind is not None and i >= steps_ind and item_ind in (None, i)
-        if steps_ind is not None and not is_item and (i < steps_ind or (i == steps_ind and not s.startswith("-"))):
+        is_item = (
+            s.startswith("-")
+            and steps_ind is not None
+            and i >= steps_ind
+            and item_ind in (None, i)
+        )
+        if (
+            steps_ind is not None
+            and not is_item
+            and (i < steps_ind or (i == steps_ind and not s.startswith("-")))
+        ):
             bounds.append(n)  # left the steps list
             steps_ind = item_ind = None
         if re.match(r"steps\s*:\s*(#.*)?$", s):
@@ -413,8 +546,10 @@ def main():
             low = f.lower()
             if low.endswith((".dockerignore", ".md")):
                 continue
-            if low in ("dockerfile", "containerfile") or low.startswith(("dockerfile.", "containerfile.")) or low.endswith(
-                (".dockerfile", ".containerfile")
+            if (
+                low in ("dockerfile", "containerfile")
+                or low.startswith(("dockerfile.", "containerfile."))
+                or low.endswith((".dockerfile", ".containerfile"))
             ):
                 p = os.path.join(dirpath, f)
                 if not inside_regular_file(p, root):
@@ -423,9 +558,13 @@ def main():
                 try:
                     check_dockerfile(p, clean(os.path.relpath(p, root), None), out)
                 except OSError as exc:
-                    out.append(f"{clean(os.path.relpath(p, root), None)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}")
+                    out.append(
+                        f"{clean(os.path.relpath(p, root), None)}:1  UNREADABLE  {exc.strerror or type(exc).__name__}"
+                    )
     check_workflows(root, out)
-    print(f"# {found} Dockerfile(s) checked; {len(out)} finding(s). Heuristic: read each cited line.")
+    print(
+        f"# {found} Dockerfile(s) checked; {len(out)} finding(s). Heuristic: read each cited line."
+    )
     for line in out:
         print(line)
 

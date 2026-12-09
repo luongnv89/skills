@@ -14,6 +14,7 @@ from pathlib import Path
 # Try to use PyYAML if available
 try:
     import yaml
+
     HAS_YAML = True
 except ImportError:
     HAS_YAML = False
@@ -26,12 +27,12 @@ def yaml_load(content):
     else:
         # Basic YAML parsing for simple structures
         result = {}
-        for line in content.split('\n'):
-            if ':' in line and not line.strip().startswith('-'):
-                key, _, value = line.partition(':')
+        for line in content.split("\n"):
+            if ":" in line and not line.strip().startswith("-"):
+                key, _, value = line.partition(":")
                 key = key.strip()
                 value = value.strip()
-                if value and not value.startswith('{') and not value.startswith('['):
+                if value and not value.startswith("{") and not value.startswith("["):
                     result[key] = value
         return result
 
@@ -51,7 +52,7 @@ def get_software_info(target):
                 cmd, shell=True, capture_output=True, text=True, timeout=10
             )
             if result.returncode == 0:
-                info["version"] = result.stdout.strip().split('\n')[0]
+                info["version"] = result.stdout.strip().split("\n")[0]
                 break
         except Exception:
             pass
@@ -63,7 +64,7 @@ def get_software_info(target):
                 cmd, shell=True, capture_output=True, text=True, timeout=10
             )
             if result.returncode == 0:
-                info["location"] = result.stdout.strip().split('\n')[0]
+                info["location"] = result.stdout.strip().split("\n")[0]
                 break
         except Exception:
             pass
@@ -105,7 +106,9 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
         lines.append(f"**Installation location:** `{software_info['location']}`")
     if plan:
         lines.append(f"**Platform:** {plan.get('platform', 'Unknown')}")
-        lines.append(f"**Package manager used:** {plan.get('package_manager', 'Unknown')}")
+        lines.append(
+            f"**Package manager used:** {plan.get('package_manager', 'Unknown')}"
+        )
 
     lines.extend(["", "---", "", "## Quick Start", ""])
 
@@ -118,50 +121,58 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
     lines.append("")
 
     # Common commands section
-    lines.extend([
-        "### Basic Usage",
-        "",
-        "```bash",
-        f"# Check {target} help",
-        f"{target} --help",
-        "```",
-        "",
-    ])
+    lines.extend(
+        [
+            "### Basic Usage",
+            "",
+            "```bash",
+            f"# Check {target} help",
+            f"{target} --help",
+            "```",
+            "",
+        ]
+    )
 
     # Help output if available
     if software_info["help_output"]:
-        lines.extend([
-            "---",
-            "",
-            "## Available Commands",
-            "",
-            "```",
-            software_info["help_output"][:1500],
-            "```",
-            "",
-        ])
+        lines.extend(
+            [
+                "---",
+                "",
+                "## Available Commands",
+                "",
+                "```",
+                software_info["help_output"][:1500],
+                "```",
+                "",
+            ]
+        )
 
     # Platform-specific notes
-    lines.extend([
-        "---",
-        "",
-        "## Platform-Specific Notes",
-        "",
-    ])
+    lines.extend(
+        [
+            "---",
+            "",
+            "## Platform-Specific Notes",
+            "",
+        ]
+    )
 
     if env_info:
         os_info = env_info.get("os", {})
         system = os_info.get("system", "").lower()
 
         if system == "darwin":
-            lines.extend([
-                "### macOS",
-                "",
-                "- Configuration files are typically in `~/.config/` or `~/Library/`",
-                "- Use `brew upgrade` to update the package",
-                "- Use `brew info` to see package details",
-                "",
-            ])
+            lines.extend(
+                [
+                    "### macOS",
+                    "",
+                    "- Configuration files are typically in `~/.config/` or `~/Library/`",
+                    "- Use `brew upgrade` to update the package",
+                    "- Use `brew info` to see package details",
+                    "",
+                ]
+            )
         elif system == "linux":
             distro = os_info.get("distro_id", "linux")
             pm = env_info.get("summary", {}).get("primary_package_manager", "")
@@ -170,47 +181,55 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
             lines.append("")
 
             if pm == "apt":
-                lines.extend([
-                    "- Use `sudo apt update && sudo apt upgrade` to update packages",
-                    f"- Configuration files may be in `/etc/{target}/` or `~/.config/{target}/`",
-                    f"- Use `apt show {target}` for package information",
-                ])
+                lines.extend(
+                    [
+                        "- Use `sudo apt update && sudo apt upgrade` to update packages",
+                        f"- Configuration files may be in `/etc/{target}/` or `~/.config/{target}/`",
+                        f"- Use `apt show {target}` for package information",
+                    ]
+                )
             elif pm in ["dnf", "yum"]:
-                lines.extend([
-                    f"- Use `sudo {pm} update` to update packages",
-                    f"- Configuration files may be in `/etc/{target}/`",
-                ])
+                lines.extend(
+                    [
+                        f"- Use `sudo {pm} update` to update packages",
+                        f"- Configuration files may be in `/etc/{target}/`",
+                    ]
+                )
             lines.append("")
 
         elif system == "windows":
-            lines.extend([
-                "### Windows",
-                "",
-                "- Configuration files may be in `%APPDATA%` or `%LOCALAPPDATA%`",
-                "- Use `winget upgrade` to update packages",
-                "- Run commands in PowerShell or Command Prompt as Administrator if needed",
-                "",
-            ])
+            lines.extend(
+                [
+                    "### Windows",
+                    "",
+                    "- Configuration files may be in `%APPDATA%` or `%LOCALAPPDATA%`",
+                    "- Use `winget upgrade` to update packages",
+                    "- Run commands in PowerShell or Command Prompt as Administrator if needed",
+                    "",
+                ]
+            )
 
     # Troubleshooting section
-    lines.extend([
-        "---",
-        "",
-        "## Troubleshooting",
-        "",
-        "### Common Issues",
-        "",
-        f"**Command not found:** Ensure `{target}` is in your PATH. You may need to:",
-        "- Restart your terminal/shell",
-        "- Source your profile: `source ~/.bashrc` or `source ~/.zshrc`",
-        "- Add the installation directory to your PATH",
-        "",
-        "**Permission denied:** Try running with elevated privileges:",
-        "- Linux/macOS: `sudo <command>`",
-        "- Windows: Run as Administrator",
-        "",
-        "**Package not working correctly:** Try reinstalling:",
-    ])
+    lines.extend(
+        [
+            "---",
+            "",
+            "## Troubleshooting",
+            "",
+            "### Common Issues",
+            "",
+            f"**Command not found:** Ensure `{target}` is in your PATH. You may need to:",
+            "- Restart your terminal/shell",
+            "- Source your profile: `source ~/.bashrc` or `source ~/.zshrc`",
+            "- Add the installation directory to your PATH",
+            "",
+            "**Permission denied:** Try running with elevated privileges:",
+            "- Linux/macOS: `sudo <command>`",
+            "- Windows: Run as Administrator",
+            "",
+            "**Package not working correctly:** Try reinstalling:",
+        ]
+    )
 
     if plan:
         pm = plan.get("package_manager", "")
@@ -226,14 +245,16 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
     lines.append("")
 
     # Uninstallation section
-    lines.extend([
-        "---",
-        "",
-        "## Uninstallation",
-        "",
-        f"To remove {target}:",
-        "",
-    ])
+    lines.extend(
+        [
+            "---",
+            "",
+            "## Uninstallation",
+            "",
+            f"To remove {target}:",
+            "",
+        ]
+    )
 
     if plan:
         pm = plan.get("package_manager", "")
@@ -255,20 +276,22 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
         lines.append(f"# Use your package manager to remove {target}")
         lines.append("```")
 
-    lines.extend([
-        "",
-        "---",
-        "",
-        "## Additional Resources",
-        "",
-        f"- Official documentation: Search for \"{target} documentation\"",
-        f"- Community forums: Search for \"{target} forum\" or \"{target} community\"",
-        f"- Issue tracker: Search for \"{target} github\" or \"{target} issues\"",
-        "",
-        "---",
-        "",
-        "*This guide was automatically generated. Some commands may need adjustment for your specific setup.*",
-    ])
+    lines.extend(
+        [
+            "",
+            "---",
+            "",
+            "## Additional Resources",
+            "",
+            f'- Official documentation: Search for "{target} documentation"',
+            f'- Community forums: Search for "{target} forum" or "{target} community"',
+            f'- Issue tracker: Search for "{target} github" or "{target} issues"',
+            "",
+            "---",
+            "",
+            "*This guide was automatically generated. Some commands may need adjustment for your specific setup.*",
+        ]
+    )
 
     return "\n".join(lines)
 
@@ -276,10 +299,18 @@ def generate_usage_guide(target, plan, env_info=None, report=None):
 def main():
     parser = argparse.ArgumentParser(description="Generate usage documentation")
     parser.add_argument("--target", required=True, help="Target software name")
-    parser.add_argument("--plan", default="installation_plan.yaml", help="Installation plan file")
-    parser.add_argument("--env-file", default="env_info.json", help="Environment info file")
-    parser.add_argument("--report", default="install_report.md", help="Installation report file")
-    parser.add_argument("--output", default="USAGE_GUIDE.md", help="Output documentation file")
+    parser.add_argument(
+        "--plan", default="installation_plan.yaml", help="Installation plan file"
+    )
+    parser.add_argument(
+        "--env-file", default="env_info.json", help="Environment info file"
+    )
+    parser.add_argument(
+        "--report", default="install_report.md", help="Installation report file"
+    )
+    parser.add_argument(
+        "--output", default="USAGE_GUIDE.md", help="Output documentation file"
+    )
 
     args = parser.parse_args()
 
@@ -295,10 +326,16 @@ def main():
                 plan = yaml_load(f.read())
         except Exception as e:
             print(f"Error: could not parse plan file {plan_file}: {e}", file=sys.stderr)
-            print("Regenerate it with plan_generator.py, or fix the YAML syntax and rerun.", file=sys.stderr)
+            print(
+                "Regenerate it with plan_generator.py, or fix the YAML syntax and rerun.",
+                file=sys.stderr,
+            )
             return 1
         if not isinstance(plan, dict):
-            print(f"Error: plan file {plan_file} must hold a YAML mapping.", file=sys.stderr)
+            print(
+                f"Error: plan file {plan_file} must hold a YAML mapping.",
+                file=sys.stderr,
+            )
             print("Regenerate it with plan_generator.py.", file=sys.stderr)
             return 1
     else:
@@ -314,11 +351,17 @@ def main():
             with open(env_file) as f:
                 env_info = json.load(f)
         except json.JSONDecodeError as e:
-            print(f"Error: Environment file {env_file} is not valid JSON: {e}", file=sys.stderr)
+            print(
+                f"Error: Environment file {env_file} is not valid JSON: {e}",
+                file=sys.stderr,
+            )
             print("Rerun env_explorer.py to regenerate it.", file=sys.stderr)
             return 1
         if not isinstance(env_info, dict):
-            print(f"Error: Environment file {env_file} must hold a JSON object.", file=sys.stderr)
+            print(
+                f"Error: Environment file {env_file} must hold a JSON object.",
+                file=sys.stderr,
+            )
             print("Rerun env_explorer.py to regenerate it.", file=sys.stderr)
             return 1
 

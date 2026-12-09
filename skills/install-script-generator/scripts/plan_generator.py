@@ -12,6 +12,7 @@ from pathlib import Path
 # Try to use PyYAML if available, otherwise use simple YAML output
 try:
     import yaml
+
     HAS_YAML = True
 except ImportError:
     HAS_YAML = False
@@ -31,7 +32,9 @@ def simple_yaml_dump(data, indent=0):
                 lines.append(f"{prefix}{key}: null")
             elif isinstance(value, bool):
                 lines.append(f"{prefix}{key}: {'true' if value else 'false'}")
-            elif isinstance(value, str) and ('\n' in value or ':' in value or '"' in value):
+            elif isinstance(value, str) and (
+                "\n" in value or ":" in value or '"' in value
+            ):
                 lines.append(f'{prefix}{key}: "{value}"')
             else:
                 lines.append(f"{prefix}{key}: {value}")
@@ -49,7 +52,7 @@ def simple_yaml_dump(data, indent=0):
                         lines.append(simple_yaml_dump(value, indent + 2))
                     elif value is None:
                         lines[-1] = f"{lines[-1]} null"
-                    elif isinstance(value, str) and ('\n' in value or ':' in value):
+                    elif isinstance(value, str) and ("\n" in value or ":" in value):
                         lines[-1] = f'{lines[-1]} "{value}"'
                     else:
                         lines[-1] = f"{lines[-1]} {value}"
@@ -117,7 +120,7 @@ def get_install_commands(target, env_info):
                 "verify": f"choco list --local-only | findstr {target}",
                 "rollback": f"choco uninstall {target} -y",
             },
-        }
+        },
     }
 
     if system in commands and pm in commands[system]:
@@ -139,8 +142,9 @@ def generate_plan(target, env_info, dependencies=None):
         "architecture": summary.get("architecture", "unknown"),
         "package_manager": pm,
         "generated_at": env_info.get("timestamp", "unknown"),
-        "requires_elevation": system != "darwin" and not env_info.get("permissions", {}).get("is_root", False),
-        "steps": []
+        "requires_elevation": system != "darwin"
+        and not env_info.get("permissions", {}).get("is_root", False),
+        "steps": [],
     }
 
     step_num = 0
@@ -148,26 +152,30 @@ def generate_plan(target, env_info, dependencies=None):
     # Step: Check package manager
     if pm:
         step_num += 1
-        plan["steps"].append({
-            "step": step_num,
-            "name": f"Verify {pm} is available",
-            "command": get_pm_version_command(pm),
-            "verify": get_pm_version_command(pm),
-            "rollback": None,
-            "critical": True,
-        })
+        plan["steps"].append(
+            {
+                "step": step_num,
+                "name": f"Verify {pm} is available",
+                "command": get_pm_version_command(pm),
+                "verify": get_pm_version_command(pm),
+                "rollback": None,
+                "critical": True,
+            }
+        )
 
     # Step: Update package index (for apt-based systems)
     if pm in ["apt", "apt-get"]:
         step_num += 1
-        plan["steps"].append({
-            "step": step_num,
-            "name": "Update package index",
-            "command": "sudo apt-get update",
-            "verify": "echo 'Package index updated'",
-            "rollback": None,
-            "critical": False,
-        })
+        plan["steps"].append(
+            {
+                "step": step_num,
+                "name": "Update package index",
+                "command": "sudo apt-get update",
+                "verify": "echo 'Package index updated'",
+                "rollback": None,
+                "critical": False,
+            }
+        )
 
     # Step: Install dependencies
     if dependencies:
@@ -175,14 +183,16 @@ def generate_plan(target, env_info, dependencies=None):
             step_num += 1
             cmds = get_install_commands(dep, env_info)
             if cmds:
-                plan["steps"].append({
-                    "step": step_num,
-                    "name": f"Install dependency: {dep}",
-                    "command": cmds.get("install"),
-                    "verify": cmds.get("verify"),
-                    "rollback": cmds.get("rollback"),
-                    "critical": True,
-                })
+                plan["steps"].append(
+                    {
+                        "step": step_num,
+                        "name": f"Install dependency: {dep}",
+                        "command": cmds.get("install"),
+                        "verify": cmds.get("verify"),
+                        "rollback": cmds.get("rollback"),
+                        "critical": True,
+                    }
+                )
             else:
                 step_num -= 1
                 print(
@@ -196,35 +206,41 @@ def generate_plan(target, env_info, dependencies=None):
     step_num += 1
     cmds = get_install_commands(target, env_info)
     if cmds:
-        plan["steps"].append({
-            "step": step_num,
-            "name": f"Install {target}",
-            "command": cmds.get("install"),
-            "verify": cmds.get("verify"),
-            "rollback": cmds.get("rollback"),
-            "critical": True,
-        })
+        plan["steps"].append(
+            {
+                "step": step_num,
+                "name": f"Install {target}",
+                "command": cmds.get("install"),
+                "verify": cmds.get("verify"),
+                "rollback": cmds.get("rollback"),
+                "critical": True,
+            }
+        )
     else:
         # Generic installation step - Claude will customize
-        plan["steps"].append({
-            "step": step_num,
-            "name": f"Install {target}",
-            "command": f"# TODO: Add installation command for {target}",
-            "verify": f"# TODO: Add verification command for {target}",
-            "rollback": f"# TODO: Add rollback command for {target}",
-            "critical": True,
-        })
+        plan["steps"].append(
+            {
+                "step": step_num,
+                "name": f"Install {target}",
+                "command": f"# TODO: Add installation command for {target}",
+                "verify": f"# TODO: Add verification command for {target}",
+                "rollback": f"# TODO: Add rollback command for {target}",
+                "critical": True,
+            }
+        )
 
     # Step: Verify installation
     step_num += 1
-    plan["steps"].append({
-        "step": step_num,
-        "name": f"Verify {target} installation",
-        "command": f"which {target} || command -v {target} || where {target}",
-        "verify": f"{target} --version || {target} -v || {target} version",
-        "rollback": None,
-        "critical": True,
-    })
+    plan["steps"].append(
+        {
+            "step": step_num,
+            "name": f"Verify {target} installation",
+            "command": f"which {target} || command -v {target} || where {target}",
+            "verify": f"{target} --version || {target} -v || {target} version",
+            "rollback": None,
+            "critical": True,
+        }
+    )
 
     return plan
 
@@ -248,8 +264,12 @@ def get_pm_version_command(pm):
 def main():
     parser = argparse.ArgumentParser(description="Generate installation plan")
     parser.add_argument("--target", required=True, help="Target software to install")
-    parser.add_argument("--env-file", default="env_info.json", help="Environment info JSON file")
-    parser.add_argument("--output", default="installation_plan.yaml", help="Output plan file")
+    parser.add_argument(
+        "--env-file", default="env_info.json", help="Environment info JSON file"
+    )
+    parser.add_argument(
+        "--output", default="installation_plan.yaml", help="Output plan file"
+    )
     parser.add_argument("--deps", nargs="*", help="Dependencies to install first")
 
     args = parser.parse_args()
@@ -258,14 +278,19 @@ def main():
     env_file = Path(args.env_file)
     if not env_file.exists():
         print(f"Error: Environment file not found: {env_file}", file=sys.stderr)
-        print("Run env_explorer.py first to generate environment info.", file=sys.stderr)
+        print(
+            "Run env_explorer.py first to generate environment info.", file=sys.stderr
+        )
         return 1
 
     try:
         with open(env_file) as f:
             env_info = json.load(f)
     except json.JSONDecodeError as e:
-        print(f"Error: Environment file {env_file} is not valid JSON: {e}", file=sys.stderr)
+        print(
+            f"Error: Environment file {env_file} is not valid JSON: {e}",
+            file=sys.stderr,
+        )
         print("Rerun env_explorer.py to regenerate it.", file=sys.stderr)
         return 1
 
