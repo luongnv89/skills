@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## v8.1.0 — 2026-12-10
+
+This catalog release adds the `agent-text-audit` skill, which audits a repo's agent instructions, turns enforceable rules into checks and prunes the rest by blinded ablation; extends `automation-ready` with open-source files (`oss-ready`) and IDD config (`init-idd`) as layers 6 and 7; teaches `codebase-optimizer` to ask what a missed target would take and to check public signatures and per-test outcomes; gives `cli-builder` responsive output for narrow terminals such as a phone's; and fixes `cut-release` and `automation-ready` bugs. The repo itself gains pre-commit and CI quality gates and static analysis. The catalog is minor because it adds one skill and new capabilities, with no breaking change. The catalog release version is 8.1.0; the catalog has 55 skills, each with its independent version.
+
+### Release Summary
+
+- New skill: `agent-text-audit` 1.1.0 inventories a repo's agent-facing text, writes a lint, type or test for each enforceable rule before deleting its prose, and measures which remaining text helps by blinded ablation across full, domain-only and minimal conditions [#743](https://github.com/luongnv89/skills/pull/743), [#744](https://github.com/luongnv89/skills/issues/744); 1.1.0 follows the Bash working directory in `opens`, counts `grep -rn` as a broad read and reports condition-induced probe failures [#747](https://github.com/luongnv89/skills/issues/747), [#752](https://github.com/luongnv89/skills/pull/752). @luongnv89
+- `automation-ready` 1.0.2 → 1.1.1: two more layers, open-source files (`oss-ready`, layer 6) and IDD config (`init-idd`, layer 7), and the missing-skill line for `init-idd` now installs it from `luongnv89/idd` [#753](https://github.com/luongnv89/skills/pull/753), [#754](https://github.com/luongnv89/skills/issues/754). @luongnv89
+- `codebase-optimizer` 1.0.2 → 1.2.0: a what-would-it-take pass before a target is called missed, a speed ladder, a revert-rate throttle and `IMPOSSIBLE.md` [#749](https://github.com/luongnv89/skills/issues/749), [#750](https://github.com/luongnv89/skills/pull/750); new `surface`, `outcomes` and `compare` checks for public signatures and per-test outcomes, plus `loc`, `guard`, `bugfixes` and property-test fixes [#745](https://github.com/luongnv89/skills/issues/745), [#748](https://github.com/luongnv89/skills/issues/748), [#751](https://github.com/luongnv89/skills/pull/751). @luongnv89
+- `cli-builder` 1.4.1 → 1.5.0: responsive layout for narrow terminals (hidden low-priority columns, stacked records under 60 columns, no box frame under 30) [#741](https://github.com/luongnv89/skills/issues/741), [#742](https://github.com/luongnv89/skills/pull/742). @luongnv89
+- `cut-release` 4.0.0 → 4.0.1: the release-tool check in Step 1 runs under bash, so zsh can no longer skip it [#746](https://github.com/luongnv89/skills/pull/746). @luongnv89
+
+The Unreleased entries below are preserved verbatim as developer history. Other Changes and Dependencies add [#755](https://github.com/luongnv89/skills/pull/755), [#757](https://github.com/luongnv89/skills/pull/757) and [#758](https://github.com/luongnv89/skills/pull/758), which had no Unreleased entry.
+
+
 ### Fixes
 
 - **`automation-ready` 1.1.0 → 1.1.1: the missing-skill line for `init-idd` now installs it.** `asm install` reads `--skill` as `--path`, so `--skill init-idd` looked for `init-idd/` at the root of `luongnv89/idd` and stopped with `No SKILL.md found`; the skill lives at `skills/init-idd/`. The line is now `asm install github:luongnv89/idd:skills/init-idd -p claude --yes`, and its no-`asm` fallback points at the IDD repo (`npx skills add https://github.com/luongnv89/idd --skill init-idd`) instead of this catalog. The docs README carries the same command.
@@ -39,6 +54,17 @@
   - **`bugfixes`:** a `feat`, `refactor`, `test` or other non-fix commit whose fix word is only in the body gets the new `check-squash` hint instead of `likely-bug`. The triage table adds the bug embedded in a squash: it counts only if the corrected code existed at `<sha>^`, and its verified column reads `no — fix embedded in a squash commit`.
   - **`bug-property-tests.md`:** when installing the property-testing library is refused, or there is no manifest or CI installs nothing, tests use seeded stdlib generators and record it under Blockers (`preflight.md` lists "seeded stdlib property tests" under *Will add*). New test files go through the change loop one at a time, with drafts kept in `RUN_DIR`. A revert conflict only in test, changelog or docs paths is restored to `HEAD` and the check continues; only a source conflict records `no — revert conflicts in <files>`.
   - **`output-format.md`:** the Step 6 and Step 7 blocks go in a message before the final one, which starts with `Result:`.
+
+### Other Changes
+
+- **Repo quality gates and static analysis.** `.pre-commit-config.yaml` runs file hygiene checks, ruff, shellcheck, `validate-evals`, Bandit and gitleaks on commit and the affected skills' test suites on push; the new `ci.yml` re-runs both hook stages over each PR, `code-analysis.yml` adds a full-history gitleaks scan and Semgrep on PRs, and `AGENTS.md` lists the hook, test and lint commands [#755](https://github.com/luongnv89/skills/pull/755), [#756](https://github.com/luongnv89/skills/issues/756). @luongnv89
+
+### Dependencies
+
+- Bump `actions/checkout` from 4 to 7 [#757](https://github.com/luongnv89/skills/pull/757). @dependabot
+- Bump `actions/setup-python` from 5 to 7 [#758](https://github.com/luongnv89/skills/pull/758). @dependabot
+
+**Full Changelog**: https://github.com/luongnv89/skills/compare/v8.0.0...v8.1.0
 
 ## v8.0.0 — 2026-12-02
 

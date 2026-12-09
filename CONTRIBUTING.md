@@ -32,6 +32,9 @@ Prerequisites:
 git clone https://github.com/YOUR_USERNAME/skills.git
 cd skills
 
+# Install the git hooks once per clone (CI re-runs both hook stages on every PR)
+pre-commit install && pre-commit install --hook-type pre-push
+
 # Scaffold a new skill (writes under skills/)
 python3 ~/.claude/skills/skill-creator/scripts/init_skill.py my-skill --path skills/
 
