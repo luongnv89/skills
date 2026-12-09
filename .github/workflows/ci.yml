@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # The version the guard was validated with; bump it with the hook revs.
+  PRE_COMMIT_VERSION: "4.7.0"
+
 # A new push to a PR cancels its superseded run. Other events have no PR number,
 # fall back to their unique run ID, and are never cancelled.
 concurrency:
@@ -48,15 +52,18 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          key: pre-commit-${{ env.PRE_COMMIT_VERSION }}-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
       # A PR must not loosen the rules that judge it. When it changes hook
-      # config, a workflow or a hook script, run the stage(s) with the base
-      # branch's config first, before any hook the PR controls can run.
+      # config, a rule file, a workflow or a hook script, run the stage(s) with
+      # the base branch's config first, before any hook the PR controls can run.
+      # Limit: pull_request runs this workflow as the PR has it, so a PR can
+      # still delete this step. Only a repository ruleset that requires the
+      # default branch's workflow closes that; it is a repo setting, not code.
       - name: Re-run the base branch's hooks if the PR changes them
         run: |
           export GIT_NO_REPLACE_OBJECTS=1
-          pip install pre-commit
+          pip install "pre-commit==$PRE_COMMIT_VERSION"
           base="${{ github.event.pull_request.base.sha }}"
           gate="$RUNNER_TEMP/base-hook-gate.py"
           git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
@@ -66,7 +73,7 @@ jobs:
       # alone skips the pre-push test suites.
       - name: Run the hook stage(s) over the PR diff
         run: |
-          pip install pre-commit
+          pip install "pre-commit==$PRE_COMMIT_VERSION"
           base="${{ github.event.pull_request.base.sha }}"
           for stage in ${{ matrix.stages || 'pre-commit pre-push' }}; do
             pre-commit run --hook-stage "$stage" --from-ref "$base" --to-ref HEAD
@@ -88,9 +95,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          key: pre-commit-${{ env.PRE_COMMIT_VERSION }}-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
       - name: Install pre-commit
-        run: pip install pre-commit
+        run: pip install "pre-commit==$PRE_COMMIT_VERSION"
       - name: Run the commit-stage hooks over every file
         run: pre-commit run --all-files
       # Its own step, run even when the commit stage fails, so the test

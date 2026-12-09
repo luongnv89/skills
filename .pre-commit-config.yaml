@@ -18,6 +18,8 @@ repos:
         args: [--markdown-linebreak-ext=md]   # two trailing spaces are a Markdown line break
       - id: end-of-file-fixer
       - id: check-yaml
+        # A {{PLACEHOLDER}} template, filled in by the skill; not YAML until then.
+        exclude: ^skills/github-pages-publish/assets/pages-workflow\.yml$
       - id: check-json
       - id: check-toml
       - id: check-merge-conflict

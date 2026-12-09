@@ -3,14 +3,19 @@
 Usage: python scripts/base-hook-gate.py --base <sha> <stage> [<stage> ...]
 
 Does nothing unless the diff from <base> to HEAD touches .pre-commit-config.yaml,
-a workflow, or a hook script (anything under scripts/, or a file a local hook's
-entry or args names). Then it fails on every hook id the base config runs in a
-given stage that the PR's config no longer runs there, restores the base's config
-and the scripts its local hooks name, re-runs each stage over the PR diff, then
-puts the PR's files back for the guard's own run.
-The CI guard reads this file from the base branch, so a PR cannot edit it either.
+a rule file (RULE_FILES), a workflow, or a hook script (anything under scripts/,
+or a file a local hook's entry or args names). Then it fails on every hook id the
+base config runs in a given stage that the PR's config no longer runs there,
+restores the base's config, rule files and the scripts its local hooks name,
+re-runs each stage over the PR diff, then puts the PR's files back for the
+guard's own run.
+The CI guard runs the base branch's copy of this file, so a PR's edits to it
+take effect only after merge. The workflow that calls it is the PR's own,
+though: only a ruleset requiring the default branch's workflow stops a PR from
+removing the call.
 """
 
+import os
 import shlex
 import subprocess
 import sys
@@ -20,6 +25,9 @@ import yaml  # installed with pre-commit
 sys.stdout.reconfigure(line_buffering=True)  # keep our lines in order with pre-commit's
 
 CONFIG = ".pre-commit-config.yaml"
+# Files the hooks read their rules or baselines from. A PR that loosens one is
+# judged with the base branch's copy, so it must not relax its own check.
+RULE_FILES = ("ruff.toml", "bandit-baseline.json", ".gitleaksignore")
 LEGACY = {
     "commit": "pre-commit",
     "push": "pre-push",
@@ -29,6 +37,10 @@ LEGACY = {
 
 def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True)
+
+
+def is_blob(rev, path):
+    return git("cat-file", "-t", f"{rev}:{path}").stdout.strip() == "blob"
 
 
 def config_at(rev):
@@ -84,7 +96,10 @@ gated = [
     for p in diff.stdout.split("\0")
     if p
     and (
-        p == CONFIG or p.startswith((".github/workflows/", "scripts/")) or p in scripts
+        p == CONFIG
+        or p in RULE_FILES
+        or p.startswith((".github/workflows/", "scripts/"))
+        or p in scripts
     )
 ]
 if not gated:
@@ -107,14 +122,14 @@ for stage in stages:
 # such as `src` in `mypy src` keeps the PR's content too. A file the base lacks
 # has no base version to restore.
 restore = [
-    p
-    for p in [CONFIG, *sorted(named_files(base_cfg))]
-    if git("cat-file", "-t", f"{base}:{p}").stdout.strip() == "blob"
+    p for p in [CONFIG, *RULE_FILES, *sorted(named_files(base_cfg))] if is_blob(base, p)
 ]
 
 
 def checkout(source):
-    if restore and subprocess.call(
+    # A file the PR deleted has no version at HEAD: remove the base copy again.
+    present = [p for p in restore if is_blob(source, p)]
+    if present and subprocess.call(
         [
             "git",
             "restore",
@@ -122,10 +137,15 @@ def checkout(source):
             "--staged",
             "--worktree",
             "--",
-            *restore,
+            *present,
         ]
     ):
         sys.exit(f"base-hook-gate: could not restore the hook files from {source}.")
+    for p in restore:
+        if p not in present:
+            git("rm", "-q", "--cached", "--ignore-unmatch", "--", p)
+            if os.path.lexists(p):
+                os.remove(p)
 
 
 checkout(base)
