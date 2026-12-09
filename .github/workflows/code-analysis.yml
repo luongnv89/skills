@@ -47,7 +47,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.x'
+          # Not '3.x': semgrep 1.188.0's engine segfaults (exit -11) under Python 3.15.
+          python-version: '3.13'
       - name: Install Semgrep 1.188.0
         run: pip install semgrep==1.188.0
       # Registry rules (p/python) are under the Semgrep Rules License, not OSI open source.
