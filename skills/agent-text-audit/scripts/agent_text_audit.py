@@ -485,7 +485,7 @@ def baseline_probes(repo, work, prereg, tracked):
                       "failures there come from the condition, not the agent. No agent has run yet: to rescope it, "
                       "register again in a new --work. Otherwise the scorecard reports them apart."
                       % (probe["id"], task["id"], ", ".join(failing),
-                         ", ".join(l for l in CONDITIONS if l not in failing)), file=sys.stderr)
+                         ", ".join(cond for cond in CONDITIONS if cond not in failing)), file=sys.stderr)
     if root.exists():
         shutil.rmtree(root)
     write_json(work / "baseline.json", {"tasks": tasks, "induced": induced})
@@ -812,7 +812,7 @@ def audit_run(run, row, prereg, manifest, work, home_dirs):
                 check_path(name, raw, os.path.realpath(os.path.expanduser(raw.rstrip(".,:"))))
         for chunk, base in pieces:
             for token in TOKEN.findall(chunk):
-                if token == ".." or token.startswith("../") or "/../" in token:
+                if token == ".." or token.startswith("../") or "/../" in token:  # nosec B105
                     stem = re.split(r"[*?\[]", token)[0]
                     if not inside(os.path.realpath(os.path.join(base, stem)), repo_dir):
                         leaks.add("%s left the run directory with %s" % (name, token))
@@ -1094,7 +1094,7 @@ def cmd_score(args):
                     for (tid, crit), ids in sorted(lost.items()) if len(ids) >= 2])
     never = opens.get("never_opened", [])
     at_base = [{"task": tid, "probe": pid} for tid, labels in sorted((baseline or {}).get("tasks", {}).items())
-               for pid in labels.get("A", {}) if not any(labels.get(l, {}).get(pid) for l in CONDITIONS)]
+               for pid in labels.get("A", {}) if not any(labels.get(cond, {}).get(pid) for cond in CONDITIONS)]
     lines = ["# Agent-text ablation scorecard", "",
              "Registered rule (registration sha256 %s): drop the larger text set unless its score beats the next smaller "
              "surviving set by at least %s of %s points. A run scores %s probe points (share of probes passed) "

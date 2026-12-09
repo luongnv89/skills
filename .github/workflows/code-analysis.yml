@@ -1,0 +1,58 @@
+name: Code analysis
+
+# Static analysis that needs the whole history or a hosted runner: a full-history
+# secret scan, and Semgrep SAST reporting only the findings a pull request adds.
+# Bandit, ruff and shellcheck run as pre-commit hooks (see ci.yml).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks, full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks 8.30.1 (checksum-verified)
+        run: |
+          f=gitleaks_8.30.1_linux_x64.tar.gz
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$f"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan every commit (findings redacted; .gitleaksignore holds the baseline)
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner .'
+
+  semgrep:
+    name: SAST (Semgrep, new findings only)
+    # Pull requests only: a push to main has no base commit to compare with.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Install Semgrep 1.188.0
+        run: pip install semgrep==1.188.0
+      # Registry rules (p/python) are under the Semgrep Rules License, not OSI open source.
+      - name: Scan the PR's changes against its base
+        run: >-
+          semgrep scan --config p/python --metrics=off --error
+          --exclude eval-fixtures
+          --baseline-commit "${{ github.event.pull_request.base.sha }}"

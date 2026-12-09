@@ -126,7 +126,7 @@ def _tier(score: int) -> str:
 def calculate_score(payload: Mapping[str, Any]) -> Dict[str, Any]:
     """Validate the 32 verdicts and return the deterministic result."""
     verdicts = _validate_verdicts(payload)
-    counts = {"pass": 0, "partial": 0, "fail": 0}
+    counts = {"pass": 0, "partial": 0, "fail": 0}  # nosec B105
     points = Decimal("0")
     for key in EXPECTED_KEYS:
         verdict = verdicts[key]

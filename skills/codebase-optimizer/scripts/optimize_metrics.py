@@ -1053,14 +1053,14 @@ UT_FIXTURES = {"setUpClass", "tearDownClass", "setUpModule", "tearDownModule", "
 UT_SUMMARY = re.compile(r"^(OK|FAILED)( \(.*\))?$")
 UT_MAP = {"ok": "pass", "FAIL": "fail", "ERROR": "error", "expected failure": "xfail",
           "unexpected success": "xpass"}
-SEVERITY = {"pass": 0, "skip": 1, "xfail": 1, "unknown": 2, "xpass": 3, "fail": 4, "error": 5}
+SEVERITY = {"pass": 0, "skip": 1, "xfail": 1, "unknown": 2, "xpass": 3, "fail": 4, "error": 5}  # nosec B105
 PY_OUTCOMES = {"PASSED": "pass", "FAILED": "fail", "ERROR": "error", "SKIPPED": "skip",
                "XFAIL": "xfail", "XPASS": "xpass"}
 PYTEST_VERBOSE = re.compile(r"^(?P<id>\S.*?::.*?) (?P<out>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
                             r"(?: \(.*\))?(?:\s+\[\s*\d+%\])?$")
 PYTEST_SUMMARY = re.compile(r"^(?P<out>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS) "
                             r"(?P<id>[^\s\[].*?::.+?)(?: - .*)?$")
-GO_OUTCOMES = {"pass": "pass", "fail": "fail", "skip": "skip"}
+GO_OUTCOMES = {"pass": "pass", "fail": "fail", "skip": "skip"}  # nosec B105
 
 
 def ut_id(name, cls):

@@ -1,0 +1,7 @@
+# Keeps the actions the workflows use up to date (the repo's only dependency surface).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

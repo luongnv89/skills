@@ -140,7 +140,7 @@ def main() -> int:
                    "expectations": c.get("expectations", [])}
             if c.get("files"):
                 results.append({**row, "skipped": "needs fixtures: "
-                                + ", ".join(c["files"]), "pass": None})
+                                + ", ".join(c["files"]), "pass": None})  # nosec B105
                 continue
             hits = [futures[(c["id"], i)].result() for i in range(a.runs)]
             rate = sum(hits) / len(hits)
