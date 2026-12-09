@@ -376,4 +376,3 @@ The Researcher outputs a machine-readable JSON that:
 - Provides citations so the Implementer and user can verify sources
 
 The next agents (Implementer and Validator) will use this research to propose and apply fixes with confidence that they're following current best practices.
-

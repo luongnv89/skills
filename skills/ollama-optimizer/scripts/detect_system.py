@@ -24,7 +24,7 @@ def run_command(cmd, shell=False):
             capture_output=True,
             text=True,
             timeout=30,
-            shell=shell
+            shell=shell,
         )
         return result.stdout.strip() if result.returncode == 0 else None
     except Exception:
@@ -46,12 +46,14 @@ def get_macos_info():
         mem_bytes = run_command("sysctl -n hw.memsize")
         if mem_bytes:
             info["unified_memory_gb"] = int(mem_bytes) // (1024**3)
-            info["gpu"].append({
-                "name": chip_info,
-                "type": "apple_silicon",
-                "vram_gb": info["unified_memory_gb"],  # Unified memory
-                "metal": True
-            })
+            info["gpu"].append(
+                {
+                    "name": chip_info,
+                    "type": "apple_silicon",
+                    "vram_gb": info["unified_memory_gb"],  # Unified memory
+                    "metal": True,
+                }
+            )
     else:
         # Intel Mac - check for discrete GPU
         gpu_info = run_command("system_profiler SPDisplaysDataType")
@@ -77,10 +79,12 @@ def get_linux_gpu_info():
     gpus = []
 
     # Check NVIDIA GPUs
-    nvidia_smi = run_command("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits")
+    nvidia_smi = run_command(
+        "nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits"
+    )
     if nvidia_smi:
-        for line in nvidia_smi.strip().split('\n'):
-            parts = [p.strip() for p in line.split(',')]
+        for line in nvidia_smi.strip().split("\n"):
+            parts = [p.strip() for p in line.split(",")]
             if len(parts) >= 3:
                 gpus.append(nvidia_gpu_entry(parts))
 
@@ -88,13 +92,15 @@ def get_linux_gpu_info():
     rocm_info = run_command("rocm-smi --showmeminfo vram --csv")
     if rocm_info:
         amd_name = run_command("rocm-smi --showproductname")
-        for line in rocm_info.strip().split('\n')[1:]:  # Skip header
+        for line in rocm_info.strip().split("\n")[1:]:  # Skip header
             if line.strip():
-                gpus.append({
-                    "name": amd_name or "AMD GPU",
-                    "type": "amd_rocm",
-                    "rocm_available": True
-                })
+                gpus.append(
+                    {
+                        "name": amd_name or "AMD GPU",
+                        "type": "amd_rocm",
+                        "rocm_available": True,
+                    }
+                )
 
     return gpus
 
@@ -104,16 +110,20 @@ def get_windows_gpu_info():
     gpus = []
 
     # Try nvidia-smi first
-    nvidia_smi = run_command("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits")
+    nvidia_smi = run_command(
+        "nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits"
+    )
     if nvidia_smi:
-        for line in nvidia_smi.strip().split('\n'):
-            parts = [p.strip() for p in line.split(',')]
+        for line in nvidia_smi.strip().split("\n"):
+            parts = [p.strip() for p in line.split(",")]
             if len(parts) >= 3:
                 gpus.append(nvidia_gpu_entry(parts))
 
     # Fallback to WMIC
     if not gpus:
-        wmic = run_command("wmic path win32_VideoController get name,adapterram", shell=True)
+        wmic = run_command(
+            "wmic path win32_VideoController get name,adapterram", shell=True
+        )
         if wmic:
             gpus.append({"raw_info": wmic, "type": "unknown"})
 
@@ -130,7 +140,9 @@ def get_memory_info():
         if mem_bytes:
             info["total_gb"] = int(mem_bytes) // (1024**3)
     elif system == "Linux":
-        meminfo = Path("/proc/meminfo").read_text() if Path("/proc/meminfo").exists() else ""
+        meminfo = (
+            Path("/proc/meminfo").read_text() if Path("/proc/meminfo").exists() else ""
+        )
         match = re.search(r"MemTotal:\s+(\d+)", meminfo)
         if match:
             info["total_gb"] = int(match.group(1)) // (1024**2)
@@ -149,10 +161,7 @@ def get_memory_info():
 
 def get_cpu_info():
     """Get CPU information."""
-    info = {
-        "cores": os.cpu_count(),
-        "architecture": platform.machine()
-    }
+    info = {"cores": os.cpu_count(), "architecture": platform.machine()}
 
     system = platform.system()
     if system == "Darwin":
@@ -166,14 +175,20 @@ def get_cpu_info():
         if eff_cores:
             info["efficiency_cores"] = int(eff_cores)
     elif system == "Linux":
-        cpuinfo = Path("/proc/cpuinfo").read_text() if Path("/proc/cpuinfo").exists() else ""
+        cpuinfo = (
+            Path("/proc/cpuinfo").read_text() if Path("/proc/cpuinfo").exists() else ""
+        )
         match = re.search(r"model name\s*:\s*(.+)", cpuinfo)
         if match:
             info["model"] = match.group(1).strip()
     elif system == "Windows":
         wmic = run_command("wmic cpu get name", shell=True)
         if wmic:
-            lines = [l.strip() for l in wmic.split('\n') if l.strip() and l.strip() != "Name"]
+            lines = [
+                line.strip()
+                for line in wmic.split("\n")
+                if line.strip() and line.strip() != "Name"
+            ]
             if lines:
                 info["model"] = lines[0]
 
@@ -191,7 +206,9 @@ def get_storage_info():
         df_output = run_command(f"df -h {Path.home()}")
     else:
         model_path = Path.home() / ".ollama" / "models"
-        df_output = run_command("wmic logicaldisk get size,freespace,caption", shell=True)
+        df_output = run_command(
+            "wmic logicaldisk get size,freespace,caption", shell=True
+        )
 
     info["ollama_models_path"] = str(model_path)
     info["models_path_exists"] = model_path.exists()
@@ -247,11 +264,17 @@ def get_current_ollama_env():
     """Get current Ollama-related environment variables."""
     ollama_vars = {}
     relevant_vars = [
-        "OLLAMA_HOST", "OLLAMA_MODELS", "OLLAMA_KEEP_ALIVE",
-        "OLLAMA_NUM_PARALLEL", "OLLAMA_MAX_LOADED_MODELS",
-        "OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE",
-        "OLLAMA_GPU_OVERHEAD", "OLLAMA_DEBUG",
-        "CUDA_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES"
+        "OLLAMA_HOST",
+        "OLLAMA_MODELS",
+        "OLLAMA_KEEP_ALIVE",
+        "OLLAMA_NUM_PARALLEL",
+        "OLLAMA_MAX_LOADED_MODELS",
+        "OLLAMA_FLASH_ATTENTION",
+        "OLLAMA_KV_CACHE_TYPE",
+        "OLLAMA_GPU_OVERHEAD",
+        "OLLAMA_DEBUG",
+        "CUDA_VISIBLE_DEVICES",
+        "ROCR_VISIBLE_DEVICES",
     ]
 
     for var in relevant_vars:
@@ -279,13 +302,15 @@ def main():
             "system": system,
             "release": platform.release(),
             "version": platform.version(),
-            "machine": platform.machine()
+            "machine": platform.machine(),
         },
         "cpu": collect("CPU detection", get_cpu_info),
         "memory": collect("memory detection", get_memory_info),
         "storage": collect("storage detection", get_storage_info),
         "ollama": collect("Ollama detection", check_ollama_installation),
-        "current_env_vars": collect("environment variable read", get_current_ollama_env)
+        "current_env_vars": collect(
+            "environment variable read", get_current_ollama_env
+        ),
     }
 
     # OS-specific GPU detection
@@ -304,7 +329,9 @@ def main():
         result["cuda"] = collect("CUDA detection", check_cuda_installation)
 
     # Calculate recommendations tier
-    result["hardware_tier"] = collect("hardware tier calculation", lambda: determine_hardware_tier(result))
+    result["hardware_tier"] = collect(
+        "hardware tier calculation", lambda: determine_hardware_tier(result)
+    )
 
     print(json.dumps(result, indent=2))
 
@@ -314,7 +341,7 @@ def determine_hardware_tier(info):
     tier = {
         "category": "cpu_only",
         "max_model_size": "3B",
-        "recommended_quant": "Q4_K_M"
+        "recommended_quant": "Q4_K_M",
     }
 
     gpus = info.get("gpu", [])
@@ -322,25 +349,61 @@ def determine_hardware_tier(info):
     if info.get("apple_silicon"):
         unified_mem = info.get("unified_memory_gb", 8)
         if unified_mem >= 64:
-            tier = {"category": "high_end", "max_model_size": "70B+", "recommended_quant": "Q5_K_M"}
+            tier = {
+                "category": "high_end",
+                "max_model_size": "70B+",
+                "recommended_quant": "Q5_K_M",
+            }
         elif unified_mem >= 32:
-            tier = {"category": "workstation", "max_model_size": "32B", "recommended_quant": "Q4_K_M"}
+            tier = {
+                "category": "workstation",
+                "max_model_size": "32B",
+                "recommended_quant": "Q4_K_M",
+            }
         elif unified_mem >= 16:
-            tier = {"category": "prosumer", "max_model_size": "14B", "recommended_quant": "Q4_K_M"}
+            tier = {
+                "category": "prosumer",
+                "max_model_size": "14B",
+                "recommended_quant": "Q4_K_M",
+            }
         else:
-            tier = {"category": "entry", "max_model_size": "8B", "recommended_quant": "Q4_K_M"}
+            tier = {
+                "category": "entry",
+                "max_model_size": "8B",
+                "recommended_quant": "Q4_K_M",
+            }
     elif gpus:
         max_vram = max((g.get("vram_gb", 0) for g in gpus), default=0)
         if max_vram >= 48:
-            tier = {"category": "high_end", "max_model_size": "70B+", "recommended_quant": "Q5_K_M"}
+            tier = {
+                "category": "high_end",
+                "max_model_size": "70B+",
+                "recommended_quant": "Q5_K_M",
+            }
         elif max_vram >= 16:
-            tier = {"category": "workstation", "max_model_size": "32B", "recommended_quant": "Q4_K_M"}
+            tier = {
+                "category": "workstation",
+                "max_model_size": "32B",
+                "recommended_quant": "Q4_K_M",
+            }
         elif max_vram >= 10:
-            tier = {"category": "prosumer", "max_model_size": "14B", "recommended_quant": "Q4_K_M"}
+            tier = {
+                "category": "prosumer",
+                "max_model_size": "14B",
+                "recommended_quant": "Q4_K_M",
+            }
         elif max_vram >= 6:
-            tier = {"category": "entry", "max_model_size": "8B", "recommended_quant": "Q4_K_M"}
+            tier = {
+                "category": "entry",
+                "max_model_size": "8B",
+                "recommended_quant": "Q4_K_M",
+            }
         else:
-            tier = {"category": "low_vram", "max_model_size": "3B", "recommended_quant": "Q4_K_M"}
+            tier = {
+                "category": "low_vram",
+                "max_model_size": "3B",
+                "recommended_quant": "Q4_K_M",
+            }
 
     return tier
 

@@ -1,0 +1,5 @@
+# gitleaks baseline: findings confirmed as false positives (fake example keys, file-name lists).
+skills/code-review/references/review-mode.md:generic-api-key:569
+skills/code-review/references/review-mode.md:generic-api-key:267
+skills/code-review/SKILL.md:generic-api-key:346
+tests/test-lstack-packaging.py:generic-api-key:89

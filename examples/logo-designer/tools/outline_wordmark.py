@@ -22,8 +22,8 @@ Usage:
 
 Prints the metrics and the final d-string to stdout. Re-runnable.
 """
+
 import argparse
-import os
 
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
@@ -40,7 +40,7 @@ TRACKING_EM = 0.16
 
 # Lockup (320x72) placement targets
 INK_X0, INK_X1 = 76.875, 308.875
-INK_W = INK_X1 - INK_X0            # 232
+INK_W = INK_X1 - INK_X0  # 232
 CAP_CENTER_Y = 38.25
 
 
@@ -60,8 +60,10 @@ def shape(font_path, text):
     buf.add_str(text)
     buf.guess_segment_properties()
     hb.shape(font, buf, {})  # default features, kern on
-    return [(i.codepoint, p.x_advance, p.x_offset, p.y_offset)
-            for i, p in zip(buf.glyph_infos, buf.glyph_positions)]
+    return [
+        (i.codepoint, p.x_advance, p.x_offset, p.y_offset)
+        for i, p in zip(buf.glyph_infos, buf.glyph_positions)
+    ]
 
 
 def glyph_positions(font, shaped):
@@ -76,14 +78,19 @@ def glyph_positions(font, shaped):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--vf", default="InstrumentSans-VF.ttf",
-                    help="Instrument Sans [wdth,wght] variable font "
-                         "(default: %(default)s)")
-    ap.add_argument("--static", default="InstrumentSans-Medium.ttf",
-                    help="where to write the wght=500/wdth=100 instance "
-                         "(default: %(default)s)")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--vf",
+        default="InstrumentSans-VF.ttf",
+        help="Instrument Sans [wdth,wght] variable font (default: %(default)s)",
+    )
+    ap.add_argument(
+        "--static",
+        default="InstrumentSans-Medium.ttf",
+        help="where to write the wght=500/wdth=100 instance (default: %(default)s)",
+    )
     args = ap.parse_args()
 
     # 1. Instance wght=500, wdth=100 -> static TTF
@@ -98,8 +105,7 @@ def main():
     order = font.getGlyphOrder()
 
     shaped = shape(args.static, TEXT)
-    positions = [(order[gid], gx, gy)
-                 for gid, gx, gy in glyph_positions(font, shaped)]
+    positions = [(order[gid], gx, gy) for gid, gx, gy in glyph_positions(font, shaped)]
 
     # 2. Ink bounds in font units (y-up space)
     bp = BoundsPen(glyphset)
@@ -122,8 +128,7 @@ def main():
     parts = []
     for gname, gx, gy in positions:
         sp = SVGPathPen(glyphset, ntos=lambda v: fmt(v))
-        tp = TransformPen(sp, Transform(s, 0, 0, -s,
-                                        tx + s * gx, baseline - s * gy))
+        tp = TransformPen(sp, Transform(s, 0, 0, -s, tx + s * gx, baseline - s * gy))
         glyphset[gname].draw(tp)
         parts.append(sp.getCommands())
     d = "".join(parts)

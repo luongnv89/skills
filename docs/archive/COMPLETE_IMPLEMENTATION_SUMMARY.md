@@ -269,4 +269,3 @@ The **appstore-review-checker skill has been successfully updated** to reflect 2
 - **Status:** ✅ **PRODUCTION READY**
 
 The skill is now optimized for developers preparing apps for 2026 App Store submission, with accurate guidance on enforcement priorities and emerging compliance categories.
-

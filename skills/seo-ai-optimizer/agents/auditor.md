@@ -284,4 +284,3 @@ Before writing seo-audit.json, verify:
 - [ ] Summary with priority list generated
 - [ ] seo-audit.json written to workspace with all required fields
 - [ ] No recommendations made — purely factual inventory
-

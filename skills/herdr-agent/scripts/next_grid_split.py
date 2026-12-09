@@ -120,7 +120,9 @@ def load_layout(root_pane: str | None, layout_json: str | None) -> dict:
         cmd.append("--current")
     cp = subprocess.run(cmd, text=True, capture_output=True, check=False)
     if cp.returncode != 0:
-        raise SystemExit(cp.stderr.strip() or cp.stdout.strip() or "herdr pane layout failed")
+        raise SystemExit(
+            cp.stderr.strip() or cp.stdout.strip() or "herdr pane layout failed"
+        )
     return json.loads(cp.stdout)
 
 
@@ -195,7 +197,8 @@ def validate_single_row(data: dict, tolerance: int = 1) -> None:
     for k in ("x", "y", "width", "height"):
         if k not in area:
             raise SystemExit(f"layout 'area' rect missing {k}")
-    ax = _finite_float(area["x"], "area x"); ay = _finite_float(area["y"], "area y")
+    ax = _finite_float(area["x"], "area x")
+    ay = _finite_float(area["y"], "area y")
     aw = _finite_float(area["width"], "area width", positive=True)
     ah = _finite_float(area["height"], "area height", positive=True)
 
@@ -213,7 +216,8 @@ def validate_single_row(data: dict, tolerance: int = 1) -> None:
         for k in ("x", "y", "width", "height"):
             if k not in rect:
                 raise SystemExit(f"pane {pid!r} rect missing {k}")
-        x = _finite_float(rect["x"], f"pane {pid!r} x"); y = _finite_float(rect["y"], f"pane {pid!r} y")
+        x = _finite_float(rect["x"], f"pane {pid!r} x")
+        y = _finite_float(rect["y"], f"pane {pid!r} y")
         w = _finite_float(rect["width"], f"pane {pid!r} width", positive=True)
         h = _finite_float(rect["height"], f"pane {pid!r} height", positive=True)
         rects.append((x, y, w, h, str(pid)))
@@ -262,7 +266,9 @@ def _validate_pane_ids(panes: list[dict]) -> None:
             raise SystemExit(f"layout pane #{i} is not an object")
         pane_id = pane.get("pane_id")
         if not isinstance(pane_id, str) or not pane_id:
-            raise SystemExit(f"pane #{i} has a missing / non-string / empty pane_id: {pane_id!r}")
+            raise SystemExit(
+                f"pane #{i} has a missing / non-string / empty pane_id: {pane_id!r}"
+            )
         if pane_id in seen_ids:
             raise SystemExit(f"duplicate pane_id {pane_id!r} in layout")
         seen_ids.add(pane_id)
@@ -284,7 +290,9 @@ def _ordered_columns(panes: list[dict]) -> tuple[list[str], list[float]]:
         pane_id = pane["pane_id"]  # validated above: a non-empty unique str
         rect = pane.get("rect")
         if not isinstance(rect, dict):
-            raise SystemExit(f"pane {pane_id!r} has no rect object; cannot order columns")
+            raise SystemExit(
+                f"pane {pane_id!r} has no rect object; cannot order columns"
+            )
         if "x" not in rect or "width" not in rect:
             raise SystemExit(f"pane {pane_id!r} rect is missing x/width")
         # _finite_float rejects NaN/inf (which would defeat the width>0 check and
@@ -393,7 +401,9 @@ def _run_herdr(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["herdr", *args], text=True, capture_output=True, check=False)
 
 
-def validate_live_layout(data: dict, root_pane: str | None) -> tuple[list[str], list[float]]:
+def validate_live_layout(
+    data: dict, root_pane: str | None
+) -> tuple[list[str], list[float]]:
     """FULL validation of one live layout read, centralized so EVERY re-read
     (initial, each pass, each boundary, and the final convergence check) applies
     the SAME checks — shape (single clean row of full-height columns, finite
@@ -455,16 +465,23 @@ def equalize_live(root_pane: str | None) -> int:
                 continue
             pane_id, direction, amount = op
             cp = _run_herdr(
-                "pane", "resize", "--pane", pane_id,
-                "--direction", direction, "--amount", f"{amount:.6f}",
+                "pane",
+                "resize",
+                "--pane",
+                pane_id,
+                "--direction",
+                direction,
+                "--amount",
+                f"{amount:.6f}",
             )
             # A failed resize is a HARD error — silently swallowing it (the
             # old `|| true` behaviour) leaves an unequal layout that the
             # caller then launches workers into. Surface the exact command
             # and herdr's message so the caller can act.
             if cp.returncode != 0:
-                detail = (cp.stderr.strip() or cp.stdout.strip()
-                          or f"exit {cp.returncode}")
+                detail = (
+                    cp.stderr.strip() or cp.stdout.strip() or f"exit {cp.returncode}"
+                )
                 raise SystemExit(
                     f"herdr pane resize failed for {pane_id} "
                     f"(--direction {direction} --amount {amount:.6f}): {detail}. "

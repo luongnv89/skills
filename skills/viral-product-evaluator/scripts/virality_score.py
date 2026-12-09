@@ -126,7 +126,7 @@ def _tier(score: int) -> str:
 def calculate_score(payload: Mapping[str, Any]) -> Dict[str, Any]:
     """Validate the 32 verdicts and return the deterministic result."""
     verdicts = _validate_verdicts(payload)
-    counts = {"pass": 0, "partial": 0, "fail": 0}
+    counts = {"pass": 0, "partial": 0, "fail": 0}  # nosec B105
     points = Decimal("0")
     for key in EXPECTED_KEYS:
         verdict = verdicts[key]
@@ -134,9 +134,7 @@ def calculate_score(payload: Mapping[str, Any]) -> Dict[str, Any]:
         points += VERDICT_POINTS[verdict]
 
     score = int(
-        (points * 100 / PRINCIPLE_COUNT).quantize(
-            Decimal("1"), rounding=ROUND_HALF_UP
-        )
+        (points * 100 / PRINCIPLE_COUNT).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     )
     return {
         "schema_version": SCHEMA_VERSION,
@@ -213,7 +211,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"error[internal]: {exc}", file=sys.stderr)
         return 2
 
-    json.dump(result, sys.stdout, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    json.dump(
+        result, sys.stdout, ensure_ascii=True, sort_keys=True, separators=(",", ":")
+    )
     sys.stdout.write("\n")
     return 0
 

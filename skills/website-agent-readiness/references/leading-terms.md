@@ -18,4 +18,3 @@ Glossary for the scan → triage → plan → issues pipeline. Kept out of `SKIL
   The only exceptions are the renderer's own static header notes (see `plan-format.md`),
   which change no task.
 - **approval gate** — a full stop. The run ends its turn and waits for the user.
-
