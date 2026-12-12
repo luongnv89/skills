@@ -238,7 +238,7 @@ These other task areas don't have a task skill. Each skill in them stands alone,
 | Prepare an app store submission | aso-marketing → appstore-assets → appstore-review-checker |
 | Harden and ship a repo | security-setup → devops-pipeline → cut-release (auto-push and cleanup-project for day-to-day work) |
 | Open-source a project | oss-ready → readme-generator → doc-manager → landing-page-generator → github-pages-publish |
-| Brand and launch | brand-name-checker → logo-designer → landing-page-generator → github-pages-publish → product-launch |
+| Brand and launch | brand-name-checker → logo-designer → landing-page-generator → github-pages-publish → product-launch → marketing-video |
 | Run an agent fleet | herdr-agent (Herdr TUI) *or* hc-agent (Herdr desktop app) *or* rex-agent *or* tmux-agent-comms (alternative backends) · issue-work-loop (Herdr TUI or desktop app) · opencode-runner · agent-profile |
 
 ### Find by Category
@@ -307,6 +307,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**idea-validator**](skills/idea-validator/) | 1.11.0 | max | Market, feasibility, competitor checks for ideas |
 | [**viral-product-evaluator**](skills/viral-product-evaluator/) | 1.9.0 | high | Score codebase + landing page vs 32 viral principles |
 | [**product-launch**](skills/product-launch/) | 1.7.0 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
+| [**marketing-video**](skills/marketing-video/) | 1.0.0 | high | Strategy-first launch, release and product videos for X, TikTok, Reels and YouTube: brief, hook, script gate, then free AI voice and HTML scenes rendered to per-platform cuts with captions; never posts |
 | [**brand-name-checker**](skills/brand-name-checker/) | 1.9.0 | max | Trademark, domain, social, registry conflicts |
 | [**prd-generator**](skills/prd-generator/) | 1.7.0 | max | Structured PRD from idea or validate notes |
 | [**tad-generator**](skills/tad-generator/) | 1.8.2 | max | Technical architecture document from PRD |

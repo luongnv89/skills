@@ -1,0 +1,195 @@
+"""Tests for skills/marketing-video/scripts/mvideo.py (stdlib unittest; run from meta/marketing-video:
+python3 -m unittest discover -s tests -p 'test_*.py'). The render test runs only where ffmpeg and a
+Chrome that starts are present, and needs no network (silent voice)."""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "skills" / "marketing-video" / "scripts"))
+import mvideo  # noqa: E402
+
+
+def words(*spec):
+    return [{"text": t, "start": s, "end": e} for t, s, e in spec]
+
+
+class CaptionTests(unittest.TestCase):
+    def test_breaks_at_sentence_end_and_max_words(self):
+        w = words(("Your", 0.1, 0.3), ("agent", 0.4, 0.7), ("has", 0.72, 0.9), ("forty", 0.95, 1.2), ("skills.", 1.25, 1.6),
+                  ("Twelve", 1.9, 2.2), ("are", 2.25, 2.4), ("broken.", 2.45, 2.9))
+        chunks = [c["text"] for c in mvideo.chunk_captions(w)]
+        self.assertEqual(chunks, ["Your agent has", "forty skills.", "Twelve are broken."])
+
+    def test_breaks_at_long_pause_and_char_limit(self):
+        w = words(("Supercalifragilistic", 0.0, 0.8), ("word", 0.9, 1.1), ("after", 2.0, 2.2), ("pause", 2.25, 2.5))
+        chunks = [c["text"] for c in mvideo.chunk_captions(w)]
+        self.assertEqual(chunks, ["Supercalifragilistic", "word", "after pause"])
+
+    def test_chunk_holds_until_next_one(self):
+        w = words(("one.", 0.0, 0.4), ("two.", 0.7, 1.0))
+        c = mvideo.chunk_captions(w)
+        self.assertEqual(c[0]["end"], 0.7)
+        self.assertEqual(c[1]["end"], 1.0)
+
+    def test_attach_punctuation_from_script(self):
+        w = words(("skills", 0, 1), ("Twelve", 1, 2), ("its", 2, 3), ("free", 3, 4))
+        out = mvideo.attach_punctuation("forty skills. Twelve, it's free!", w)
+        self.assertEqual([x["text"] for x in out], ["skills.", "Twelve,", "it's", "free!"])
+
+    def test_attach_punctuation_keeps_unmatched_word(self):
+        w = words(("ASM", 0, 1))
+        self.assertEqual(mvideo.attach_punctuation("A S M rocks", w)[0]["text"], "ASM")
+
+
+class TimelineTests(unittest.TestCase):
+    def test_durations_offsets_and_frames(self):
+        board = {"scenes": [{"id": "a", "min": 1.0}, {"id": "b", "min": 0.5, "pad": 0.2}, {"id": "c", "min": 2.0}]}
+        speech = {"b": {"duration": 1.234, "words": words(("hi", 0.1, 0.4))}}
+        tl = mvideo.build_timeline(board, speech)
+        self.assertEqual([s["start"] for s in tl["scenes"]], [0.0, 1.0, 2.4333])  # b: 1.434 s -> 43 frames
+        self.assertEqual(tl["frames"], 30 + 43 + 60)
+        self.assertEqual(tl["duration"], round(133 / 30, 4))
+        self.assertEqual(tl["words"][0]["start"], 1.1)
+
+    def test_many_scenes_stay_on_the_frame_grid(self):
+        board = {"scenes": [{"id": f"s{i}", "min": 1.0} for i in range(40)]}
+        speech = {f"s{i}": {"duration": 0.8 + i / 997, "words": []} for i in range(40)}
+        tl = mvideo.build_timeline(board, speech)
+        self.assertEqual(tl["frames"], sum(round((s["end"] - s["start"]) * 30) for s in tl["scenes"]))
+        self.assertEqual(round(tl["scenes"][-1]["end"] * 30), tl["frames"])
+
+
+class BoardTests(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def write(self, board):
+        (self.d / "storyboard.json").write_text(json.dumps(board), encoding="utf-8")
+
+    def test_rejects_bad_and_duplicate_ids_and_min(self):
+        for board, needle in [({"scenes": [{"id": "Hook"}]}, "valid id"), ({"scenes": [{"id": "a"}, {"id": "a"}]}, "twice"),
+                              ({"scenes": [{"id": "a", "min": 99}]}, "min must"), ({"scenes": []}, "no scenes"),
+                              ({"scenes": [{"id": "a", "vo": 3}]}, "vo must")]:
+            self.write(board)
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.load_board(self.d)
+            self.assertIn(needle, str(cm.exception))
+
+    def test_invalid_json_and_missing_file(self):
+        with self.assertRaises(mvideo.KitError):
+            mvideo.load_board(self.d)
+        (self.d / "storyboard.json").write_text("{", encoding="utf-8")
+        with self.assertRaises(mvideo.KitError) as cm:
+            mvideo.load_board(self.d)
+        self.assertIn("not valid JSON", str(cm.exception))
+
+    def test_init_keeps_existing_files(self):
+        (self.d / "scenes.html").write_text("mine", encoding="utf-8")
+        res = mvideo.cmd_init(self.d)
+        self.assertEqual(res["created"], ["storyboard.json"])
+        self.assertEqual((self.d / "scenes.html").read_text(encoding="utf-8"), "mine")
+
+    def test_template_board_matches_template_scenes(self):
+        board = json.loads((mvideo.TEMPLATE / "storyboard.json").read_text(encoding="utf-8"))
+        html = (mvideo.TEMPLATE / "scenes.html").read_text(encoding="utf-8")
+        for s in board["scenes"]:
+            self.assertIn(f'data-scene="{s["id"]}"', html)
+        self.assertNotRegex(html, r'(src|href)="https?://')
+
+
+class EvaluateTests(unittest.TestCase):
+    def probe(self, **kw):
+        p = {"width": 1080, "height": 1920, "vcodec": "h264", "pix_fmt": "yuv420p", "acodec": "aac", "fps": 30.0, "duration": 30.0}
+        p.update(kw)
+        return p
+
+    def test_clean_vertical(self):
+        blockers, warnings, fits = mvideo.evaluate("vertical", self.probe(), -14.2)
+        self.assertEqual((blockers, warnings), ([], []))
+        self.assertTrue(all(fits.values()))
+
+    def test_blockers(self):
+        blockers, _, _ = mvideo.evaluate("vertical", self.probe(width=720, acodec=None, fps=12.0), None)
+        self.assertEqual(len(blockers), 3)
+
+    def test_length_caps_warn_per_platform(self):
+        _, warnings, fits = mvideo.evaluate("vertical", self.probe(duration=150.0), -14)
+        self.assertFalse(fits["Facebook Reels"])
+        self.assertTrue(fits["TikTok"])
+        self.assertTrue(any("Facebook Reels" in w for w in warnings))
+        _, warnings, fits = mvideo.evaluate("x", self.probe(width=720, height=1280, duration=150.0), -14)
+        self.assertEqual(fits, {"X": False})
+
+    def test_size_bitrate_and_minimum_length(self):
+        blockers, warnings, _ = mvideo.evaluate("vertical", self.probe(bytes=400 * 1024 * 1024, duration=60.0), -14)
+        self.assertTrue(any("300 MB" in b for b in blockers))
+        self.assertTrue(any("25 Mbps" in b for b in blockers))
+        _, warnings, _ = mvideo.evaluate("vertical", self.probe(duration=2.0, bytes=1000), -14)
+        self.assertTrue(any("3 s minimum" in w for w in warnings))
+
+    def test_loudness_warning(self):
+        _, warnings, _ = mvideo.evaluate("vertical", self.probe(), -24.0)
+        self.assertTrue(any("loudness" in w for w in warnings))
+
+
+@unittest.skipUnless(os.name == "posix" and mvideo.tool("ffmpeg") and mvideo.tool("ffprobe"), "needs ffmpeg and ffprobe")
+class RenderTests(unittest.TestCase):
+    """End to end without network: silent voice, render a 1.5 s vertical cut, check it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.chrome = mvideo.find_chrome()[0]
+        if not cls.chrome:
+            raise unittest.SkipTest("no Chrome/Chromium starts on this machine")
+
+    def test_silent_render_and_check(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            mvideo.cmd_init(d)
+            (d / "storyboard.json").write_text(json.dumps({"scenes": [{"id": "hook", "min": 0.8}, {"id": "land", "min": 0.7}]}),
+                                               encoding="utf-8")
+            (d / "scenes.html").write_text((mvideo.TEMPLATE / "scenes.html").read_text(encoding="utf-8"), encoding="utf-8")
+            board = json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(board["scenes"]), 2)
+            res = mvideo.cmd_voice(d, None, None, silent=True)
+            self.assertEqual(res["captions"], 0)
+            out = mvideo.cmd_render(d, "vertical", None, None)
+            self.assertEqual(out["outputs"][0]["frames"], 45)
+            report, code = mvideo.cmd_check(d)
+            self.assertEqual(code, 0, report)
+            f = report["files"][0]
+            self.assertEqual((f["width"], f["height"], f["vcodec"], f["acodec"]), (1080, 1920, "h264", "aac"))
+            self.assertTrue(Path(f["sheet"]).exists())
+            x = mvideo.cmd_x(d)
+            self.assertEqual([o["format"] for o in x["outputs"]], ["x"])
+            report, code = mvideo.cmd_check(d)
+            self.assertEqual(code, 0, report)
+            self.assertEqual({(r["format"], r["width"], r["height"]) for r in report["files"]},
+                             {("vertical", 1080, 1920), ("x", 720, 1280)})
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_missing_section_is_reported(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            mvideo.cmd_init(d)
+            (d / "storyboard.json").write_text(json.dumps({"scenes": [{"id": "nope", "min": 0.5}]}), encoding="utf-8")
+            mvideo.cmd_voice(d, None, None, silent=True)
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.cmd_render(d, "vertical", None, None)
+            self.assertIn("nope", str(cm.exception))
+            self.assertFalse((d / "out" / "vertical.mp4").exists())
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

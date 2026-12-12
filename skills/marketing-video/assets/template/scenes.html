@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>marketing-video scenes</title>
+<!--
+  Scene template for scripts/mvideo.py. The renderer calls window.__setup({timeline, format, width, height})
+  once, then window.__seek(t) for every frame, and screenshots the page. Everything must be a pure function
+  of t: no CSS transitions, no CSS animations, no timers, no network. Keep every image local (same folder).
+
+  Write one <section data-scene="ID"> per storyboard scene, in order. Inside a scene, any element can carry
+    data-in="0.4"            seconds after the scene starts when it appears (default 0)
+    data-fx="rise|pop|fade|zoom|type|count|none"   how it appears (default rise)
+    data-out="2.5"           optional: seconds after the scene start when it disappears
+  .type types its text out over data-dur seconds (default 1.2); .count counts up to data-to.
+  Captions are drawn from the voice-over timings automatically; set data-captions="off" on a scene to hide them.
+-->
+<style>
+  :root { --bg: #0d0d10; --fg: #ffffff; --accent: #ff6a1a; --muted: #9a9aa5; --card: #ffffff; --ink: #121216;
+          --font: "Inter", "Helvetica Neue", Arial, sans-serif; --mono: "JetBrains Mono", "SF Mono", Menlo, monospace; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--font); }
+  /* safe area: platform UI covers the top, bottom and right edge of vertical video. Union of TikTok's, Meta's and
+     Google's ads safe zones at 1080x1920 (references/platforms.md): top 270, bottom 680, left 120, right 300 below y=840 */
+  body[data-format="vertical"] { --pad-t: 270px; --pad-b: 680px; --pad-x: 120px; --pad-r: 300px; --big: 104px; --mid: 54px; --small: 36px; }
+  body[data-format="landscape"] { --pad-t: 90px; --pad-b: 130px; --pad-x: 140px; --pad-r: 140px; --big: 150px; --mid: 64px; --small: 38px; }
+  body[data-format="square"] { --pad-t: 90px; --pad-b: 170px; --pad-x: 90px; --pad-r: 90px; --big: 120px; --mid: 56px; --small: 36px; }
+  section { position: absolute; inset: 0; display: none; padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-x);
+            flex-direction: column; justify-content: center; gap: 36px; }
+  section.on { display: flex; }
+  section.light { background: var(--card); color: var(--ink); }
+  section.brand { background: var(--accent); color: #fff; }
+  .kicker { font-size: var(--small); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  section.brand .kicker { color: #fff; opacity: .85; }
+  .big { font-size: var(--big); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
+  .mid { font-size: var(--mid); font-weight: 700; line-height: 1.12; }
+  .small { font-size: var(--small); color: var(--muted); line-height: 1.3; }
+  .hl { color: var(--accent); }
+  section.brand .hl { color: var(--ink); }
+  .list { list-style: none; display: flex; flex-direction: column; gap: 26px; font-size: var(--mid); font-weight: 700; }
+  .list li span { color: var(--accent); margin-right: 22px; font-variant-numeric: tabular-nums; }
+  .term { background: #15151b; border: 2px solid #2a2a33; border-radius: 22px; padding: 36px 40px; font-family: var(--mono);
+          font-size: calc(var(--small) * 1.05); line-height: 1.5; color: #e8e8ee; white-space: pre-wrap; word-break: break-word; }
+  .term .p { color: var(--accent); }
+  .term .ok { color: #4ade80; } .term .bad { color: #f87171; } .term .dim { color: var(--muted); }
+  .shot { width: 100%; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  .shot img { width: 100%; display: block; transform-origin: 50% 30%; }
+  .phone { align-self: center; width: min(62%, 560px); aspect-ratio: 9 / 19.5; border-radius: 56px; border: 14px solid #1c1c22;
+           overflow: hidden; background: #000; box-shadow: 0 40px 90px rgba(0,0,0,.5); }
+  body[data-format="landscape"] .phone { width: auto; height: 100%; }
+  .phone img { width: 100%; height: 100%; object-fit: cover; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  body[data-format="vertical"] .split { grid-template-columns: 1fr; }
+  .split > div { border-radius: 26px; padding: 40px; background: #1a1a20; }
+  .split .before { border: 3px solid #f87171; } .split .after { border: 3px solid #4ade80; }
+  .tag { display: inline-block; background: var(--accent); color: #fff; border-radius: 14px; padding: 10px 22px; font-size: var(--small); font-weight: 700; }
+  .stat { font-size: calc(var(--big) * 1.4); font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .end { align-items: center; text-align: center; }
+  .url { font-size: var(--mid); font-weight: 800; max-width: 100%; overflow-wrap: anywhere; }
+  body[data-format="vertical"] .url { font-size: var(--small); }
+  section > * { max-width: 100%; }
+  #captions { position: absolute; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 5; padding: 0 var(--pad-r) 0 var(--pad-x); }
+  body[data-format="vertical"] #captions { bottom: var(--pad-b); }
+  body[data-format="vertical"] section { padding-bottom: calc(var(--pad-b) + 150px); }
+  body[data-format="landscape"] #captions, body[data-format="square"] #captions { bottom: 46px; }
+  #captions span { font-size: calc(var(--mid) * 1.05); font-weight: 900; line-height: 1.1; text-align: center; color: #fff;
+                   padding: 8px 22px; border-radius: 16px; background: rgba(0,0,0,.72); }
+  #captions b { color: var(--accent); font-weight: 900; }
+  #captions.on-brand b { color: #ffd166; }  /* the spoken word stays visible on an accent-coloured scene */
+  #progress { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--accent); z-index: 6; }
+</style>
+</head>
+<body data-format="vertical">
+<main id="stage">
+  <!-- EXAMPLE scenes: replace them with the storyboard's scenes (same ids, same order). -->
+  <section data-scene="hook">
+    <div class="kicker" data-fx="fade">npm i -g agent-skill-manager</div>
+    <div class="big">Your agent has <span class="hl">40 skills</span>.</div>
+    <div class="mid" data-in="0.9" data-fx="pop">12 of them are broken.</div>
+  </section>
+  <section data-scene="problem" class="light">
+    <div class="kicker">Every day</div>
+    <div class="term" data-in="0.2" data-fx="type" data-dur="1.6"><span class="p">$</span> ls ~/.claude/skills | wc -l
+40
+<span class="bad">? which ones still work</span></div>
+  </section>
+  <section data-scene="turn">
+    <div class="kicker">One command</div>
+    <div class="term" data-fx="type" data-dur="1.4"><span class="p">$</span> asm audit
+<span class="ok">✓ 28 fine</span>   <span class="bad">✗ 12 broken</span></div>
+    <div class="stat count" data-in="1.2" data-to="12">12</div>
+  </section>
+  <section data-scene="land" class="brand end">
+    <div class="big" data-fx="pop">Fixed in a minute.</div>
+    <div class="url" data-in="0.6">github.com/luongnv89/asm</div>
+  </section>
+</main>
+<div id="captions"><span></span></div>
+<div id="progress"></div>
+<script>
+(() => {
+  let TL = null, sections = {}, items = [];
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  window.__setup = (cfg) => {
+    TL = cfg.timeline;
+    document.body.dataset.format = cfg.format;
+    document.querySelectorAll("section[data-scene]").forEach((s) => { sections[s.dataset.scene] = s; });
+    const missing = TL.scenes.filter((s) => !sections[s.id]).map((s) => s.id);
+    if (missing.length) throw new Error("scenes.html has no <section data-scene> for: " + missing.join(", "));
+    items = [...document.querySelectorAll("section[data-scene] *[data-in], section[data-scene] *[data-fx], .type, .count")]
+      .filter((el, i, all) => all.indexOf(el) === i)
+      .map((el) => ({ el, scene: el.closest("section").dataset.scene, at: +(el.dataset.in || 0),
+                      out: el.dataset.out ? +el.dataset.out : null, fx: el.dataset.fx || (el.classList.contains("type") ? "type" : "rise"),
+                      dur: +(el.dataset.dur || 1.2), html: el.innerHTML, to: +(el.dataset.to || 0) }));
+    return true;
+  };
+  function typed(html, frac) {  // reveal the text characters of html in order, keeping tags intact
+    const total = html.replace(/<[^>]*>/g, "").length, show = Math.floor(total * frac);
+    let n = 0, out = "", inTag = false;
+    for (const ch of html) {
+      if (ch === "<") inTag = true;
+      if (inTag) { out += ch; if (ch === ">") inTag = false; continue; }
+      if (n++ < show) out += ch;
+    }
+    return out + (frac < 1 ? '<span class="dim">▍</span>' : "");
+  }
+  window.__seek = (t) => {
+    const sc = TL.scenes.find((s) => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+    for (const id in sections) sections[id].classList.toggle("on", id === sc.id);
+    const lt = t - sc.start;
+    for (const it of items) {
+      if (it.scene !== sc.id) continue;
+      // an element due at 0 is fully there on the scene's first frame: a hard cut never lands on an empty frame,
+      // and frame 0 (the thumbnail and the scroll-stopper) always shows the hook
+      const k = it.at <= 0 ? 1 : ease((lt - it.at) / 0.3), gone = it.out !== null && lt >= it.out, st = it.el.style;
+      st.opacity = gone ? 0 : (it.fx === "none" ? (lt >= it.at ? 1 : 0) : k);
+      st.transform = it.fx === "rise" ? `translateY(${(1 - k) * 40}px)` : it.fx === "pop" ? `scale(${0.85 + 0.15 * k})`
+        : it.fx === "zoom" ? `scale(${1 + 0.06 * Math.min(1, lt / Math.max(0.1, sc.end - sc.start))})` : "none";
+      if (it.fx === "type") { st.opacity = lt >= it.at ? 1 : 0; it.el.innerHTML = typed(it.html, Math.min(1, Math.max(0.04, (lt - it.at) / it.dur))); }
+      if (it.el.classList.contains("count")) it.el.textContent = Math.round(it.to * ease((lt - it.at) / 0.8)).toLocaleString("en-US");
+    }
+    const cap = document.querySelector("#captions span"), section = sections[sc.id];
+    const c = section.dataset.captions === "off" ? null : (TL.captions || []).find((x) => t >= x.start && t < x.end);
+    if (c) {
+      const w = (TL.words || []).filter((x) => x.start >= c.start - 0.005 && x.start < c.end - 0.005);
+      const cur = w.filter((x) => x.start <= t + 0.01).pop();  // the word being spoken: the last one that has started
+      cap.innerHTML = w.length ? w.map((x) => (x === cur ? `<b>${esc(x.text)}</b>` : esc(x.text))).join(" ") : esc(c.text);
+      cap.style.display = "";
+      cap.parentElement.classList.toggle("on-brand", section.classList.contains("brand"));
+    } else cap.style.display = "none";
+    document.getElementById("progress").style.width = (100 * t / TL.duration).toFixed(2) + "%";
+    return sc.id;
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    Promise.all([...document.images].map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; })))
+      .then(() => { window.__ready = true; });
+  });
+})();
+</script>
+</body>
+</html>

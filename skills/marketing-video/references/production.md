@@ -1,0 +1,96 @@
+# Production: the free kit
+
+`scripts/mvideo.py` turns a storyboard into finished MP4s with free tools only:
+
+- **Voice:** [edge-tts](https://github.com/rany2/edge-tts), Microsoft Edge's online read-aloud voices. Free and keyless; it needs network access.
+- **Picture:** a headless Chrome or Chromium that renders `scenes.html` frame by frame.
+- **Encoding:** ffmpeg, which assembles the frames, normalises the audio to −14 LUFS and encodes H.264/AAC.
+
+Nothing is uploaded. There's no paid fallback: if a free tool is missing, the run stops with the fix, or produces the plan only.
+
+## Commands
+
+Run them from the skill folder, or give the full path to `scripts/mvideo.py`. `<dir>` is the project folder.
+
+| Step | Command | Writes |
+|---|---|---|
+| Discover | `python3 scripts/mvideo.py preflight` | JSON: ffmpeg/ffprobe, the first Chrome that **really starts** (and whether it needs `--no-sandbox`, as in containers), uv, edge-tts, plus `fixes` |
+| Scaffold | `python3 scripts/mvideo.py init <dir>` | `scenes.html` and `storyboard.json` (an existing file is kept, never overwritten) |
+| Voice | `uv run --with edge-tts python3 scripts/mvideo.py voice <dir>` (or `python3 …` when `edge_tts` is importable) | `audio/<scene>.mp3`, `voice.wav`, `timeline.json` (scene times, word times, caption chunks) |
+| Voice, none | `python3 scripts/mvideo.py voice <dir> --silent` | `timeline.json` from each scene's `min`; no captions |
+| Render | `python3 scripts/mvideo.py render <dir> --format vertical\|landscape\|square\|all [--music FILE] [--chrome PATH]` | `out/<format>.mp4` |
+| X cut | `python3 scripts/mvideo.py x <dir>` | `out/x.mp4` (720×1280) and `out/x-landscape.mp4` (1280×720), downscaled from the rendered cuts |
+| Check | `python3 scripts/mvideo.py check <dir>` | `out/report.json` and `out/qa/<format>-sheet.jpg`; exit 2 on a blocker |
+
+Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-class CPU is about 3 s per second of video per format (a 13.5 s cut took ~40 s).
+
+## storyboard.json
+
+```json
+{
+  "title": "…", "intent": "launch | release | evergreen",
+  "voice": { "name": "en-US-AndrewNeural", "rate": "+8%" },
+  "scenes": [
+    { "id": "hook", "beat": "hook", "vo": "One spoken line.", "min": 2.0, "pad": 0.25 }
+  ]
+}
+```
+
+- **`id`**: lowercase letters, digits and dashes, unique. It must match a `<section data-scene="id">` in `scenes.html`, and the order is the same.
+- **`vo`**: the spoken line. Write numbers the way they should be said ("forty", "two point five"). Captions use the script's own punctuation to break at sentence ends.
+- **`min` and `pad`**: a scene lasts `max(min, speech + pad)` seconds, rounded to whole frames.
+- **`beat`**: free text naming the script beat (hook, problem, story, turn, payoff, cta). The kit doesn't read it; it is for the reviewer.
+- **Voice:** pick one with `uvx edge-tts --list-voices` (any locale; for example `fr-FR-DeniseNeural`, `vi-VN-HoaiMyNeural`). The `rate` range that sounds natural is −10% to +15%. When the free service drops a request, the kit retries the same voice 3 times, then tries the fallback voices and records which voice it used in `timeline.json`.
+
+## scenes.html
+
+Start from `assets/template/scenes.html` (copied by `init`). The contract:
+
+- One `<section data-scene="ID">` per storyboard scene. Classes `light` and `brand` switch the background.
+- Any element can carry:
+  - **`data-in="0.4"`**: when it appears, in seconds after the scene start. An element without `data-in` is visible on the scene's first frame, so **frame 0 always shows the hook**.
+  - **`data-fx="rise|pop|fade|zoom|type|count|none"`**: how it appears. `.type` types its text out over `data-dur` seconds, and `.count` counts up to `data-to`.
+  - **`data-out="2.5"`**: when it disappears.
+- **Building blocks:** `.kicker`, `.big`, `.mid`, `.small`, `.hl` (accent), `.list` (numbered list with `<span>01</span>`), `.term` (terminal: `.p` prompt, `.ok`, `.bad`, `.dim`), `.shot` (screenshot with `<img>`), `.phone` (phone frame), `.split` (`.before` and `.after`), `.tag`, `.stat`, `.end` + `.url` (end card).
+- **Brand:** set `--accent`, `--bg`, `--fg` and `--font` in `:root`. Use one accent colour, as in the source style.
+- **Pure function of time.** No CSS transitions or animations, no `setTimeout`, no video elements, no web fonts or images from the network: the renderer seeks every frame. Keep every image in `<dir>` and reference it relatively.
+- **Safe zones:**
+  - The vertical layout keeps text out of the top 270 px, the bottom 680 px, the left 120 px and the right 300 px of 1080×1920, where the platform UI sits (`references/platforms.md`).
+  - Captions sit just above the bottom zone.
+  - Landscape and square use smaller margins.
+- **Captions:** drawn automatically from the voice timings, 1–3 words per chunk, with the spoken word in the accent colour. `data-captions="off"` on a section hides them, for example on an end card that only shows the URL.
+
+### Real product visuals
+
+Use real screens of the product, never invented UI.
+
+- **Web product:** `<chrome> --headless=new [--no-sandbox] --hide-scrollbars --window-size=1280,800 --screenshot=<dir>/shot-home.png <url>` (the binary is the one `preflight` found). Put it in a `.shot` or `.phone` block.
+- **CLI product:** run the real command in a scratch folder, copy the real output into a `.term` block and shorten it with `…`. Never edit a number in it.
+- **Something you can't capture:** say so in the brief, and use text and icons instead of a fake screenshot.
+
+### Music
+
+Optional, and only a local file the user has the rights to (`--music track.mp3`). It's mixed at 12% under the voice and looped. The kit never downloads music, and trending platform sounds can only be added in the platform's own app.
+
+## QA loop (before you show anything)
+
+1. Run `check`. Any blocker (size, codec, audio, fps, length vs timeline) gets fixed and re-rendered.
+2. Open `out/qa/<format>-sheet.jpg` with the image tool. Tile 1 is frame 0; the others are the middle of each scene. Check:
+   - **Frame 0:** the hook text is readable on frame 0, with no blank, logo-only or half-typed frame.
+   - **Text placement:** no text is cut off, none is inside the safe-zone margins, and the captions don't cover the main text.
+   - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut.
+   - **The end:** it is the payoff or the URL card, never a logo outro.
+3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper` on the WAV) and diff the text against the `vo` lines. Check for mispronounced product names: spell them phonetically in `vo` ("A S M" or "azzum") and keep the real spelling on screen *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
+4. Fix the cause in `storyboard.json` or `scenes.html`, re-run from `voice` (lines changed) or `render` (picture only), then run `check` again.
+
+## Failures
+
+| Symptom | Fix |
+|---|---|
+| `edge-tts gave no audio` (close code 1006, 403) | The free service rate-limited or dropped the request. Wait a minute and re-run `voice`, or pass `--voice` with another voice. As a last resort, run `--silent` for a captions-only cut and say so. |
+| `no Chrome/Chromium starts here` | `preflight` lists each candidate and why it failed (missing libraries, sandbox). Install Chrome or Chromium, or `npx @puppeteer/browsers install chrome-headless-shell@stable`, or set `CHROME` to a binary that starts. |
+| `scenes.html never set window.__ready` | A remote font or image, or a script error. Open the file in a browser, fix the console error, and keep assets local. |
+| `scenes.html script error: … no <section data-scene>` | A storyboard scene id is missing from `scenes.html`. Add the section, or fix the id. |
+| `ffmpeg failed` | Use an ffmpeg built with libx264 and aac (`ffmpeg -encoders \| grep -E 'libx264\|aac'`). |
+| `check` warns `over <platform>'s N s limit` | Cut a shorter storyboard for that platform. Never speed up the voice past +15% to fit. |
+| loudness warning | Usually a very short or very quiet voice track. Re-run `voice`; don't add gain by hand. |

@@ -1,0 +1,11 @@
+{
+  "title": "asm: find the broken skills in one command",
+  "intent": "release",
+  "voice": { "name": "en-US-AndrewNeural", "rate": "+8%" },
+  "scenes": [
+    { "id": "hook", "beat": "hook", "vo": "Your agent has forty skills. Twelve of them are broken.", "min": 2.0 },
+    { "id": "problem", "beat": "problem", "vo": "And you only find out when one fails halfway through a task.", "min": 2.0 },
+    { "id": "turn", "beat": "turn", "vo": "One command checks all of them and tells you which twelve.", "min": 2.5 },
+    { "id": "land", "beat": "payoff", "vo": "Fixed in a minute. It's free and open source.", "min": 2.0, "pad": 0.6 }
+  ]
+}
