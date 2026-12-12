@@ -1,11 +1,12 @@
 {
-  "title": "asm: find the broken skills in one command",
-  "intent": "release",
+  "title": "EXAMPLE (fictional product Acme Logs): the 3 a.m. page",
+  "intent": "launch",
   "voice": { "name": "en-US-AndrewNeural", "rate": "+8%" },
+  "pronounce": { "Acme": "Ack-mee" },
   "scenes": [
-    { "id": "hook", "beat": "hook", "vo": "Your agent has forty skills. Twelve of them are broken.", "min": 2.0 },
-    { "id": "problem", "beat": "problem", "vo": "And you only find out when one fails halfway through a task.", "min": 2.0 },
-    { "id": "turn", "beat": "turn", "vo": "One command checks all of them and tells you which twelve.", "min": 2.5 },
-    { "id": "land", "beat": "payoff", "vo": "Fixed in a minute. It's free and open source.", "min": 2.0, "pad": 0.6 }
+    { "id": "hook", "beat": "hook", "vo": "Three in the morning. Paged again, for the same error as last night.", "min": 2.0 },
+    { "id": "problem", "beat": "problem", "vo": "But the log has forty thousand lines, and you can't tell which one is new.", "min": 2.0 },
+    { "id": "turn", "beat": "turn", "vo": "So you run one command, and Acme shows you the one line that changed.", "min": 2.5 },
+    { "id": "land", "beat": "payoff", "vo": "Back to sleep.", "min": 2.0, "pad": 0.6 }
   ]
 }

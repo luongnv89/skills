@@ -42,7 +42,7 @@ When the user wants more than one video, or asks to test, use **hook variants**.
 1. **Keep the body:** one idea per video. Lock the body scenes and the ending.
 2. **Choose hooks:** keep the 3–5 most different hooks from the bank, each with its own frame 0 and first line.
 3. **Render each variant:** copy the project folder per variant (`<dir>-h2`, `<dir>-h3`), change only the hook scene in `storyboard.json` and `scenes.html`, and re-run `voice`, `render` and `check`. Each variant gets its own caption line 1 in `PUBLISH.md`, because identical captions read as duplicates.
-4. **Post on separate days** *(practitioner)*: never post two variants of one idea back to back. On Instagram, Trial Reels (shown to non-followers first) are the built-in way to test them; read the results after about 48 h.
+4. **Post on separate days** *(practitioner: Victor, Trial Reels)*: never post two variants of one idea back to back. On Instagram, Trial Reels (shown to non-followers first) are the built-in way to test them; read the results after about 48 h.
 
 The author reports that the same body got 30K–435K views depending on the hook alone (his claim) *(practitioner: Victor In Public)*.
 

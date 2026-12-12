@@ -48,7 +48,15 @@ PLATFORMS = {
 }
 MAX_BYTES, MAX_MBPS = 300 * 1024 * 1024, 25.0  # Instagram's API limits, the strictest of the set
 DEFAULT_VOICE = "en-US-AndrewNeural"
-FALLBACK_VOICES = ["en-US-AvaNeural", "en-US-BrianNeural", "en-US-EmmaNeural"]
+# Fallbacks per locale (a voice is only replaced by another voice of the same language and region).
+FALLBACK_VOICES = {
+    "en-US": ["en-US-AvaNeural", "en-US-BrianNeural", "en-US-EmmaNeural"],
+    "en-GB": ["en-GB-SoniaNeural", "en-GB-RyanNeural"],
+    "fr-FR": ["fr-FR-DeniseNeural", "fr-FR-HenriNeural"],
+    "vi-VN": ["vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"],
+    "de-DE": ["de-DE-KatjaNeural", "de-DE-ConradNeural"],
+    "es-ES": ["es-ES-ElviraNeural", "es-ES-AlvaroNeural"],
+}
 TARGET_LUFS = -14.0
 CHROME_CANDIDATES = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome",
                      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
@@ -145,6 +153,17 @@ def load_board(d: Path) -> dict:
         board = json.loads(p.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise KitError(f"storyboard.json is not valid JSON: {e}", "fix the JSON and re-run") from None
+    if not isinstance(board, dict):
+        raise KitError("storyboard.json must be a JSON object with a \"scenes\" list", "see references/production.md → storyboard.json")
+    if board.get("voice") is not None and not isinstance(board["voice"], dict):
+        raise KitError("storyboard.json: voice must be an object like {\"name\": \"en-US-AndrewNeural\", \"rate\": \"+8%\"}",
+                       "fix the voice field")
+    pron = board.get("pronounce")
+    if pron is not None and not (isinstance(pron, dict) and all(
+            isinstance(k, str) and re.fullmatch(r"[^\s]{1,40}", k) and isinstance(v, str) and 0 < len(v) <= 80
+            for k, v in pron.items())):
+        raise KitError("storyboard.json: pronounce must map single words to how they are said, e.g. {\"logsnap\": \"log snap\"}",
+                       "fix the pronounce field (one word per key, no spaces)")
     scenes = board.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise KitError("storyboard.json has no scenes", "add at least one scene with an id")
@@ -160,6 +179,8 @@ def load_board(d: Path) -> dict:
             raise KitError(f"scene {sid}: vo must be a string", "write the voice-over line as plain text")
         if s.get("min") is not None and not (isinstance(s["min"], (int, float)) and 0.3 <= s["min"] <= 60):
             raise KitError(f"scene {sid}: min must be 0.3–60 seconds", "fix the scene's min")
+        if s.get("pad") is not None and not (isinstance(s["pad"], (int, float)) and 0 <= s["pad"] <= 2):
+            raise KitError(f"scene {sid}: pad must be 0–2 seconds", "fix the scene's pad (silence after the line)")
     return board
 
 
@@ -197,7 +218,8 @@ def build_timeline(board: dict, speech: dict[str, dict], fps: int = 30) -> dict:
         length = max(float(s.get("min", 1.5)), sp["duration"] + pad if sp["duration"] else 0.0)
         n = max(1, round(length * fps))
         t = f / fps
-        scenes.append({"id": s["id"], "start": round(t, 4), "end": round((f + n) / fps, 4), "speech": round(sp["duration"], 3)})
+        scenes.append({"id": s["id"], "start": round(t, 4), "end": round((f + n) / fps, 4), "start_frame": f,
+                       "end_frame": f + n, "speech": round(sp["duration"], 3)})
         words += [{"text": w["text"], "start": round(t + w["start"], 3), "end": round(t + w["end"], 3)} for w in sp["words"]]
         f += n
     return {"duration": round(f / fps, 4), "frames": f, "fps": fps, "scenes": scenes, "words": words,
@@ -213,14 +235,15 @@ def run(cmd: list[str], what: str) -> subprocess.CompletedProcess:
         raise KitError(f"{what} failed: {(e.stderr or '').strip()[-600:]}", "check the input file and re-run") from None
 
 
-def tts_scene(text: str, voice: str, rate: str, mp3: Path) -> list[dict]:
-    """Synthesize one line with edge-tts (free Microsoft Edge voices) and return word timings in seconds."""
+def tts_scene(text: str, voice: str, rate: str, mp3: Path, pron: dict | None = None) -> list[dict]:
+    """Synthesize one line with edge-tts (free Microsoft Edge voices) and return word timings in seconds.
+    `pron` respells words for the voice only ({"logsnap": "log snap"}); captions keep the written word."""
     import asyncio
     import edge_tts
 
     async def go() -> list[dict]:
         words = []
-        comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+        comm = edge_tts.Communicate(speakable(text, pron), voice, rate=rate, boundary="WordBoundary")
         with mp3.open("wb") as f:
             async for ch in comm.stream():
                 if ch["type"] == "audio":
@@ -229,23 +252,86 @@ def tts_scene(text: str, voice: str, rate: str, mp3: Path) -> list[dict]:
                     start = ch["offset"] / 1e7
                     words.append({"text": ch["text"], "start": start, "end": start + ch["duration"] / 1e7})
         return words
-    return attach_punctuation(text, asyncio.run(go()))
+    return attach_punctuation(text, asyncio.run(go()), pron)
 
 
-def attach_punctuation(text: str, words: list[dict]) -> list[dict]:
-    """edge-tts word boundaries drop punctuation ("skills" for "skills."). Walk the script's own tokens in
-    order and give each timed word the token it came from, so captions keep the punctuation and break
-    at sentence ends. A word that matches no remaining token keeps its bare text."""
-    tokens = re.findall(r"\S+", text)
+def _split_token(tok: str) -> tuple[str, str, str]:
+    m = re.fullmatch(r"([^\w]*)(.*?)([^\w]*)", tok)
+    return (m.group(1), m.group(2), m.group(3)) if m else ("", tok, "")
+
+
+def _spoken(tok: str, pron: dict | None) -> str:
+    lead, core, trail = _split_token(tok)
+    if pron and core:
+        say = pron.get(core, pron.get(core.lower()))
+        if say:
+            return f"{lead}{say}{trail}"
+    return tok
+
+
+def speakable(text: str, pron: dict | None = None) -> str:
+    """The line as the voice should say it: each word found in `pron` replaced by its respelling."""
+    return " ".join(_spoken(t, pron) for t in re.findall(r"\S+", text))
+
+
+def attach_punctuation(text: str, words: list[dict], pron: dict | None = None) -> list[dict]:
+    """Map edge-tts word timings back onto the script's own words. The voice drops punctuation
+    ("skills" for "skills.") and may say a respelled word as several ("log snap" for "logsnap"), so each
+    timed word is matched, in order, to the spoken form of a written token; consecutive timed words of the
+    same written token merge into one caption word with the written spelling and punctuation. A timed word
+    that matches nothing keeps its bare text."""
     norm = lambda s: re.sub(r"[^\w]", "", s).lower()  # noqa: E731
-    i = 0
+    spoken = []  # (spoken word, index of the written token it belongs to)
+    tokens = re.findall(r"\S+", text)
+    for di, tok in enumerate(tokens):
+        spoken += [(sw, di) for sw in _spoken(tok, pron).split()]
+    out: list[dict] = []
+    i, last_di = 0, None
     for w in words:
-        key = norm(w["text"])
-        for j in range(i, min(i + 4, len(tokens))):
-            if key and norm(tokens[j]).startswith(key):
-                w["text"], i = tokens[j], j + 1
+        key, di = norm(w["text"]), None
+        for j in range(i, min(i + 4, len(spoken))):
+            if key and norm(spoken[j][0]).startswith(key):
+                di, i = spoken[j][1], j + 1
                 break
-    return words
+        if di is not None and di == last_di and out:
+            out[-1]["end"] = w["end"]
+            continue
+        out.append({**w, "text": tokens[di] if di is not None else w["text"]})
+        last_di = di
+    return out
+
+
+def audible_onset(ffmpeg: str, mp3: Path) -> float:
+    """Seconds of silence at the start of the file (ffmpeg silencedetect at -45 dB), at most 0.6 s."""
+    res = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(mp3), "-af", "silencedetect=noise=-45dB:d=0.02",
+                          "-f", "null", "-"], capture_output=True, text=True)
+    m = re.search(r"silence_start: (-?[\d.]+)\s.*?silence_end: ([\d.]+)", res.stderr, re.S)
+    if m and float(m.group(1)) <= 0.01:
+        return min(0.6, float(m.group(2)))
+    return 0.0
+
+
+def voice_line(text: str, voice: str, rate: str, mp3: Path, pron: dict | None, ffmpeg: str, ffprobe: str) -> dict:
+    """One scene's line: synthesize (3 tries, with backoff: the free service drops connections now and then),
+    trim the leading silence to the measured audible onset, and shift the word timings by the same amount."""
+    last: Exception | None = None
+    for attempt in range(3):
+        try:
+            words = tts_scene(text, voice, rate, mp3, pron)
+            if mp3.exists() and mp3.stat().st_size > 1000:
+                break
+            last = RuntimeError("no audio returned")
+        except Exception as e:  # noqa: BLE001 — network errors from the free service vary by version
+            last = e
+        time.sleep(min(20, 2 * 2 ** attempt) * (1 + random.random() / 4))  # nosec B311: backoff jitter, not security
+    else:
+        raise KitError(f"no audio for {text[:40]!r}: {last}", "retry later")
+    dur = float(run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)],
+                    "ffprobe").stdout.strip())
+    lead = audible_onset(ffmpeg, mp3)
+    for w in words:
+        w["start"], w["end"] = round(max(0.0, w["start"] - lead), 3), round(max(0.0, w["end"] - lead), 3)
+    return {"duration": dur - lead, "words": words, "lead": lead, "voice": voice}
 
 
 def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dict:
@@ -264,34 +350,34 @@ def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dic
         if not edge_tts_available():
             raise KitError("the edge_tts module is not importable",
                            "run this step as `uv run --with edge-tts python3 mvideo.py voice <dir>`, or pass --silent")
-        for s in board["scenes"]:
-            text = s.get("vo", "").strip()
-            if not text:
-                continue
-            mp3 = audio / f"{s['id']}.mp3"
-            words, last = None, None
-            for attempt, v in enumerate([used] * 3 + [x for x in FALLBACK_VOICES if x != used]):
-                try:
-                    words = tts_scene(text, v, rate, mp3)
-                    if mp3.stat().st_size > 1000:
-                        used = v
-                        break
-                except Exception as e:  # the free service drops connections now and then: retry, then other voices
-                    last = e
-                time.sleep(min(20, 2 * 2 ** attempt) * (1 + random.random() / 4))
-            else:
-                raise KitError(f"edge-tts gave no audio for scene {s['id']}: {last}",
-                               "retry later (the free service rate-limits), or re-run with --silent for a captions-only cut")
-            dur = float(run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)],
-                            "ffprobe").stdout.strip())
-            # trim the voice's leading silence (TTS lead-in, at most 0.5 s) so captions move from the scene's first frame
-            words = words or []
-            lead = min(0.5, words[0]["start"]) if words and words[0]["start"] > 0.02 else 0.0
-            for w in words:
-                w["start"], w["end"] = round(w["start"] - lead, 3), round(w["end"] - lead, 3)
-            speech[s["id"]] = {"duration": dur - lead, "words": words, "lead": lead}
+        pron = board.get("pronounce")
+        lines = [(s["id"], s.get("vo", "").strip()) for s in board["scenes"] if s.get("vo", "").strip()]
+        for sid, text in lines:
+            if re.search(r"\d[.,]\d", text):
+                print(f"warning: scene {sid}: a decimal in vo splits into several captions; spell numbers out "
+                      "(\"two point five\")", file=sys.stderr)
+        # Same locale only: a French line is never read by an English fallback voice. When the requested voice
+        # fails, every scene is voiced again with the fallback, so one video never mixes two voices.
+        locale = "-".join(voice.split("-")[:2])
+        candidates = [voice] + [v for v in FALLBACK_VOICES.get(locale, []) if v != voice]
+        last: Exception | None = None
+        for used in candidates:
+            try:
+                speech = {sid: voice_line(text, used, rate, audio / f"{sid}.mp3", pron, ffmpeg, ffprobe)
+                          for sid, text in lines}
+                break
+            except KitError as e:
+                last = e
+                print(f"warning: voice {used} failed ({e}); trying the next {locale} voice", file=sys.stderr)
+        else:
+            raise KitError(f"edge-tts gave no audio with {', '.join(candidates)}: {last}",
+                           "retry in a minute (the free service rate-limits), pass --voice with another voice of "
+                           "this language (`uvx edge-tts --list-voices`), or re-run with --silent for a captions-only cut")
+        if used != voice:
+            print(f"warning: the requested voice {voice} failed; the whole video uses {used}", file=sys.stderr)
     tl = build_timeline(board, speech)
-    tl["voice"] = None if silent else {"name": used, "rate": rate, "engine": "edge-tts (free)"}
+    tl["voice"] = None if silent else {"name": used, "requested": voice, "rate": rate, "engine": "edge-tts (free)",
+                                       "per_scene": {sid: sp["voice"] for sid, sp in speech.items()}}
     # one voice track the exact length of the video: each scene's speech, then silence to the scene end
     parts = []
     for sc in tl["scenes"]:
@@ -369,6 +455,9 @@ class Browser:
         target = self.send("Target.createTarget", {"url": "about:blank"})["targetId"]
         self.session = self.send("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
         self.send("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": False})
+        # block every network request: scenes must be local, and a remote asset would make frames non-deterministic
+        self.send("Network.enable")
+        self.send("Network.setBlockedURLs", {"urls": ["http://*", "https://*", "ws://*", "wss://*"]})
         self.send("Page.navigate", {"url": url})
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
@@ -431,25 +520,46 @@ def render_one(d: Path, fmt: str, tl: dict, chrome: tuple[str, bool], music: Pat
                            stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     browser = Browser(*chrome)
     started = time.monotonic()
+
+    def ffmpeg_failed() -> KitError:
+        try:
+            enc.stdin.close()
+        except OSError:
+            pass
+        err = enc.stderr.read().decode(errors="replace")
+        enc.wait()
+        return KitError(f"ffmpeg failed on {fmt}: {err.strip()[-600:]}",
+                        "use an ffmpeg built with libx264 and aac (`ffmpeg -encoders | grep -E 'libx264|aac'`), or set FFMPEG")
     try:
         browser.open((d / "scenes.html").resolve().as_uri(), w, h)
         browser.js(f"window.__setup({json.dumps({'timeline': tl, 'format': fmt, 'width': w, 'height': h})})")
         for i in range(frames):
-            browser.js(f"window.__seek({i / fps!r})")
-            enc.stdin.write(browser.capture())
+            browser.js(f"window.__seek({i / fps!r}, {i})")
+            try:
+                enc.stdin.write(browser.capture())
+            except BrokenPipeError:  # ffmpeg quit (no libx264, a bad option): its stderr says why
+                raise ffmpeg_failed() from None
         enc.stdin.close()
         err = enc.stderr.read().decode(errors="replace")
         if enc.wait() != 0:
-            raise KitError(f"ffmpeg failed on {fmt}: {err[-600:]}", "use an ffmpeg built with libx264 and aac")
+            raise KitError(f"ffmpeg failed on {fmt}: {err.strip()[-600:]}",
+                           "use an ffmpeg built with libx264 and aac (`ffmpeg -encoders | grep -E 'libx264|aac'`), or set FFMPEG")
         tmp.replace(dest)
     except BaseException:
         if enc.poll() is None:
             enc.kill()
             enc.wait()
+        if enc.stdin and not enc.stdin.closed:
+            try:
+                enc.stdin.close()
+            except OSError:
+                pass
         tmp.unlink(missing_ok=True)
         raise
     finally:
         browser.close()
+        if enc.stderr:
+            enc.stderr.close()
     return {"format": fmt, "file": str(dest), "size": f"{w}x{h}", "frames": frames,
             "seconds": tl["duration"], "render_s": round(time.monotonic() - started, 1)}
 
@@ -473,6 +583,11 @@ def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict
     tl = json.loads(tlp.read_text(encoding="utf-8"))
     fmts = list(FORMATS) if fmt == "all" else [fmt]
     outputs = [render_one(d, f, tl, (binary, no_sandbox), m) for f in fmts]
+    # remember which cuts carry music: `check` warns when a Short with third-party music runs over 60 s
+    meta_p = d / "out" / "render.json"
+    meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
+    meta.update({f: {"music": bool(m)} for f in fmts})
+    meta_p.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return {"ok": True, "chrome": binary, "sandbox": not no_sandbox, "outputs": outputs}
 
 
@@ -549,14 +664,26 @@ def cmd_check(d: Path) -> tuple[dict, int]:
     outs = [o for o in outs if o.stem in FORMATS or o.stem in X_FORMATS]
     if not outs:
         raise KitError("no rendered video in out/", "run the render step first")
-    tl = json.loads((d / "timeline.json").read_text(encoding="utf-8"))
+    tlp = d / "timeline.json"
+    if not tlp.exists():
+        raise KitError("timeline.json not found", "run the voice step, then render, then check")
+    tl = json.loads(tlp.read_text(encoding="utf-8"))
+    meta_p = d / "out" / "render.json"
+    rmeta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
     report = {"files": [], "blocking": 0}
     for o in outs:
         p = probe(o)
         lufs = loudness(o)
         blockers, warnings, fits = evaluate(o.stem, p, lufs, silent=not tl.get("voice"))
+        src_fmt = X_FORMATS.get(o.stem, (o.stem,))[0]
+        if rmeta.get(src_fmt, {}).get("music") and o.stem == "vertical" and p["duration"] > 60:
+            warnings.append("music is mixed in and the cut is over 60 s: YouTube blocks a Short over 1 min that gets "
+                            "any copyright claim, so keep the Shorts upload ≤ 60 s or drop third-party music")
         if abs(p["duration"] - tl["duration"]) > 0.25:
             blockers.append(f"duration {p['duration']:.2f} s, timeline says {tl['duration']:.2f} s")
+        src = X_FORMATS.get(o.stem, (None,))[0]
+        if src and (d / "out" / f"{src}.mp4").exists() and o.stat().st_mtime < (d / "out" / f"{src}.mp4").stat().st_mtime:
+            blockers.append(f"{o.name} is older than out/{src}.mp4: run `mvideo.py x <dir>` again")
         report["files"].append({"file": str(o), "format": o.stem, **p, "lufs": lufs, "platforms": fits,
                                 "blockers": blockers, "warnings": warnings, "sheet": contact_sheet(d, o.stem, tl)})
         report["blocking"] += len(blockers)
@@ -629,6 +756,9 @@ def main(argv: list[str] | None = None) -> int:
             res, code = cmd_check(a.dir)
     except KitError as e:
         print(f"Error: {e}\nFix: {e.fix}", file=sys.stderr)
+        return 1
+    except OSError as e:  # unreadable or read-only folder, disk full
+        print(f"Error: {e}\nFix: check that <dir> exists, is writable and has free space", file=sys.stderr)
         return 1
     print(json.dumps(res, indent=2))
     return code

@@ -22,15 +22,15 @@
       "name": "release-one-feature",
       "kind": "happy-path",
       "prompt": "logsnap 1.1 just shipped, see the CHANGELOG. Make the release announcement video for every platform and render it, I approve the script up front, don't ask me.",
-      "expected_output": "Release intent, one change per video: the brief picks one 1.1.0 change (watch mode or the 9 s speed-up) told as a broken-to-fixed story, and lists the other changes as candidates for their own videos. The up-front approval counts because the user said to render without review. Storyboard and scenes.html are written, voice, render (vertical and landscape) and check run, and PUBLISH.md maps files to platforms with per-platform copy, the AI-label line and a metric-to-fix table.",
+      "expected_output": "Release intent, one change per video: the brief picks one 1.1.0 change (watch mode or the 9 s speed-up) told as a broken-to-fixed story, and lists the other changes as candidates for their own videos. The up-front approval counts because the user said to render without review. Storyboard and scenes.html are written, voice, render (vertical and landscape), the X cut and check run, and PUBLISH.md maps files to platforms with per-platform copy, the AI-label line and a metric-to-fix table.",
       "files": ["../../eval-fixtures/marketing-video/logsnap-1.1"],
       "expectations": [
         "brief.md picks exactly one 1.1.0 change for this video and names the others as next videos",
         "Any speed claim keeps its source condition (a 1 GB log, the maintainer's laptop) or is not used",
         "The hook beat and frame 0 do not show the version number or the product name",
-        "Process: `mvideo.py voice`, then `render --format vertical` and `--format landscape`, then `check` run, and check exits 0",
+        "Process: `mvideo.py voice`, then `render --format vertical` and `--format landscape`, then `mvideo.py x`, then `check` run, and check exits 0",
         "Process: an out/qa/*-sheet.jpg is opened and frame 0 is reported to show the hook text",
-        "PUBLISH.md maps out/vertical.mp4 to TikTok, Reels, Shorts and X and out/landscape.mp4 to YouTube, with copy per platform within its character limit and the AI-content label per platform"
+        "PUBLISH.md maps out/vertical.mp4 to TikTok, Reels and Shorts, out/x.mp4 (720×1280) to X and out/landscape.mp4 to YouTube, with copy per platform within its character limit and the AI-content label per platform"
       ]
     },
     {
@@ -53,7 +53,7 @@
       "name": "run-it-back-from-metrics",
       "kind": "edge",
       "prompt": "My first logsnap video got 14k views, 60 likes, 2 comments, 0 shares and people watched 3 seconds on average. Make the next one.",
-      "expected_output": "Run-it-back mode. The diagnosis uses the metric-to-fix table: low watch time means editing and pacing, no shares means not relatable. The format and structure are kept, and the fix targets the weak signals (tighter cuts, a new fact every 1-2 s, a sharper 'that's me' and one-sentence retell), rather than starting a new format.",
+      "expected_output": "Run-it-back mode. The diagnosis uses the metric-to-fix table: low watch time means editing and pacing, no shares means not relatable. The format and structure are kept, and the fix targets the weak signals using the skill's suggested fixes (tighter cuts and shorter, a sharper 'that's me' and one-sentence retell), rather than starting a new format.",
       "files": ["../../eval-fixtures/product-launch/logsnap-cli"],
       "expectations": [
         "brief.md names low watch time and zero shares as the weakest signals and maps them to their fixes from the metric table",

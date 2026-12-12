@@ -30,6 +30,7 @@ Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-cla
 {
   "title": "…", "intent": "launch | release | evergreen",
   "voice": { "name": "en-US-AndrewNeural", "rate": "+8%" },
+  "pronounce": { "logsnap": "log snap" },
   "scenes": [
     { "id": "hook", "beat": "hook", "vo": "One spoken line.", "min": 2.0, "pad": 0.25 }
   ]
@@ -37,10 +38,11 @@ Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-cla
 ```
 
 - **`id`**: lowercase letters, digits and dashes, unique. It must match a `<section data-scene="id">` in `scenes.html`, and the order is the same.
-- **`vo`**: the spoken line. Write numbers the way they should be said ("forty", "two point five"). Captions use the script's own punctuation to break at sentence ends.
-- **`min` and `pad`**: a scene lasts `max(min, speech + pad)` seconds, rounded to whole frames.
+- **`vo`**: the spoken line. Write numbers the way they should be said ("forty", "two point five"): `voice` warns on a decimal like `2.5`, which splits the captions. Captions use the script's own punctuation to break at sentence ends.
+- **`pronounce`** (optional): one word → how the voice should say it. The voice reads the respelling; the captions keep the written word. Use it for product names the voice gets wrong.
+- **`min` and `pad`**: a scene lasts `max(min, speech + pad)` seconds, rounded to whole frames. `pad` is 0–2 s.
 - **`beat`**: free text naming the script beat (hook, problem, story, turn, payoff, cta). The kit doesn't read it; it is for the reviewer.
-- **Voice:** pick one with `uvx edge-tts --list-voices` (any locale; for example `fr-FR-DeniseNeural`, `vi-VN-HoaiMyNeural`). The `rate` range that sounds natural is −10% to +15%. When the free service drops a request, the kit retries the same voice 3 times, then tries the fallback voices and records which voice it used in `timeline.json`.
+- **Voice:** pick one with `uvx edge-tts --list-voices` (any locale; for example `fr-FR-DeniseNeural`, `vi-VN-HoaiMyNeural`). The `rate` range that sounds natural is −10% to +15%. When the free service drops a request, the kit retries the same voice 3 times. If that voice still fails, it re-voices **every** scene with a fallback voice of the **same locale** (never another language), prints a warning, and records the voice used per scene in `timeline.json`. With no fallback left, it stops with `Error:` and a fix.
 
 ## scenes.html
 
@@ -48,14 +50,14 @@ Start from `assets/template/scenes.html` (copied by `init`). The contract:
 
 - One `<section data-scene="ID">` per storyboard scene. Classes `light` and `brand` switch the background.
 - Any element can carry:
-  - **`data-in="0.4"`**: when it appears, in seconds after the scene start. An element without `data-in` is visible on the scene's first frame, so **frame 0 always shows the hook**.
+  - **`data-in="0.4"`**: when it appears, in seconds after the scene start. An element without `data-in` is fully visible on the scene's first frame, so put the hook's first line in one of those: frame 0 then shows it. A `.type` element starts nearly empty and a `.count` starts at 0, so never use them for the hook's first line.
   - **`data-fx="rise|pop|fade|zoom|type|count|none"`**: how it appears. `.type` types its text out over `data-dur` seconds, and `.count` counts up to `data-to`.
   - **`data-out="2.5"`**: when it disappears.
 - **Building blocks:** `.kicker`, `.big`, `.mid`, `.small`, `.hl` (accent), `.list` (numbered list with `<span>01</span>`), `.term` (terminal: `.p` prompt, `.ok`, `.bad`, `.dim`), `.shot` (screenshot with `<img>`), `.phone` (phone frame), `.split` (`.before` and `.after`), `.tag`, `.stat`, `.end` + `.url` (end card).
 - **Brand:** set `--accent`, `--bg`, `--fg` and `--font` in `:root`. Use one accent colour, as in the source style.
 - **Pure function of time.** No CSS transitions or animations, no `setTimeout`, no video elements, no web fonts or images from the network: the renderer seeks every frame. Keep every image in `<dir>` and reference it relatively.
 - **Safe zones:**
-  - The vertical layout keeps text out of the top 270 px, the bottom 680 px, the left 120 px and the right 300 px of 1080×1920, where the platform UI sits (`references/platforms.md`).
+  - The vertical layout keeps text out of the top 270 px, the bottom 680 px, the left 120 px and the right 300 px of 1080×1920, where the platform UI sits. The platforms only need 120 px on the right above y = 840 (`references/platforms.md`); the template uses 300 px at every height to keep one simple column.
   - Captions sit just above the bottom zone.
   - Landscape and square use smaller margins.
 - **Captions:** drawn automatically from the voice timings, 1–3 words per chunk, with the spoken word in the accent colour. `data-captions="off"` on a section hides them, for example on an end card that only shows the URL.
@@ -70,7 +72,7 @@ Use real screens of the product, never invented UI.
 
 ### Music
 
-Optional, and only a local file the user has the rights to (`--music track.mp3`). It's mixed at 12% under the voice and looped. The kit never downloads music, and trending platform sounds can only be added in the platform's own app.
+Optional, and only a local file the user has the rights to (`--music track.mp3`). It's mixed at 12% under the voice and looped. The kit never downloads music, and trending platform sounds can only be added in the platform's own app. With third-party music, keep the YouTube Shorts upload ≤ 60 s: `check` warns when it isn't.
 
 ## QA loop (before you show anything)
 
@@ -80,7 +82,7 @@ Optional, and only a local file the user has the rights to (`--music track.mp3`)
    - **Text placement:** no text is cut off, none is inside the safe-zone margins, and the captions don't cover the main text.
    - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut.
    - **The end:** it is the payoff or the URL card, never a logo outro.
-3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper` on the WAV) and diff the text against the `vo` lines. Check for mispronounced product names: spell them phonetically in `vo` ("A S M" or "azzum") and keep the real spelling on screen *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
+3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper` on the WAV) and diff the text against the `vo` lines. Check for mispronounced product names: add them to the storyboard's `pronounce` map ({"asm": "A S M"}), which changes only what the voice says, never the captions *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
 4. Fix the cause in `storyboard.json` or `scenes.html`, re-run from `voice` (lines changed) or `render` (picture only), then run `check` again.
 
 ## Failures

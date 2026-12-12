@@ -5,7 +5,7 @@ The core of this skill is the practitioner method from Tuan Le (@tuanle). He say
 - **Primary:** "The Boring Content Strategy Behind 4 Billion Views", an X video posted 2026-12-12 (https://x.com/tuanle/status/2131781167863230952).
 - **Same author:** "A Masterclass On Video Storytelling" (2026-12-10, https://x.com/tuanle/status/2131047760195670502) and "A Masterclass On The Psychology Behind Addictive Storytelling" (2026-11-29, https://x.com/tuanle/status/2127094045239566601).
 
-Every rule below is *(practitioner: Tuan Le)* unless it names another source. View counts and growth numbers are the author's claims, not facts this skill repeats as proof.
+Every rule below is *(practitioner: Tuan Le)* unless it names another source or is tagged *(this skill's adaptation)*: the adaptations are this skill's own translation of his method to developer products and to an AI-rendered video, not his words. View counts and growth numbers are the author's claims, not facts this skill repeats as proof.
 
 ## The one principle
 
@@ -13,7 +13,7 @@ Every rule below is *(practitioner: Tuan Le)* unless it names another source. Vi
 
 - **The feed measures one thing:** does the viewer watch, or scroll? If they watch, the platform pushes the video to more people. If they scroll, it buries it. There's no secret hashtag, ideal post time or caption hack.
 - **Social media is not advertising.** "Your website is where you sell; social media is where you earn the right to sell later."
-- **You are not competing with your competitors.** You compete with the next video in the feed: a dog, a meme, a friend. The trade is value or entertainment in exchange for attention.
+- **You are not competing with your competitors.** You compete with the next video in the feed: dog videos, funny videos, memes. The trade is value or entertainment in exchange for attention.
 - **Nobody cares about your product, your features or your company story.** They care about what is valuable or entertaining to them. Make content for the viewer, not for yourself.
 
 **What this means for the skill:** every brief starts from the viewer. A video whose subject is the product's feature list fails the brief check, even a release announcement (see *Intents* below).
@@ -22,12 +22,12 @@ Every rule below is *(practitioner: Tuan Le)* unless it names another source. Vi
 
 The supplement example: why buy a supplement? To be healthier. Why be healthier? Better mood, energy, looks, sleep. So the content people with those goals already watch is about sleep fixes, stress, a first marathon, morning routines. None of it is about the product, yet every video attracts the exact buyer.
 
-Run it for the product in 3–5 rungs and write the ladder into the brief:
+Run it for the product in 3–5 rungs and write the ladder into the brief. Example for a fictional log tool *(this skill's adaptation)*:
 
 ```
-asm (skill manager) → why? agents that use skills do better work → why? fewer failed runs,
-less babysitting → why? ship faster and trust your agent → content people already watch:
-"my AI agent broke production", "I let Claude Code run overnight", "the 5 skills I install first"
+Acme Logs (log search) → why? find the bad line fast → why? fewer 3 a.m. pages,
+shorter outages → why? sleep, and trust your own system → content people already watch:
+"on-call horror stories", "I broke production on day one", "the 5 alerts I deleted"
 ```
 
 Means-end chain theory is the academic name for this ladder (cited by Tuan Le; marketing research since the 1980s).
@@ -36,7 +36,7 @@ Means-end chain theory is the academic name for this ladder (cited by Tuan Le; m
 
 Don't invent topics. Find the conversations and formats the audience already consumes, and join them. Buldak stopped posting noodle and packaging ads and moved to spicy-food challenges, reaction videos and relatable memes, the content its fans were already watching. Tuan Le says that took the account from 300K to 1.8M TikTok followers.
 
-For a developer tool, the equivalents are:
+For a developer tool, the equivalents *(this skill's adaptation)* are:
 - before/after demos;
 - "I tried X so you don't have to";
 - tier lists;
@@ -62,14 +62,14 @@ Write the stolen format in the brief as: `format: <name> · familiar part: <what
 | Story | Keep them watching. | Is every beat joined by "but" or "therefore", never "and then"? (Trey Parker and Matt Stone's rule, cited by Tuan Le) |
 | Payoff | Make them glad they stayed. | Does it pay off the question the hook opened? |
 
-**Example from the source:** "Pad Thai recipe" gets nothing. "Thai Express Pad Thai vs a real Thai chef's Pad Thai" has tension and social proof. For a food delivery app, "Download our app" became a video about the food and the story behind the delivery.
+**Example from the source:** "Pad Thai recipe" gets nothing. "Thai Express vs an actual Pad Thai from a Thai shop" has tension and social proof. For a food delivery app, "Download our app" became a video about the food and the story behind the delivery.
 
 ### Hook rules (the first 2 seconds)
 
 - **Never lead with the product.** The moment the brain sees a product, it files the video as an ad and scrolls.
 - **Trigger curiosity, disbelief or "that's me".** Open an information gap (Loewenstein, 1994) and hold the answer until the payoff. Answer it too early and people leave.
 - **Orient the viewer in one frame:** where are we, who is this, what's the vibe, what should I watch? A credential works as an authority shortcut ("Ex-Google SRE", "open-source maintainer"). Use a credential only if it is true.
-- **Frame 0 is the hook.** It is also the thumbnail and what the feed shows before playback. It must already carry the hook text, never a blank or a logo.
+- **Frame 0 is the hook** *(this skill's adaptation)*. It is also the thumbnail and what the feed shows before playback. It must already carry the hook text, never a blank or a logo.
 
 ### The five-beat arc for launch and release videos
 
@@ -79,7 +79,7 @@ From "A Masterclass On Video Storytelling":
 2. **Break.** Interrupt the normal within the first 2 seconds of a short video: the call to adventure (Campbell).
 3. **Climb.** Raise the stakes on every beat. Don't list features at one flat level of tension, which gives the viewer no reason to wait for the next one.
 4. **Turn.** The moment it changes. **Hero swap:** the viewer (or someone like them) is the hero and the product is the guide that arrives at the turn to help them win (Donald Miller, *StoryBrand*). In Castform's launch video the product stays off screen for the first 54 s. Dollar Shave Club's 93-second launch made the product the punchline.
-5. **Land.** End on the new normal, at the peak or right after it, then cut. No logo outro and no feature recap (Kahneman's peak-end rule: people remember the peak and the end). A plain URL card for the last 2–4 s is the only allowed tail.
+5. **Land.** End on the new normal, at the peak or right after it, then cut. No logo outro and no feature recap (Kahneman's peak-end rule: people remember the peak and the end). A plain URL card for the last 2–4 s is the only allowed tail *(this skill's adaptation, from Castform's 4 s end card)*.
 
 **Check:** write the 5 beats in one line each. Any beat you can't fill is where people will scroll.
 
@@ -92,7 +92,7 @@ From "A Masterclass On Video Storytelling":
 
 - People share what makes *them* look good (social currency, Jonah Berger).
 - The story retells in one sentence.
-- The emotion is high-energy: humor, surprise or awe (Berger and Milkman's study of ~7,000 NYT articles).
+- The emotion is high-energy: in Tuan Le's videos, humor and surprise (Berger and Milkman's study of ~7,000 NYT articles found that high-energy emotions get shared most).
 - **Brief question:** "what does the person who shares this get to say about themselves by sharing it?"
 
 ## Step 4: production rules
@@ -112,24 +112,28 @@ From "A Masterclass On Video Storytelling":
 
 ## Step 5: read the metrics, fix the weak signal
 
-| Signal after posting | Diagnosis | Fix next time |
+Tuan Le gives the signal and the diagnosis; the fix column is this skill's suggestion.
+
+| Signal after posting | Diagnosis | Fix next time (skill's suggestion) |
 |---|---|---|
 | No views | Bad hook | New first 2 seconds and frame 0, same body |
 | Views but no likes | Idea not interesting enough | Different proven idea, same format |
 | No comments | No emotional reaction | Raise the stakes in Problem/Climb; add a take people disagree with |
-| Low watch time | Editing not tight, pacing drops | Cut dead space; a new fact every 1–2 s; shorten |
+| Low watch time | Editing not tight, pacing drops | Cut dead space; new information in every scene; shorten |
 | No shares | Not relatable; viewers didn't see themselves | Sharper "that's me" and a one-sentence retell |
 | No saves | Not enough value | Add the steps, numbers or checklist worth coming back to |
 
-Ask Luong for the numbers. The skill never logs into any platform.
+Ask the user for the numbers. The skill never logs into any platform.
 
 ## Step 6: run it back
 
-When a video hits, don't move on: **same format, same structure, better execution, new angle or topic, until it stops working.** Tuan Le's food delivery video did 1.8M, then the same format did 600K and 300K with new angles. Posting something different every day is "starting from zero with extra steps".
+When a video hits, don't move on: **same format, same structure, better execution, new angle or topic, until it stops working.** Tuan Le's food delivery video did 1.8M, then the same format did 600K and 300K with new angles. Posting something different every day is "starting from zero with extra stuff".
 
 The kit makes this cheap: copy the project folder, change the angle in `brief.md`, keep `scenes.html`'s layout, rewrite the lines and render again.
 
 ## Intents mapped onto the method
+
+*(this skill's adaptation of the method to the three video types it makes)*
 
 | Intent | Viewer-first framing | Product enters | Ending |
 |---|---|---|---|

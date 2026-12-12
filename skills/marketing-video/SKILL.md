@@ -13,8 +13,8 @@ metadata:
 
 Turn a product into short videos people watch instead of scroll past, then render them with free tools. You get:
 
-- a vertical cut for TikTok, Instagram and Facebook Reels, YouTube Shorts and X;
-- a landscape cut for YouTube and X;
+- a vertical cut for TikTok, Instagram and Facebook Reels and YouTube Shorts, plus a 720×1280 copy of it for X;
+- a landscape cut for YouTube;
 - post copy per platform;
 - a plan for what to measure and what to make next.
 
@@ -34,7 +34,7 @@ The method is strategy first: most videos fail before anything is rendered. A be
 
 ## Rules that outrank everything else
 
-1. **Never post, upload, schedule, log in, comment or message** on any platform, and never ask anyone else to. The skill writes files and post copy; the user publishes.
+1. **Never post, upload, schedule, log in, comment or message** on any platform, and never ask anyone to engage on the user's behalf. The skill writes files, post copy and invite drafts; the user publishes and sends.
 2. **Free tools only.** Use edge-tts, a local Chrome/Chromium and ffmpeg. Never call a paid API, voice, stock library or model, and never start a trial. When a free tool is missing, stop with its fix or deliver the plan only (Step 1).
 3. **Facts only from the product's own sources:** its site, README, changelog, release notes, or what the user said. Each fact in `brief.md` carries its source. Never invent users, metrics, testimonials, logos, press, benchmarks or prices, and never show UI the product doesn't have.
 4. **Borrowed growth numbers are claims.** Never put another creator's view counts into the user's video or copy as if they were the user's own results.
@@ -119,7 +119,7 @@ Check: every storyboard id has a section, no remote URL in the file (`grep -c 'h
 2. `python3 <skill>/scripts/mvideo.py render <dir> --format vertical`, and `--format landscape` when YouTube or X landscape is in scope. When X is in scope, run `python3 <skill>/scripts/mvideo.py x <dir>` for the 720p X cut.
 3. `python3 <skill>/scripts/mvideo.py check <dir>`, then the QA loop in `references/production.md`: look at each `out/qa/*-sheet.jpg`, fix the cause and re-render.
 
-Check: `check` exits 0 (no blockers), every warning is resolved or reported, and frame 0 shows the hook in every format.
+Check: `check` exits 0 (no blockers), every warning is resolved or reported, frame 0 shows the hook in every format, and `timeline.json`'s `voice.name` is the voice you asked for (any fallback is printed as a warning; report it).
 
 ### Step 7: Package
 

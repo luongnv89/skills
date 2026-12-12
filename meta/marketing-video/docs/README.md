@@ -23,13 +23,14 @@ Version: 1.0.0
 - **A script gate.** You see the brief, three hook options and the script before anything renders.
 - **Free tools only:**
   - an edge-tts voice (many languages);
-  - HTML scenes rendered frame by frame in a local headless Chrome;
-  - ffmpeg for assembly, burned word-by-word captions and −14 LUFS audio.
+  - a local headless Chrome that draws the HTML scenes and word-by-word captions frame by frame;
+  - ffmpeg for assembly and −14 LUFS audio.
   - No paid API or stock library, and no account.
 - **Real product visuals only:** real screenshots and real command output, never invented UI or numbers.
 - **Per-platform output:**
-  - a 1080×1920 vertical cut for TikTok, Reels, Shorts and X;
-  - a 1920×1080 landscape cut for YouTube and X;
+  - a 1080×1920 vertical cut for TikTok, Reels and Shorts;
+  - a 720×1280 copy of it for X;
+  - a 1920×1080 landscape cut for YouTube;
   - post copy within each platform's limits;
   - the AI-content label to switch on;
   - a metric → fix table for the next video.
@@ -57,11 +58,12 @@ All free:
 
 - `SKILL.md`: the 8-step workflow.
 - `references/strategy.md`: the method, hook rules, five beats, intents, and metric → fix.
+- `references/hooks-and-testing.md`: the hook bank, hook testing and the never-adopt list.
 - `references/production.md`: the kit's commands, the storyboard and scene contract, and the QA loop.
 - `references/platforms.md`: specs, safe zones, length caps and labels.
-- `scripts/mvideo.py`: preflight, init, voice, render and check.
+- `scripts/mvideo.py`: preflight, init, voice, render, x (the 720p X cut) and check.
 - `assets/template/`: the scene template and a storyboard skeleton.
 
 ## Tests
 
-`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'`. The render test runs where ffmpeg and a working Chrome are present, and needs no network.
+`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'` (27 tests). The render tests run where ffmpeg and a working Chrome are present (set `CHROME=<path>` to pick one), and need no network.

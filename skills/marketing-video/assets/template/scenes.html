@@ -21,7 +21,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--font); }
   /* safe area: platform UI covers the top, bottom and right edge of vertical video. Union of TikTok's, Meta's and
-     Google's ads safe zones at 1080x1920 (references/platforms.md): top 270, bottom 680, left 120, right 300 below y=840 */
+     Google's ads safe zones at 1080x1920 (references/platforms.md): top 270, bottom 680, left 120, and right 120
+     above y=840 / 300 below it. The template applies the stricter 300 px right margin at every height. */
   body[data-format="vertical"] { --pad-t: 270px; --pad-b: 680px; --pad-x: 120px; --pad-r: 300px; --big: 104px; --mid: 54px; --small: 36px; }
   body[data-format="landscape"] { --pad-t: 90px; --pad-b: 130px; --pad-x: 140px; --pad-r: 140px; --big: 150px; --mid: 64px; --small: 38px; }
   body[data-format="square"] { --pad-t: 90px; --pad-b: 170px; --pad-x: 90px; --pad-r: 90px; --big: 120px; --mid: 56px; --small: 36px; }
@@ -72,27 +73,28 @@
 </head>
 <body data-format="vertical">
 <main id="stage">
-  <!-- EXAMPLE scenes: replace them with the storyboard's scenes (same ids, same order). -->
+  <!-- EXAMPLE scenes for a FICTIONAL product ("Acme Logs"). Replace every scene with the storyboard's scenes
+       (same ids, same order), and every product visual with a real screenshot or real command output. -->
   <section data-scene="hook">
-    <div class="kicker" data-fx="fade">npm i -g agent-skill-manager</div>
-    <div class="big">Your agent has <span class="hl">40 skills</span>.</div>
-    <div class="mid" data-in="0.9" data-fx="pop">12 of them are broken.</div>
+    <div class="kicker">3:04 a.m.</div>
+    <div class="big">Paged. <span class="hl">Again.</span></div>
+    <div class="mid" data-in="0.9" data-fx="pop">Same error as last night.</div>
   </section>
   <section data-scene="problem" class="light">
-    <div class="kicker">Every day</div>
-    <div class="term" data-in="0.2" data-fx="type" data-dur="1.6"><span class="p">$</span> ls ~/.claude/skills | wc -l
-40
-<span class="bad">? which ones still work</span></div>
+    <div class="kicker">Every night</div>
+    <div class="term" data-in="0.2" data-fx="type" data-dur="1.6"><span class="p">$</span> tail -f api.log
+<span class="dim">… 40,000 lines …</span>
+<span class="bad">? which line is the new one</span></div>
   </section>
   <section data-scene="turn">
-    <div class="kicker">One command</div>
-    <div class="term" data-fx="type" data-dur="1.4"><span class="p">$</span> asm audit
-<span class="ok">✓ 28 fine</span>   <span class="bad">✗ 12 broken</span></div>
-    <div class="stat count" data-in="1.2" data-to="12">12</div>
+    <div class="kicker">Until one command</div>
+    <div class="term" data-fx="type" data-dur="1.4"><span class="p">$</span> &lt;the real command&gt;
+<span class="ok">&lt;paste its real output here&gt;</span></div>
+    <div class="stat count" data-in="1.2" data-to="1">1</div>
   </section>
-  <section data-scene="land" class="brand end">
-    <div class="big" data-fx="pop">Fixed in a minute.</div>
-    <div class="url" data-in="0.6">github.com/luongnv89/asm</div>
+  <section data-scene="land" class="brand end" data-captions="off">
+    <div class="big" data-fx="pop">Back to sleep.</div>
+    <div class="url" data-in="0.6">example.com</div>
   </section>
 </main>
 <div id="captions"><span></span></div>
@@ -125,14 +127,17 @@
     }
     return out + (frac < 1 ? '<span class="dim">▍</span>' : "");
   }
-  window.__seek = (t) => {
-    const sc = TL.scenes.find((s) => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  window.__seek = (t, frame) => {
+    // pick the scene by frame index when the renderer passes one (exact), else by time with a small epsilon
+    const sc = (typeof frame === "number" && TL.scenes[0].start_frame !== undefined
+      ? TL.scenes.find((s) => frame >= s.start_frame && frame < s.end_frame)
+      : TL.scenes.find((s) => t + 1e-6 >= s.start && t + 1e-6 < s.end)) || TL.scenes[TL.scenes.length - 1];
     for (const id in sections) sections[id].classList.toggle("on", id === sc.id);
     const lt = t - sc.start;
     for (const it of items) {
       if (it.scene !== sc.id) continue;
-      // an element due at 0 is fully there on the scene's first frame: a hard cut never lands on an empty frame,
-      // and frame 0 (the thumbnail and the scroll-stopper) always shows the hook
+      // an element due at 0 is fully there on the scene's first frame, so a hard cut never lands on an empty frame
+      // (a .type element starts with a few characters and a .count at 0: never put those in the hook's first line)
       const k = it.at <= 0 ? 1 : ease((lt - it.at) / 0.3), gone = it.out !== null && lt >= it.out, st = it.el.style;
       st.opacity = gone ? 0 : (it.fx === "none" ? (lt >= it.at ? 1 : 0) : k);
       st.transform = it.fx === "rise" ? `translateY(${(1 - k) * 40}px)` : it.fx === "pop" ? `scale(${0.85 + 0.15 * k})`
