@@ -82,7 +82,7 @@ Optional, and only a local file the user has the rights to (`--music track.mp3`)
    - **Text placement:** no text is cut off, none is inside the safe-zone margins, and the captions don't cover the main text.
    - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut.
    - **The end:** it is the payoff or the URL card, never a logo outro.
-3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper` on the WAV) and diff the text against the `vo` lines. Check for mispronounced product names: add them to the storyboard's `pronounce` map ({"asm": "A S M"}), which changes only what the voice says, never the captions *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
+3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper --with 'av>=14,<16'` on the WAV; newer PyAV releases break faster-whisper) and diff the text against the `vo` lines. Check for mispronounced product names: add them to the storyboard's `pronounce` map ({"asm": "A S M"}), which changes only what the voice says, never the captions *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
 4. Fix the cause in `storyboard.json` or `scenes.html`, re-run from `voice` (lines changed) or `render` (picture only), then run `check` again.
 
 ## Failures
