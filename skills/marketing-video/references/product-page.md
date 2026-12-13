@@ -34,7 +34,7 @@ In `product-facts.md`, add a `## Page order` section, each line with its source:
   - The next page features follow as the payoff, one scene each, each answering the hook's pain. Label each scene's `beat` as `payoff: <page line>`.
   - The Land ends on the new normal, then the end card, never a feature list.
 - **The hook still follows `strategy.md`.** It is a viewer pain or question, never the product: the pain behind the page's top promise.
-- **Reuse the page's words.** On-screen text uses the page's own captions and phrases where they fit: tested copy that keeps the video and the page saying the same thing. Keep each scene's text to a kicker plus at most 3 rendered lines; in `phone-hero` that is about 20 characters a line at 62 px. Shorten a long store sentence to its key phrase rather than shrinking the font, and check on the contact sheet that no line hides behind the phone.
+- **Reuse the page's words.** On-screen text uses the page's own captions and phrases where they fit: tested copy that keeps the video and the page saying the same thing. Keep each scene's text to a kicker plus one `.mid` of at most 3 rendered lines; in `phone-hero` that is about 20 characters a line at 62 px (separate one-line blocks add spacing and touch the phone). Shorten a long store sentence to its key phrase rather than shrinking the font, and check on the contact sheet that no line hides behind the phone.
 
 **Check (Step 4):** each feature scene names the page line it comes from, in `brief.md` or the storyboard's `beat`, in page order.
 
