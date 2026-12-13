@@ -185,7 +185,7 @@ class ChromeDiscoveryTests(unittest.TestCase):
     other mode), then the search; a binary that can't load costs one start."""
 
     def setUp(self):
-        self.xdg = tempfile.mkdtemp()
+        self.xdg = os.path.realpath(tempfile.mkdtemp())  # resolved: macOS's TMPDIR sits behind a /var symlink
         self.addCleanup(shutil.rmtree, self.xdg, True)
         env = {k: v for k, v in os.environ.items() if k != "CHROME"}
         env["XDG_CACHE_HOME"] = self.xdg
@@ -249,6 +249,8 @@ class ChromeDiscoveryTests(unittest.TestCase):
             self.addCleanup(os.chdir, cwd)
             self.assertEqual(mvideo.find_chrome("./good")[0], self.bins["good"])
             self.assertEqual(mvideo.read_chrome_cache()["path"], self.bins["good"])
+            os.environ["CHROME"] = "./good"  # a relative CHROME is made absolute too
+            self.assertEqual(mvideo.chrome_candidates()[0], self.bins["good"])
             os.environ["CHROME"] = self.bins["other"]
             mvideo.write_chrome_cache(self.bins["good"], False)
             self.assertEqual(mvideo.find_chrome()[0], self.bins["other"])
@@ -390,6 +392,13 @@ class ChromeDiscoveryTests(unittest.TestCase):
         t.start()
         t.join(5)
         self.assertEqual(done, [None])
+        # a FIFO this user owns, with a writer feeding it valid JSON, is still not a cache (only regular files are)
+        keep = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+        self.addCleanup(os.close, keep)
+        w = os.open(p, os.O_WRONLY)
+        os.write(w, json.dumps({"path": self.bins["good"], "no_sandbox": False}).encode())
+        os.close(w)
+        self.assertIsNone(mvideo.read_chrome_cache())
 
     def test_cache_write_never_follows_a_planted_symlink(self):
         victim = Path(self.xdg) / "victim.txt"
