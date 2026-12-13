@@ -186,7 +186,7 @@ class RenderTests(unittest.TestCase):
                 '<section id="t1"><div class="kicker">Before</div><div class="mid">A line above the phone.</div>' +
                 '<div class="phone"><img alt=""></div></section>' +
                 '<section id="t2" class="phone-hero"><div class="copy"><div class="kicker">Pace</div>' +
-                '<div class="mid">Know before you hit the limit.</div><div class="small">One short line.</div></div>' +
+                '<div class="mid">Know before you hit the limit, every week.</div><div class="small">One short line.</div></div>' +
                 '<img class="shotphone" alt="" style="aspect-ratio: 440 / 956"></section>' +
                 '<section id="t3" class="phone-hero"><div class="copy"><div class="mid">Wide</div></div>' +
                 '<img class="shotphone" alt="" style="aspect-ratio: 1280 / 800"></section>');
@@ -203,6 +203,7 @@ class RenderTests(unittest.TestCase):
               out.hero = r(document.querySelector('#t2 .shotphone'));
               show('t3');
               out.wide = r(document.querySelector('#t3 .shotphone'));
+              out.wideFit = getComputedStyle(document.querySelector('#t3 .shotphone')).objectFit;
               return out;
             })()""")
         finally:
@@ -232,6 +233,8 @@ class RenderTests(unittest.TestCase):
         self.assertLessEqual(hb, 1920)
         # a landscape image put in phone-hero by mistake is capped, never off-frame or under the right buttons
         self.assertLessEqual(box["wide"][2], 780)
+        # and letterboxed inside its capped box, never stretched (the box alone can't show distortion)
+        self.assertEqual(box["wideFit"], "contain")
 
     def test_silent_render_and_check(self):
         d = Path(tempfile.mkdtemp())

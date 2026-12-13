@@ -53,7 +53,7 @@ Start from `assets/template/scenes.html` (copied by `init`). The contract:
   - **`data-in="0.4"`**: when it appears, in seconds after the scene start. An element without `data-in` is fully visible on the scene's first frame, so put the hook's first line in one of those: frame 0 then shows it. A `.type` element starts nearly empty and a `.count` starts at 0, so never use them for the hook's first line.
   - **`data-fx="rise|pop|fade|zoom|type|count|none"`**: how it appears. `.type` types its text out over `data-dur` seconds, and `.count` counts up to `data-to`.
   - **`data-out="2.5"`**: when it disappears.
-- **Building blocks:** `.kicker`, `.big`, `.mid`, `.small`, `.hl` (accent), `.list` (numbered list with `<span>01</span>`), `.term` (terminal: `.p` prompt, `.ok`, `.bad`, `.dim`), `.shot` (screenshot with `<img>`), `.phone` (phone frame that fits the vertical safe area), `section.phone-hero` (a big store screenshot plus its caption, `product-page.md`), `.split` (`.before` and `.after`), `.tag`, `.stat`, `.end` + `.url` (end card).
+- **Building blocks:** `.kicker`, `.big`, `.mid`, `.small`, `.hl` (accent), `.list` (numbered list with `<span>01</span>`), `.term` (terminal: `.p` prompt, `.ok`, `.bad`, `.dim`), `.shot` (screenshot with `<img>`), `.phone` (phone frame that fits the vertical safe area), `section.phone-hero` (a big portrait phone screenshot plus its caption, `product-page.md`), `.split` (`.before` and `.after`), `.tag`, `.stat`, `.end` + `.url` (end card).
 - **Brand:** set `--accent`, `--bg`, `--fg` and `--font` in `:root`. Use one accent colour, as in the source style.
 - **Pure function of time.** No CSS transitions or animations, no `setTimeout`, no video elements, no web fonts or images from the network: the renderer seeks every frame. Keep every image in `<dir>` and reference it relatively.
 - **Fonts:** a font the machine lacks falls back silently (the template's Inter is often missing on Linux). For the product's own font, copy its `.woff2` into `<dir>` (only one whose licence allows it, such as OFL) and load it locally: `@font-face { font-family: "Brand"; src: url("fonts/brand.woff2") format("woff2"); }`, then put `"Brand"` first in `--font`.
@@ -65,7 +65,7 @@ Start from `assets/template/scenes.html` (copied by `init`). The contract:
 
 ### Real product visuals
 
-Use real screens of the product, never invented UI. The product page's own screenshot set comes first (`product-page.md`); the captures below are for products without one.
+Use real screens of the product, never invented UI. For a launch or promo, the product page's own screenshot set comes first (`product-page.md`); the captures below cover the rest: a product without a page set, a release, or feature scenes beyond the page's screens.
 
 - **Web product:** `<chrome> --headless=new [--no-sandbox] --hide-scrollbars --window-size=1280,800 --screenshot=<dir>/shot-home.png <url>` (the binary is the one `preflight` found). Put it in a `.shot` or `.phone` block.
 - **CLI product:** run the real command in a scratch folder, copy the real output into a `.term` block and shorten it with `…`. Never edit a number in it.

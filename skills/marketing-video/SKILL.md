@@ -100,7 +100,7 @@ Check: all 7 parts present, the product absent from the hook beat, and every bea
 3. Apply the new-information rule. List what is new in each scene; merge or cut any scene with nothing new.
 4. **Gate:** show the user the brief summary, the 3 hooks with your pick, and the script (with timings estimated from the words). Ask: render this, or change what? Continue only on an explicit go. A change request means revise and show again.
 
-Check: hook ≠ product; 3–9 scenes; word count within ±15% of length × 2.5; each feature scene names its page line, in page order (when there is a page); the user's go is recorded in `brief.md` as `Approved: <date>, <their words>`.
+Check: hook ≠ product; 3–9 scenes; word count within ±15% of length × 2.5; each feature scene names its page line, in page order (launch or promo with a page); the user's go is recorded in `brief.md` as `Approved: <date>, <their words>`.
 
 ### Step 5: Scenes
 
@@ -112,7 +112,7 @@ Run `mvideo.py init <dir>` (it keeps existing files). Then rewrite `scenes.html`
 - frame 0 shows the hook text without any `data-in` delay;
 - one idea per scene, and hard cuts only.
 
-Check: every storyboard id has a section, no remote URL in the file (`grep -c 'https\?://' scenes.html` counts only visible text such as the end-card URL, never `src` or `href`), every image is a local file that exists, and each page screen appears once, up to the feature-scene count (when the page has screenshots).
+Check: every storyboard id has a section, no remote URL in the file (`grep -c 'https\?://' scenes.html` counts only visible text such as the end-card URL, never `src` or `href`), every image is a local file that exists, and each page screen appears once, up to the feature-scene count (launch or promo whose page has screenshots).
 
 ### Step 6: Voice, render, check (full mode)
 

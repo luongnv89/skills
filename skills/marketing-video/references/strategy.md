@@ -18,7 +18,7 @@ Every rule below is *(practitioner: Tuan Le)* unless it names another source or 
 
 **What this means for the skill:** every brief starts from the viewer. A video whose subject is the product's feature list fails the brief check, even a release announcement (see *Intents* below).
 
-**Launching or promoting a listed product** *(this skill's adaptation)*: the why ladder picks the hook and the story; the product page picks the features and their order (`product-page.md`). The Before, Break and Climb stay on the viewer's problem with no product; the product enters at the Turn with the page's first feature; the next page features follow as the payoff, one scene each, each answering the hook's pain; the Land is the end card, never a feature list.
+**Launching or promoting a listed product** *(this skill's adaptation)*: the why ladder picks the hook and the story; the product page picks the features and their order (`product-page.md`). The Before, Break and Climb stay on the viewer's problem with no product; the product enters at the Turn with the page's first feature; the next page features follow as the payoff, one scene each, each answering the hook's pain; the Land ends on the new normal, then the end card, never a feature list.
 
 ## Step 1: ask "why" until you reach the viewer's life (the why ladder)
 
