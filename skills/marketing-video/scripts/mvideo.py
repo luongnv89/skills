@@ -26,6 +26,7 @@ import random
 import re
 import select
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -91,7 +92,7 @@ def chrome_candidates(home: Path | None = None, root: Path = Path("/")) -> list[
     out = []
     for cand in [os.environ.get("CHROME"), *CHROME_CANDIDATES]:
         if cand:
-            path = cand if os.path.isabs(cand) else shutil.which(cand)
+            path = os.path.abspath(cand) if os.sep in cand else shutil.which(cand)
             if path and os.path.exists(path):
                 out.append(path)
 
@@ -131,9 +132,11 @@ def read_chrome_cache() -> dict | None:
     try:
         # the cached path is executed later: trust only a regular file this user owns and nobody else can write.
         # Checked on the open descriptor (no symlink followed), so the file can't be swapped between check and read.
-        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))  # a FIFO can't hang it
         with os.fdopen(fd, encoding="utf-8") as f:
             st = os.fstat(f.fileno())
+            if not stat.S_ISREG(st.st_mode):
+                return None
             if os.name == "posix" and (st.st_uid != os.getuid() or st.st_mode & 0o022):
                 return None
             c = json.loads(f.read())
@@ -182,8 +185,8 @@ def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dic
     on if it doesn't start. With neither set, the binary cached by an earlier run comes first (in the mode that
     worked before, then the other mode), then the search. The binary that starts is cached for next time."""
     tried = []
-    if explicit:  # --chrome: that binary or nothing (a bare name is looked up on PATH)
-        path = explicit if os.path.isabs(explicit) else shutil.which(explicit)
+    if explicit:  # --chrome: that binary or nothing (a bare name is looked up on PATH, a relative path made absolute)
+        path = os.path.abspath(explicit) if os.sep in explicit else shutil.which(explicit)
         if not path or not os.path.exists(path):
             return None, False, [{"path": explicit, "error": "not found"}]
         mode, err = start_mode(path)

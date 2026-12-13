@@ -242,6 +242,13 @@ class ChromeDiscoveryTests(unittest.TestCase):
         _, fake = self.starts({self.bins["good"], self.bins["other"]})
         with mock.patch.object(mvideo, "chrome_starts", side_effect=fake):
             self.assertEqual(mvideo.find_chrome(self.bins["other"])[0], self.bins["other"])
+            self.assertEqual(mvideo.read_chrome_cache()["path"], self.bins["other"])  # a working --chrome is cached
+            # a relative --chrome is made absolute before it is started and cached
+            cwd = os.getcwd()
+            os.chdir(self.xdg)
+            self.addCleanup(os.chdir, cwd)
+            self.assertEqual(mvideo.find_chrome("./good")[0], self.bins["good"])
+            self.assertEqual(mvideo.read_chrome_cache()["path"], self.bins["good"])
             os.environ["CHROME"] = self.bins["other"]
             mvideo.write_chrome_cache(self.bins["good"], False)
             self.assertEqual(mvideo.find_chrome()[0], self.bins["other"])
@@ -376,6 +383,13 @@ class ChromeDiscoveryTests(unittest.TestCase):
         p.rename(real)
         p.symlink_to(real)
         self.assertIsNone(mvideo.read_chrome_cache())
+        p.unlink()
+        os.mkfifo(p, 0o600)  # a FIFO is rejected without hanging the read
+        done = []
+        t = threading.Thread(target=lambda: done.append(mvideo.read_chrome_cache()), daemon=True)
+        t.start()
+        t.join(5)
+        self.assertEqual(done, [None])
 
     def test_cache_write_never_follows_a_planted_symlink(self):
         victim = Path(self.xdg) / "victim.txt"
