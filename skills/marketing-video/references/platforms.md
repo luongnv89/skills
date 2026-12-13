@@ -47,7 +47,7 @@ Copy rules for every platform:
 - **One copy per variant:** identical captions on hook variants read as duplicates.
 - **Facts:** only from `product-facts.md`.
 
-Count every copy's characters and write the count next to it in `PUBLISH.md`. For X, count the way X does: every link is 23 characters whatever its length, and emoji and CJK characters count as 2 (`python3 -c 'import re,sys; t=re.sub(r"https?://\S+", "x"*23, sys.argv[1]); print(sum(2 if ord(c) > 0x10FF else 1 for c in t))' "<text>"`). For the other platforms a plain `len()` is enough.
+Count every copy's characters and write the count next to it in `PUBLISH.md`. For X, count the way X does: every link is 23 characters whatever its length, a bare domain like `example.com` included, and emoji and CJK characters count as 2 (`python3 -c 'import re,sys; t=re.sub(r"(https?://)?[\w-]+(\.[\w-]+)*\.[a-z]{2,}(/\S*)?", "x"*23, sys.argv[1]); print(sum(2 if ord(c) > 0x10FF else 1 for c in t))' "<text>"`). For the other platforms a plain `len()` is enough.
 
 ## AI and branded-content labels
 

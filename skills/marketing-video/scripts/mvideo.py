@@ -145,6 +145,23 @@ def preflight() -> dict:
     return {"tools": found, "voice": voice, "render": "ready" if render else "missing", "fixes": fixes}
 
 
+def check_rate(rate) -> str:
+    """edge-tts takes a signed percentage ("+8%", "-5%"); anything else fails on every voice."""
+    if not (isinstance(rate, str) and re.fullmatch(r"[+-]\d{1,3}%", rate)):
+        raise KitError(f"voice rate {rate!r} is not a signed percentage", "use a rate like \"+8%\" or \"-5%\" (natural: -10% to +15%)")
+    return rate
+
+
+def read_json(p: Path, fix: str):
+    """A kit file the kit itself wrote; a missing or hand-broken one becomes Error: + Fix:, not a traceback."""
+    if not p.exists():
+        raise KitError(f"{p.name} not found", fix)
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise KitError(f"{p.name} is not valid JSON: {e}", fix) from None
+
+
 def load_board(d: Path) -> dict:
     p = d / "storyboard.json"
     if not p.exists():
@@ -158,12 +175,18 @@ def load_board(d: Path) -> dict:
     if board.get("voice") is not None and not isinstance(board["voice"], dict):
         raise KitError("storyboard.json: voice must be an object like {\"name\": \"en-US-AndrewNeural\", \"rate\": \"+8%\"}",
                        "fix the voice field")
+    vcfg = board.get("voice") or {}
+    if vcfg.get("name") is not None and not (isinstance(vcfg["name"], str) and re.fullmatch(r"[a-z]{2,3}-[A-Za-z]{2,4}-\w+", vcfg["name"])):
+        raise KitError(f"storyboard.json: voice.name {vcfg['name']!r} is not an edge-tts voice name like en-US-AndrewNeural",
+                       "pick one from `uvx edge-tts --list-voices`")
+    if vcfg.get("rate") is not None:
+        check_rate(vcfg["rate"])
     pron = board.get("pronounce")
     if pron is not None and not (isinstance(pron, dict) and all(
-            isinstance(k, str) and re.fullmatch(r"[^\s]{1,40}", k) and isinstance(v, str) and 0 < len(v) <= 80
+            isinstance(k, str) and re.fullmatch(r"\w(?:[\w'.-]{0,38}\w)?", k) and isinstance(v, str) and 0 < len(v) <= 80
             for k, v in pron.items())):
         raise KitError("storyboard.json: pronounce must map single words to how they are said, e.g. {\"logsnap\": \"log snap\"}",
-                       "fix the pronounce field (one word per key, no spaces)")
+                       "fix the pronounce field (one word per key, no spaces, no leading or trailing punctuation)")
     scenes = board.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise KitError("storyboard.json has no scenes", "add at least one scene with an id")
@@ -263,7 +286,7 @@ def _split_token(tok: str) -> tuple[str, str, str]:
 def _spoken(tok: str, pron: dict | None) -> str:
     lead, core, trail = _split_token(tok)
     if pron and core:
-        say = pron.get(core, pron.get(core.lower()))
+        say = {k.casefold(): v for k, v in pron.items()}.get(core.casefold())
         if say:
             return f"{lead}{say}{trail}"
     return tok
@@ -286,13 +309,18 @@ def attach_punctuation(text: str, words: list[dict], pron: dict | None = None) -
     for di, tok in enumerate(tokens):
         spoken += [(sw, di) for sw in _spoken(tok, pron).split()]
     out: list[dict] = []
-    i, last_di = 0, None
+    i, last_di, rest = 0, None, ""  # rest: the unspoken tail of the last matched spoken word ("snap" of "logsnap")
     for w in words:
         key, di = norm(w["text"]), None
+        if key and rest.startswith(key) and out:  # the voice split one spoken word in two ("Ack" + "mee")
+            out[-1]["end"], rest = w["end"], rest[len(key):]
+            continue
         for j in range(i, min(i + 4, len(spoken))):
             if key and norm(spoken[j][0]).startswith(key):
-                di, i = spoken[j][1], j + 1
+                di, i, rest = spoken[j][1], j + 1, norm(spoken[j][0])[len(key):]
                 break
+        else:
+            rest = ""
         if di is not None and di == last_di and out:
             out[-1]["end"] = w["end"]
             continue
@@ -302,12 +330,13 @@ def attach_punctuation(text: str, words: list[dict], pron: dict | None = None) -
 
 
 def audible_onset(ffmpeg: str, mp3: Path) -> float:
-    """Seconds of silence at the start of the file (ffmpeg silencedetect at -45 dB), at most 0.6 s."""
-    res = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(mp3), "-af", "silencedetect=noise=-45dB:d=0.02",
+    """Seconds of silence at the start of the file, at most 0.6 s. Measured at -60 dB so a soft first consonant
+    ("Th") counts as sound, minus 20 ms of margin."""
+    res = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(mp3), "-af", "silencedetect=noise=-60dB:d=0.02",
                           "-f", "null", "-"], capture_output=True, text=True)
     m = re.search(r"silence_start: (-?[\d.]+)\s.*?silence_end: ([\d.]+)", res.stderr, re.S)
     if m and float(m.group(1)) <= 0.01:
-        return min(0.6, float(m.group(2)))
+        return round(max(0.0, min(0.6, float(m.group(2))) - 0.02), 3)
     return 0.0
 
 
@@ -336,15 +365,17 @@ def voice_line(text: str, voice: str, rate: str, mp3: Path, pron: dict | None, f
 
 def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dict:
     board = load_board(d)
+    cfg = board.get("voice") or {}
+    voice = voice or cfg.get("name") or DEFAULT_VOICE
+    if not re.fullmatch(r"[a-z]{2,3}-[A-Za-z]{2,4}-\w+", voice):
+        raise KitError(f"{voice!r} is not an edge-tts voice name like en-US-AndrewNeural", "pick one from `uvx edge-tts --list-voices`")
+    rate = check_rate(rate or cfg.get("rate") or "+0%")
     ffmpeg, ffprobe = tool("ffmpeg"), tool("ffprobe")
     if not (ffmpeg and ffprobe):
         raise KitError("ffmpeg/ffprobe not found", "install ffmpeg or set FFMPEG and FFPROBE")
     audio = d / "audio"
     audio.mkdir(exist_ok=True)
     speech: dict[str, dict] = {}
-    cfg = board.get("voice") or {}
-    voice = voice or cfg.get("name") or DEFAULT_VOICE
-    rate = rate or cfg.get("rate") or "+0%"
     used = voice
     if not silent:
         if not edge_tts_available():
@@ -361,14 +392,15 @@ def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dic
         locale = "-".join(voice.split("-")[:2])
         candidates = [voice] + [v for v in FALLBACK_VOICES.get(locale, []) if v != voice]
         last: Exception | None = None
-        for used in candidates:
+        for k, used in enumerate(candidates):
             try:
                 speech = {sid: voice_line(text, used, rate, audio / f"{sid}.mp3", pron, ffmpeg, ffprobe)
                           for sid, text in lines}
                 break
             except KitError as e:
                 last = e
-                print(f"warning: voice {used} failed ({e}); trying the next {locale} voice", file=sys.stderr)
+                more = f"; trying {candidates[k + 1]}" if k + 1 < len(candidates) else ""
+                print(f"warning: voice {used} failed ({e}){more}", file=sys.stderr)
         else:
             raise KitError(f"edge-tts gave no audio with {', '.join(candidates)}: {last}",
                            "retry in a minute (the free service rate-limits), pass --voice with another voice of "
@@ -419,6 +451,9 @@ class Browser:
              "--allow-file-access-from-files", "--force-color-profile=srgb", "--no-first-run", "--mute-audio",
              *(["--no-sandbox"] if no_sandbox else []),
              "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+             # second network block under the CDP one: every request (WebSockets included, which CDP's URL block
+             # misses) goes to a dead local proxy, loopback too; file:// scenes are unaffected
+             "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
              f"--user-data-dir={self.profile}", "about:blank"],
             preexec_fn=plumb, close_fds=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(to_r)
@@ -565,27 +600,27 @@ def render_one(d: Path, fmt: str, tl: dict, chrome: tuple[str, bool], music: Pat
 
 
 def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict:
-    tlp = d / "timeline.json"
-    if not tlp.exists():
-        raise KitError("timeline.json not found", "run the voice step first (`mvideo.py voice <dir>`)")
+    tl = read_json(d / "timeline.json", "run the voice step first (`mvideo.py voice <dir>`)")
     if not (d / "scenes.html").exists():
         raise KitError("scenes.html not found", "run `mvideo.py init <dir>` and adapt scenes.html")
+    m = Path(music) if music else None
+    if m and not m.is_file():
+        raise KitError(f"music file {m} not found", "pass a local audio file you have the rights to, or drop --music")
     if os.name != "posix":
         raise KitError("rendering drives Chrome over a POSIX pipe", "render on macOS, Linux or WSL")
+    if not tool("ffmpeg"):
+        raise KitError("ffmpeg missing", "install ffmpeg or set FFMPEG")
     binary, no_sandbox, tried = find_chrome(chrome)
     if not binary:
         raise KitError(f"no Chrome/Chromium starts here: {tried}", "run `mvideo.py preflight` and install what it lists, or pass --chrome")
-    if not tool("ffmpeg"):
-        raise KitError("ffmpeg missing", "install ffmpeg or set FFMPEG")
-    m = Path(music) if music else None
-    if m and not m.exists():
-        raise KitError(f"music file {m} not found", "pass a local audio file you have the rights to, or drop --music")
-    tl = json.loads(tlp.read_text(encoding="utf-8"))
     fmts = list(FORMATS) if fmt == "all" else [fmt]
     outputs = [render_one(d, f, tl, (binary, no_sandbox), m) for f in fmts]
     # remember which cuts carry music: `check` warns when a Short with third-party music runs over 60 s
     meta_p = d / "out" / "render.json"
-    meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
+    try:
+        meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
+    except json.JSONDecodeError:
+        meta = {}  # a hand-broken record is rewritten from this render
     meta.update({f: {"music": bool(m)} for f in fmts})
     meta_p.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return {"ok": True, "chrome": binary, "sandbox": not no_sandbox, "outputs": outputs}
@@ -664,12 +699,13 @@ def cmd_check(d: Path) -> tuple[dict, int]:
     outs = [o for o in outs if o.stem in FORMATS or o.stem in X_FORMATS]
     if not outs:
         raise KitError("no rendered video in out/", "run the render step first")
-    tlp = d / "timeline.json"
-    if not tlp.exists():
-        raise KitError("timeline.json not found", "run the voice step, then render, then check")
-    tl = json.loads(tlp.read_text(encoding="utf-8"))
+    tl = read_json(d / "timeline.json", "run the voice step, then render, then check")
     meta_p = d / "out" / "render.json"
-    rmeta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
+    try:
+        rmeta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
+    except json.JSONDecodeError:
+        rmeta = {}
+        print("warning: out/render.json is not valid JSON; the music check is skipped (re-run render)", file=sys.stderr)
     report = {"files": [], "blocking": 0}
     for o in outs:
         p = probe(o)
@@ -702,9 +738,13 @@ def cmd_x(d: Path) -> dict:
         if not source.exists():
             continue
         dest, tmp = d / "out" / f"{name}.mp4", d / "out" / f".{name}.partial.mp4"
-        run([ffmpeg, "-v", "error", "-y", "-i", str(source), "-vf", f"scale={w}:{h}:flags=lanczos", "-c:v", "libx264",
-             "-profile:v", "high", "-pix_fmt", "yuv420p", "-crf", "21", "-maxrate", "6M", "-bufsize", "12M", "-g", "30",
-             "-keyint_min", "30", "-sc_threshold", "0", "-c:a", "copy", "-movflags", "+faststart", str(tmp)], f"encoding {name}")
+        try:
+            run([ffmpeg, "-v", "error", "-y", "-i", str(source), "-vf", f"scale={w}:{h}:flags=lanczos", "-c:v", "libx264",
+                 "-profile:v", "high", "-pix_fmt", "yuv420p", "-crf", "21", "-maxrate", "6M", "-bufsize", "12M", "-g", "30",
+                 "-keyint_min", "30", "-sc_threshold", "0", "-c:a", "copy", "-movflags", "+faststart", str(tmp)], f"encoding {name}")
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
         tmp.replace(dest)
         made.append({"format": name, "file": str(dest), "size": f"{w}x{h}"})
     if not made:

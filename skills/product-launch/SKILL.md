@@ -1,6 +1,6 @@
 ---
 name: product-launch
-description: "Plan a product launch: pick best-fit sites from 50 (Product Hunt, HN, Reddit, directories) plus own channels, write posts and guides, submit to Product Hunt via its MCP on your OK. Not for landing pages, ASO, ads, tags, videos (marketing-video)."
+description: "Plan a product launch: pick best-fit sites from 50 (Product Hunt, HN, Reddit, directories) plus own channels, write posts and guides, submit to Product Hunt via its MCP on your OK. Not for landing pages, ASO, ads, git tags, videos (marketing-video)."
 license: MIT
 effort: high
 compatibility: "Needs web access to read the landing page and platform pages. Uses the Agent tool when present (falls back to inline). Optional: gh CLI for GitHub metadata, asm for sibling skills, the Product Hunt MCP for its launch."

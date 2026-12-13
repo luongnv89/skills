@@ -1,12 +1,18 @@
 """Tests for skills/marketing-video/scripts/mvideo.py (stdlib unittest; run from meta/marketing-video:
 python3 -m unittest discover -s tests -p 'test_*.py'). The render test runs only where ffmpeg and a
 Chrome that starts are present, and needs no network (silent voice)."""
+import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+import urllib.request
+import http.server
 from pathlib import Path
 from unittest import mock
 
@@ -178,6 +184,62 @@ class RenderTests(unittest.TestCase):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    def _pixel(self, mp4: Path, frame: int) -> tuple[int, ...]:
+        raw = subprocess.run([mvideo.tool("ffmpeg"), "-v", "error", "-i", str(mp4), "-vf",
+                              f"select=eq(n\\,{frame}),crop=8:8:20:20,scale=1:1", "-frames:v", "1", "-f", "rawvideo",
+                              "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        return tuple(raw[:3])
+
+    def test_scene_cuts_land_on_the_exact_frame(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            mvideo.cmd_init(d)  # template: "hook" is dark, "problem" is light
+            (d / "storyboard.json").write_text(json.dumps({"scenes": [{"id": "hook", "min": 0.6667}, {"id": "problem", "min": 0.3}]}),
+                                               encoding="utf-8")
+            mvideo.cmd_voice(d, None, None, silent=True)
+            mvideo.cmd_render(d, "vertical", None, None)
+            before, at = self._pixel(d / "out" / "vertical.mp4", 19), self._pixel(d / "out" / "vertical.mp4", 20)
+            self.assertLess(sum(before), 200, before)   # last frame of the dark hook
+            self.assertGreater(sum(at), 500, at)        # first frame of the light problem scene
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_render_makes_no_network_request(self):
+        hits = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                hits.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, format, *args):  # noqa: A002 — silence the request log
+                pass
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        d = Path(tempfile.mkdtemp())
+        try:
+            base = f"http://127.0.0.1:{srv.server_address[1]}"
+            urllib.request.build_opener(urllib.request.ProxyHandler({})).open(base + "/control", timeout=5).close()
+            self.assertEqual(hits, ["/control"])
+            hits.clear()
+            (d / "scenes.html").write_text(
+                "<!doctype html><body style='margin:0;background:#123'><script>"
+                f"fetch('{base}/fetch').catch(() => {{}});"
+                f"try {{ new WebSocket('{base.replace('http', 'ws')}/ws'); }} catch (e) {{}}"
+                f"new Image().src = '{base}/img';"
+                "window.__setup = () => true; window.__seek = () => 'a'; window.__ready = true;"
+                "</script></body>", encoding="utf-8")
+            (d / "storyboard.json").write_text(json.dumps({"scenes": [{"id": "a", "min": 0.5}]}), encoding="utf-8")
+            mvideo.cmd_voice(d, None, None, silent=True)
+            mvideo.cmd_render(d, "vertical", None, None)
+            time.sleep(0.5)
+            self.assertEqual(hits, [])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_missing_section_is_reported(self):
         d = Path(tempfile.mkdtemp())
         try:
@@ -275,6 +337,40 @@ class HardeningTests(unittest.TestCase):
         tl = mvideo.build_timeline({"scenes": [{"id": "a", "min": 0.6667}, {"id": "b", "min": 0.3}]}, {})
         self.assertEqual([(s["start_frame"], s["end_frame"]) for s in tl["scenes"]], [(0, 20), (20, 29)])
 
+    def test_rate_and_voice_name_are_checked_up_front(self):
+        for board, needle in [({"voice": {"rate": "fast"}, "scenes": [{"id": "a"}]}, "signed percentage"),
+                              ({"voice": {"name": 5}, "scenes": [{"id": "a"}]}, "voice name"),
+                              ({"pronounce": {"asm.": "A S M"}, "scenes": [{"id": "a"}]}, "pronounce must")]:
+            self.write(board)
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.load_board(self.d)
+            self.assertIn(needle, str(cm.exception))
+        self.write({"scenes": [{"id": "a", "vo": "Hi."}]})
+        with mock.patch.object(mvideo, "voice_line", side_effect=AssertionError("must not call the voice")):
+            for voice, rate, needle in [(None, "fast", "signed percentage"), ("nope", None, "voice name")]:
+                with self.assertRaises(mvideo.KitError) as cm:
+                    mvideo.cmd_voice(self.d, voice, rate, silent=False)
+                self.assertIn(needle, str(cm.exception))
+
+    def test_pronounce_is_case_insensitive_and_merges_split_words(self):
+        self.assertEqual(mvideo.speakable("ACME rocks", {"Acme": "Ack-mee"}), "Ack-mee rocks")
+        w = words(("Try", 0, 0.2), ("Ack", 0.3, 0.5), ("mee", 0.5, 0.7), ("now", 0.8, 1.0))
+        out = mvideo.attach_punctuation("Try ACME now.", w, {"acme": "Ack-mee"})
+        self.assertEqual([(x["text"], x["start"], x["end"]) for x in out],
+                         [("Try", 0, 0.2), ("ACME", 0.3, 0.7), ("now.", 0.8, 1.0)])
+        w = words(("open", 0, 0.2), ("source", 0.2, 0.5), ("tool", 0.6, 0.8))
+        self.assertEqual([x["text"] for x in mvideo.attach_punctuation("open-source tool", w)], ["open-source", "tool"])
+
+    def test_main_turns_os_errors_into_error_and_fix(self):
+        blocker = self.d / "file"
+        blocker.write_text("x", encoding="utf-8")
+        err = io.StringIO()
+        with mock.patch.object(sys, "stderr", err):
+            code = mvideo.main(["init", str(blocker / "sub")])
+        self.assertEqual(code, 1)
+        self.assertIn("Error:", err.getvalue())
+        self.assertIn("Fix:", err.getvalue())
+
 
 @unittest.skipUnless(os.name == "posix" and mvideo.tool("ffmpeg") and mvideo.tool("ffprobe"), "needs ffmpeg and ffprobe")
 class CheckGuardTests(unittest.TestCase):
@@ -310,8 +406,11 @@ class CheckGuardTests(unittest.TestCase):
         self.assertIn("older than out/vertical.mp4", blockers)
 
     def test_failed_ffmpeg_is_a_kit_error_and_leaves_no_partial(self):
+        # a fake ffmpeg that takes every frame into its output file, then fails: the partial file exists when
+        # ffmpeg exits, so this proves the cleanup and the exit-code check (not only the broken-pipe path)
         fake = self.d / "fakeff"
-        fake.write_text("#!/bin/sh\necho 'Unknown encoder libx264' >&2\nexit 1\n", encoding="utf-8")
+        fake.write_text('#!/bin/sh\nfor a; do last=$a; done\ncat > "$last"\necho "Unknown encoder libx264" >&2\nexit 1\n',
+                        encoding="utf-8")
         fake.chmod(0o755)
         chrome = mvideo.find_chrome()[0]
         if not chrome:
@@ -324,7 +423,57 @@ class CheckGuardTests(unittest.TestCase):
             with self.assertRaises(mvideo.KitError) as cm:
                 mvideo.cmd_render(self.d, "vertical", None, None)
         self.assertIn("ffmpeg failed", str(cm.exception))
+        self.assertIn("Unknown encoder", str(cm.exception))
         self.assertEqual([p.name for p in (self.d / "out").iterdir() if "vertical" in p.name], [])
+
+    def test_no_outputs_and_music_warning(self):
+        with self.assertRaises(mvideo.KitError) as cm:
+            mvideo.cmd_check(self.d)
+        self.assertIn("no rendered video", str(cm.exception))
+        self.mk("vertical.mp4", "320x240", t=61.0)
+        tl = json.loads((self.d / "timeline.json").read_text(encoding="utf-8"))
+        tl["duration"] = 61.0
+        (self.d / "timeline.json").write_text(json.dumps(tl), encoding="utf-8")
+        (self.d / "out" / "render.json").write_text(json.dumps({"vertical": {"music": True}}), encoding="utf-8")
+        report, _ = mvideo.cmd_check(self.d)
+        self.assertTrue(any("60 s" in w for w in report["files"][0]["warnings"]), report)
+        (self.d / "out" / "render.json").write_text(json.dumps({"vertical": {"music": False}}), encoding="utf-8")
+        report, _ = mvideo.cmd_check(self.d)
+        self.assertFalse(any("60 s" in w for w in report["files"][0]["warnings"]), report)
+
+    def test_corrupt_kit_files_are_kit_errors(self):
+        self.mk("vertical.mp4", "1080x1920")
+        (self.d / "timeline.json").write_text("{", encoding="utf-8")
+        (self.d / "scenes.html").write_text("<p>", encoding="utf-8")
+        for call in (lambda: mvideo.cmd_check(self.d), lambda: mvideo.cmd_render(self.d, "vertical", None, None)):
+            with self.assertRaises(mvideo.KitError) as cm:
+                call()
+            self.assertIn("timeline.json is not valid JSON", str(cm.exception))
+
+    def test_missing_music_file_stops_before_chrome(self):
+        (self.d / "scenes.html").write_text("<p>", encoding="utf-8")
+        with mock.patch.object(mvideo, "find_chrome", side_effect=AssertionError("Chrome must not start")):
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.cmd_render(self.d, "vertical", str(self.d / "nope.mp3"), None)
+        self.assertIn("music file", str(cm.exception))
+
+    def test_onset_trim_measures_and_shifts(self):
+        wav = self.d / "line.mp3"
+        ff = mvideo.tool("ffmpeg")
+        make = [ff, "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono:d=0.3", "-f", "lavfi", "-i",
+                "sine=f=440:d=0.6:sample_rate=24000", "-filter_complex", "[0][1]concat=n=2:v=0:a=1", "-f", "wav"]
+        mvideo.run(make + [str(wav)], "fixture")
+        onset = mvideo.audible_onset(ff, wav)
+        self.assertTrue(0.25 <= onset <= 0.3, onset)
+
+        def fake_tts(text, voice, rate, mp3, pron=None):
+            mvideo.run(make + [str(mp3)], "fixture")
+            return words(("Hi", 0.3, 0.6))
+        with mock.patch.object(mvideo, "tts_scene", side_effect=fake_tts):
+            res = mvideo.voice_line("Hi", "en-US-AndrewNeural", "+0%", self.d / "a.mp3", None, ff, mvideo.tool("ffprobe"))
+        self.assertAlmostEqual(res["lead"], onset)
+        self.assertAlmostEqual(res["words"][0]["start"], round(0.3 - onset, 3))
+        self.assertLess(res["duration"], 0.9 - 0.2)
 
 
 if __name__ == "__main__":

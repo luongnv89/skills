@@ -65,7 +65,7 @@ Each step ends with a Step Completion Report (format at the end of this file). D
 Run `python3 <skill>/scripts/mvideo.py preflight` and show the user what this machine offers: the voice path, the Chrome that starts, and ffmpeg.
 
 - **`render: missing` or `voice: missing`:** show the listed `fixes` and offer to continue as plan only (Steps 2–4 plus the post copy). Never fall back to a paid service.
-- **`chrome_no_sandbox: true`:** this machine (a container) needs Chrome's sandbox off. The page is local and offline, so proceed and mention it in the report.
+- **`chrome_no_sandbox: true`:** this machine (a container) needs Chrome's sandbox off. The page is local and the renderer blocks all network access, so proceed and mention it in the report.
 
 Check: the preflight JSON is read, and the mode is decided as `full` or `plan-only`.
 
@@ -148,7 +148,7 @@ Check: the table and the 3 angles are present.
 ```
 <dir>/
   product-facts.md   brief.md   storyboard.json   scenes.html   timeline.json   voice.wav
-  audio/             out/vertical.mp4   out/landscape.mp4   out/report.json   out/qa/*-sheet.jpg
+  audio/             out/vertical.mp4   out/x.mp4   out/landscape.mp4   out/report.json   out/qa/*-sheet.jpg
   PUBLISH.md         (file map, post copy, labels, metrics table, next angles)
 ```
 

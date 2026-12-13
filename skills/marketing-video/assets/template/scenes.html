@@ -131,7 +131,7 @@
     // pick the scene by frame index when the renderer passes one (exact), else by time with a small epsilon
     const sc = (typeof frame === "number" && TL.scenes[0].start_frame !== undefined
       ? TL.scenes.find((s) => frame >= s.start_frame && frame < s.end_frame)
-      : TL.scenes.find((s) => t + 1e-6 >= s.start && t + 1e-6 < s.end)) || TL.scenes[TL.scenes.length - 1];
+      : TL.scenes.find((s) => t + 1e-4 >= s.start && t + 1e-4 < s.end)) || TL.scenes[TL.scenes.length - 1];
     for (const id in sections) sections[id].classList.toggle("on", id === sc.id);
     const lt = t - sc.start;
     for (const it of items) {

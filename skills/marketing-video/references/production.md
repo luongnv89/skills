@@ -42,7 +42,7 @@ Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-cla
 - **`pronounce`** (optional): one word → how the voice should say it. The voice reads the respelling; the captions keep the written word. Use it for product names the voice gets wrong.
 - **`min` and `pad`**: a scene lasts `max(min, speech + pad)` seconds, rounded to whole frames. `pad` is 0–2 s.
 - **`beat`**: free text naming the script beat (hook, problem, story, turn, payoff, cta). The kit doesn't read it; it is for the reviewer.
-- **Voice:** pick one with `uvx edge-tts --list-voices` (any locale; for example `fr-FR-DeniseNeural`, `vi-VN-HoaiMyNeural`). The `rate` range that sounds natural is −10% to +15%. When the free service drops a request, the kit retries the same voice 3 times. If that voice still fails, it re-voices **every** scene with a fallback voice of the **same locale** (never another language), prints a warning, and records the voice used per scene in `timeline.json`. With no fallback left, it stops with `Error:` and a fix.
+- **Voice:** pick one with `uvx edge-tts --list-voices` (any locale; for example `fr-FR-DeniseNeural`, `vi-VN-HoaiMyNeural`). The `rate` range that sounds natural is −10% to +15%, always written as a signed percentage (`"+8%"`; on the command line `--rate=-5%`); the kit rejects anything else before calling the voice. When the free service drops a request, the kit retries the same voice 3 times. If that voice still fails, it re-voices **every** scene with a fallback voice of the **same locale** (never another language), prints a warning, and records the voice used per scene in `timeline.json`. With no fallback left, it stops with `Error:` and a fix.
 
 ## scenes.html
 

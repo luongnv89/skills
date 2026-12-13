@@ -22,7 +22,7 @@ Every rule below is *(practitioner: Tuan Le)* unless it names another source or 
 
 The supplement example: why buy a supplement? To be healthier. Why be healthier? Better mood, energy, looks, sleep. So the content people with those goals already watch is about sleep fixes, stress, a first marathon, morning routines. None of it is about the product, yet every video attracts the exact buyer.
 
-Run it for the product in 3–5 rungs and write the ladder into the brief. Example for a fictional log tool *(this skill's adaptation)*:
+Run it for the product in 3–5 rungs *(rung count: this skill's adaptation)* and write the ladder into the brief. Example for a fictional log tool *(this skill's adaptation)*:
 
 ```
 Acme Logs (log search) → why? find the bad line fast → why? fewer 3 a.m. pages,
@@ -48,13 +48,13 @@ For a developer tool, the equivalents *(this skill's adaptation)* are:
 
 **Format steal:** take a format already pulling millions of views and put the product inside it. Original formats fail far more often, because an unfamiliar shape confuses the brain instead of exciting it (the mere exposure effect, Zajonc). A familiar shape alone gets boring, though. The video must also **break the prediction** somewhere, because attention returns when a prediction breaks (predictive processing, Will Storr's *The Science of Storytelling*).
 
-Write the stolen format in the brief as: `format: <name> · familiar part: <what the viewer expects> · break: <what they can't predict>`.
+Write the stolen format in the brief as *(this skill's adaptation)*: `format: <name> · familiar part: <what the viewer expects> · break: <what they can't predict>`.
 
 ## Step 3: the script structure (every video)
 
-**proven idea → hook → problem → story → payoff.**
+**proven idea → hook → problem → story → payoff.** The beats and their jobs are Tuan Le's; the Test column is this skill's check for each, except the but/therefore rule, which he cites.
 
-| Beat | Job | Test |
+| Beat | Job | Test *(this skill's adaptation)* |
 |---|---|---|
 | Idea | Must be proven: it already went viral in some form. | Can you name 2 existing videos in this format? |
 | Hook | Stop the scroll in the first 2 seconds. | Does frame 0 plus the first spoken line open a question, a disbelief or a "that's me"? |
@@ -68,7 +68,7 @@ Write the stolen format in the brief as: `format: <name> · familiar part: <what
 
 - **Never lead with the product.** The moment the brain sees a product, it files the video as an ad and scrolls.
 - **Trigger curiosity, disbelief or "that's me".** Open an information gap (Loewenstein, 1994) and hold the answer until the payoff. Answer it too early and people leave.
-- **Orient the viewer in one frame:** where are we, who is this, what's the vibe, what should I watch? A credential works as an authority shortcut ("Ex-Google SRE", "open-source maintainer"). Use a credential only if it is true.
+- **Orient the viewer in one frame:** where are we, who is this, what's the vibe, what should I watch? A credential works as an authority shortcut (his examples: a Thai chef, a Harvard student; for a developer tool, say "open-source maintainer"). Use a credential only if it is true.
 - **Frame 0 is the hook** *(this skill's adaptation)*. It is also the thumbnail and what the feed shows before playback. It must already carry the hook text, never a blank or a logo.
 
 ### The five-beat arc for launch and release videos
@@ -97,7 +97,7 @@ From "A Masterclass On Video Storytelling":
 
 ## Step 4: production rules
 
-- **Filming becomes shots for AI video.** Very short clips, and **every clip carries new information**. The second there is no new information, it's dead space. No rambling, no filler. In this kit that means every scene has a new on-screen fact, visual or line. A scene that only restates the previous one is cut.
+- **Filming: very short clips, and every clip carries new information.** The second there is no new information, it's dead space. No rambling, no filler. For an AI-rendered video *(this skill's adaptation)*, clips become scenes: every scene has a new on-screen fact, visual or line, and a scene that only restates the previous one is cut.
 - **Editing has two rules:**
   1. If there's no new information, cut it: every millisecond counts.
   2. **Caption everything.** People read faster than they hear, and many watch on mute.
@@ -108,7 +108,7 @@ From "A Masterclass On Video Storytelling":
   - numbered lists;
   - label tags joined by lines;
   - one or two caption words at a time.
-- **Gear doesn't matter; script does.** "You can have shit camera, zero editing skills, and your video can still blow up if the hook and the idea and the script are good." In this kit that means: spend the effort on the brief and the script, not on effects.
+- **Gear doesn't matter; script does.** "You can have shit camera, zero editing skills, and your video can still blow up if the hook and the idea and the scripts are good." In this kit that means: spend the effort on the brief and the script, not on effects.
 
 ## Step 5: read the metrics, fix the weak signal
 

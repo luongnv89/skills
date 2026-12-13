@@ -31,7 +31,7 @@ Draft hooks from these families, then keep the 3 **most different** ones:
 
 ## Muted-first details
 
-- **Captions run from frame 0.** The kit trims the voice's leading silence, so the first caption word is on screen at 0:00. Don't start a scene's `vo` with "So," or "Hey guys". A hook that opens mid-sentence is a known pattern *(practitioner: The Boring Marketer)*.
+- **Captions run from frame 0.** The kit trims the voice's leading silence, so the first caption word is on screen at 0:00. Don't start the hook's `vo` with "So," or "Hey guys". A hook that opens mid-sentence is a known pattern *(practitioner: The Boring Marketer)*.
 - **All words are set in HTML,** never inside a generated image: captions, numbers, end card. Models mangle small text *(practitioner: The Boring Marketer)*.
 - **Product visuals are real screenshots or real command output.** Animate them with small motion only (`data-fx="zoom"`); large motion garbles detail.
 
