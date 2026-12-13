@@ -340,6 +340,19 @@
       "nosec": 0,
       "skipped_tests": 0
     },
+    "./skills/marketing-video/scripts/mvideo.py": {
+      "CONFIDENCE.HIGH": 8,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 8,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 725,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
     "./skills/ollama-optimizer/scripts/benchmark_ollama.py": {
       "CONFIDENCE.HIGH": 2,
       "CONFIDENCE.LOW": 0,
@@ -2387,6 +2400,183 @@
       "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b602_subprocess_popen_with_shell_equals_true.html",
       "test_id": "B602",
       "test_name": "subprocess_popen_with_shell_equals_true"
+    },
+    {
+      "code": "28 import shutil\n29 import subprocess\n30 import sys\n",
+      "col_offset": 0,
+      "end_col_offset": 17,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Consider possible security implications associated with the subprocess module.",
+      "line_number": 29,
+      "line_range": [
+        29
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "test_id": "B404",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "100     try:\n101         res = subprocess.run(args, capture_output=True, text=True, timeout=30)\n102     except (OSError, subprocess.TimeoutExpired) as e:\n",
+      "col_offset": 14,
+      "end_col_offset": 78,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 101,
+      "line_range": [
+        101
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "270     try:\n271         return subprocess.run(cmd, check=True, capture_output=True, text=True)\n272     except FileNotFoundError:\n",
+      "col_offset": 15,
+      "end_col_offset": 78,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 271,
+      "line_range": [
+        271
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "355     (\"Th\") counts as sound, minus 20 ms of margin.\"\"\"\n356     res = subprocess.run([ffmpeg, \"-hide_banner\", \"-nostats\", \"-i\", str(mp3), \"-af\", \"silencedetect=noise=-60dB:d=0.02\",\n357                           \"-f\", \"null\", \"-\"], capture_output=True, text=True)\n358     m = re.search(r\"silence_start: (-?[\\d.]+)\\s.*?silence_end: ([\\d.]+)\", res.stderr, re.S)\n",
+      "col_offset": 10,
+      "end_col_offset": 77,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 356,
+      "line_range": [
+        356,
+        357
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "375             last = e\n376         time.sleep(min(20, 2 * 2 ** attempt) * (1 + random.random() / 4))  # backoff jitter, not security\n377     else:\n",
+      "col_offset": 52,
+      "end_col_offset": 67,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 330,
+        "link": "https://cwe.mitre.org/data/definitions/330.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Standard pseudo-random generators are not suitable for security/cryptographic purposes.",
+      "line_number": 376,
+      "line_range": [
+        376
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random",
+      "test_id": "B311",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "469         self.profile = tempfile.mkdtemp(prefix=\"mvideo-chrome-\")\n470         self.proc = subprocess.Popen(\n471             [binary, \"--headless=new\", \"--remote-debugging-pipe\", \"--disable-gpu\", \"--hide-scrollbars\",\n472              \"--allow-file-access-from-files\", \"--force-color-profile=srgb\", \"--no-first-run\", \"--mute-audio\",\n473              *([\"--no-sandbox\"] if no_sandbox else []),\n474              \"--disable-background-timer-throttling\", \"--disable-renderer-backgrounding\",\n475              # second network block under the CDP one: every request (WebSockets included, which CDP's URL block\n476              # misses) goes to a dead local proxy, loopback too; file:// scenes are unaffected\n477              \"--proxy-server=http://127.0.0.1:9\", \"--proxy-bypass-list=<-loopback>\",\n478              \"--webrtc-ip-handling-policy=disable_non_proxied_udp\",  # WebRTC/STUN would bypass the proxy\n479              f\"--user-data-dir={self.profile}\", \"about:blank\"],\n480             preexec_fn=plumb, close_fds=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n481         os.close(to_r)\n",
+      "col_offset": 20,
+      "end_col_offset": 126,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 470,
+      "line_range": [
+        470,
+        471,
+        472,
+        473,
+        474,
+        475,
+        476,
+        477,
+        478,
+        479,
+        480
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "571         mix = \"[1:a]anull[a]\"\n572     enc = subprocess.Popen([ffmpeg, \"-hide_banner\", \"-loglevel\", \"error\", \"-y\", *ins, \"-filter_complex\", mix,\n573                             \"-map\", \"0:v\", \"-map\", \"[a]\", \"-c:v\", \"libx264\", \"-profile:v\", \"high\", \"-pix_fmt\", \"yuv420p\",\n574                             \"-preset\", \"medium\", \"-crf\", \"20\", \"-maxrate\", \"12M\", \"-bufsize\", \"24M\", \"-g\", str(fps),\n575                             \"-keyint_min\", str(fps), \"-sc_threshold\", \"0\", \"-r\", str(fps), \"-c:a\", \"aac\", \"-b:a\", \"192k\", \"-ar\", \"48000\",\n576                             \"-t\", f\"{tl['duration']:.3f}\", \"-movflags\", \"+faststart\", str(tmp)],\n577                            stdin=subprocess.PIPE, stderr=subprocess.PIPE)\n578     browser = Browser(*chrome)\n",
+      "col_offset": 10,
+      "end_col_offset": 73,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 572,
+      "line_range": [
+        572,
+        573,
+        574,
+        575,
+        576,
+        577
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "661 def loudness(path: Path) -> float | None:\n662     res = subprocess.run([tool(\"ffmpeg\"), \"-hide_banner\", \"-nostats\", \"-i\", str(path), \"-af\", \"ebur128\", \"-f\", \"null\", \"-\"],\n663                          capture_output=True, text=True)\n664     m = re.findall(r\"I:\\s+(-?[\\d.]+) LUFS\", res.stderr)\n",
+      "col_offset": 10,
+      "end_col_offset": 56,
+      "filename": "./skills/marketing-video/scripts/mvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 662,
+      "line_range": [
+        662,
+        663
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
     },
     {
       "code": "11 import subprocess\n",
