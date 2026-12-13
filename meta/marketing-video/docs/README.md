@@ -26,7 +26,7 @@ Version: 1.1.0
   - a local headless Chrome that draws the HTML scenes and word-by-word captions frame by frame;
   - ffmpeg for assembly and −14 LUFS audio.
   - No paid API or stock library, and no account.
-- **The product page leads.** For a product with a store listing or landing page, the video shows the page's main features in the page's order, uses its own screenshots in most scenes (big enough to read, with the `phone-hero` layout), and reuses its wording.
+- **The product page leads.** For a launch or promo of a product with a store listing or landing page, the video shows the page's main features in the page's order, uses each of its screenshots once (big enough to read, with the `phone-hero` layout), and reuses its wording.
 - **Real product visuals only:** real screenshots and real command output, never invented UI or numbers.
 - **Per-platform output:**
   - a 1080×1920 vertical cut for TikTok, Reels and Shorts;

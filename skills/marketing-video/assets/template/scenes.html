@@ -48,26 +48,30 @@
   .shot img { width: 100%; display: block; transform-origin: 50% 30%; }
   .phone { align-self: center; width: min(62%, 560px); aspect-ratio: 9 / 19.5; border-radius: 56px; border: 14px solid #1c1c22;
            overflow: hidden; background: #000; box-shadow: 0 40px 90px rgba(0,0,0,.5); }
-  /* vertical: the whole phone fits the safe area: 1920 - 270 (top) - 830 (bottom band + captions) = 820 px tall,
-     so 820 * 9 / 19.5 = 378 px wide. Too small to read a screenshot: use section.phone-hero below for that. */
-  body[data-format="vertical"] .phone { width: 378px; flex: none; }
+  /* vertical: the whole phone fits the safe area at its 9:19.5 shape: at most 820 px tall (1920 - 270 top - 830
+     bottom band + captions), shrinking when text shares the scene. Too small to read a screenshot: use
+     section.phone-hero below for that. */
+  body[data-format="vertical"] .phone { width: auto; height: 820px; flex: 0 1 820px; min-height: 0; }
   body[data-format="landscape"] .phone { width: auto; height: 100%; }
   .phone img { width: 100%; height: 100%; object-fit: cover; }
-  /* section.phone-hero (references/product-page.md): one big store screenshot plus its caption.
+  /* section.phone-hero (references/product-page.md): one big PORTRAIT phone screenshot plus its caption
+     (desktop or landscape screens go in .shot).
      <section data-scene="ID" class="phone-hero"><div class="copy"><div class="kicker">…</div><div class="mid">…</div></div>
      <img class="shotphone" data-fx="zoom" src="screen.png"></section>   (screen.png: the phone-only store image)
-     Vertical: text across the top of the safe area; the phone below, its lower part allowed into the bottom band.
-     Keep all text and the screen's key UI above y = 1240, and the phone clear of the right buttons (x > 780). */
+     Vertical: text across the top of the safe area (a kicker plus at most 2 lines); the phone below from y = 560, its
+     lower part in the bottom band. Captions sit at y ~1090-1240 over the phone, so keep the screen's key UI above
+     y = 1090, and the phone clear of the right buttons (x > 780). */
   section.phone-hero .copy { display: flex; flex-direction: column; gap: 18px; }
   section.phone-hero .shotphone { display: block; transform-origin: 50% 0; filter: drop-shadow(0 26px 34px rgba(0,0,0,.35)); }
   body[data-format="vertical"] section.phone-hero.on { display: block; padding: 0; }
   body[data-format="vertical"] section.phone-hero .copy { position: absolute; left: 120px; width: 840px; top: 270px; max-height: 280px; gap: 14px; }
   body[data-format="vertical"] section.phone-hero .copy .mid { font-size: 62px; }
   body[data-format="vertical"] section.phone-hero .copy .small { font-size: 30px; }
-  body[data-format="vertical"] section.phone-hero .shotphone { position: absolute; left: 168px; top: 560px; height: 1240px; }
+  body[data-format="vertical"] section.phone-hero .shotphone { position: absolute; left: 168px; top: 560px; height: 1240px;
+                                                               max-width: 580px; object-fit: contain; object-position: 50% 0; }
   body[data-format="landscape"] section.phone-hero, body[data-format="square"] section.phone-hero { flex-direction: row; align-items: center; justify-content: center; gap: 110px; }
   body[data-format="landscape"] section.phone-hero .copy, body[data-format="square"] section.phone-hero .copy { flex: 0 1 780px; }
-  body[data-format="landscape"] section.phone-hero .shotphone, body[data-format="square"] section.phone-hero .shotphone { height: 100%; flex: none; transform-origin: 50% 50%; }
+  body[data-format="landscape"] section.phone-hero .shotphone, body[data-format="square"] section.phone-hero .shotphone { height: 100%; max-width: 45%; flex: none; object-fit: contain; transform-origin: 50% 50%; }
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
   body[data-format="vertical"] .split { grid-template-columns: 1fr; }
   .split > div { border-radius: 26px; padding: 40px; background: #1a1a20; }

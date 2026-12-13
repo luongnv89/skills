@@ -81,7 +81,7 @@ Optional, and only a local file the user has the rights to (`--music track.mp3`)
 2. Open `out/qa/<format>-sheet.jpg` with the image tool. Tile 1 is frame 0, tile 2 the end of the first scene (after its reveals), and the others the middle of each later scene. Check:
    - **Frame 0:** the hook text is readable on frame 0, with no blank, logo-only or half-typed frame.
    - **Text placement:** no text is cut off, none is inside the safe-zone margins, and the captions don't cover the main text.
-   - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut.
+   - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut. Tiles 1 and 2 are both the first scene, so they match when the hook is static: that is not dead space.
    - **The end:** it is the payoff or the URL card, never a logo outro.
 3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper --with 'av>=14,<16'` on the WAV; newer PyAV releases break faster-whisper) and diff the text against the `vo` lines. Check for mispronounced product names: add them to the storyboard's `pronounce` map ({"asm": "A S M"}), which changes only what the voice says, never the captions *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
 4. Fix the cause in `storyboard.json` or `scenes.html`, re-run from `voice` (lines changed) or `render` (picture only), then run `check` again.

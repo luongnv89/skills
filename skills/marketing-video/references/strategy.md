@@ -18,7 +18,7 @@ Every rule below is *(practitioner: Tuan Le)* unless it names another source or 
 
 **What this means for the skill:** every brief starts from the viewer. A video whose subject is the product's feature list fails the brief check, even a release announcement (see *Intents* below).
 
-**Promoting a listed product** *(this skill's adaptation)*: the why ladder picks the hook and the story; the product page picks the features and their order (`product-page.md`). The features are not the subject: each one is a beat of the Climb that answers the hook's pain, never a flat recap.
+**Launching or promoting a listed product** *(this skill's adaptation)*: the why ladder picks the hook and the story; the product page picks the features and their order (`product-page.md`). The Before, Break and Climb stay on the viewer's problem with no product; the product enters at the Turn with the page's first feature; the next page features follow as the payoff, one scene each, each answering the hook's pain; the Land is the end card, never a feature list.
 
 ## Step 1: ask "why" until you reach the viewer's life (the why ladder)
 
@@ -139,7 +139,7 @@ The kit makes this cheap: copy the project folder, change the angle in `brief.md
 
 | Intent | Viewer-first framing | Product enters | Ending |
 |---|---|---|---|
-| **Launch** (new product) | The old way the viewer suffers (Before), and a break that stops them | At the Turn, never in the hook | The new normal plus a URL card |
+| **Launch** (new product) | The old way the viewer suffers (Before), and a break that stops them | At the Turn, never in the hook; with a product page, the page's features as in Promo | The new normal plus a URL card |
 | **Release announcement** (new version or feature) | One change told as a broken-to-fixed story ("this used to take 20 minutes"). One feature per video; a second feature gets its own video | At the Turn: the version number lives in the post text, not the hook | The fixed state plus `upgrade:` command or URL |
-| **Promo** (a product that is out) | The pain behind the product page's top promise, as a hook that never shows the product | At the Turn; then the page's top features in the page's order (`product-page.md`) | The new normal plus a store badge or URL card |
+| **Promo** (a product that is out) | The pain behind the product page's top promise, as a hook that never shows the product | At the Turn with the page's first feature; the next page features follow as the payoff, one scene each (`product-page.md`) | The new normal plus a store badge or URL card |
 | **Evergreen marketing** | A topic from the why ladder that the audience already watches; the product may never be named on screen | Optional: a 1-line mention at the payoff or in the caption | Payoff of the topic; the product link sits in the post text |

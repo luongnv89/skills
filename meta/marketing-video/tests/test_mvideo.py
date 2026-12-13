@@ -182,37 +182,56 @@ class RenderTests(unittest.TestCase):
               document.body.dataset.format = 'vertical';
               document.querySelectorAll('section').forEach((s) => s.classList.remove('on'));
               document.getElementById('stage').insertAdjacentHTML('beforeend',
-                '<section id="t1" class="on"><div class="phone"><img alt=""></div></section>' +
+                '<section id="t0" class="on"><div class="phone"><img alt=""></div></section>' +
+                '<section id="t1"><div class="kicker">Before</div><div class="mid">A line above the phone.</div>' +
+                '<div class="phone"><img alt=""></div></section>' +
                 '<section id="t2" class="phone-hero"><div class="copy"><div class="kicker">Pace</div>' +
                 '<div class="mid">Know before you hit the limit.</div><div class="small">One short line.</div></div>' +
-                '<img class="shotphone" alt="" style="aspect-ratio: 440 / 956"></section>');
+                '<img class="shotphone" alt="" style="aspect-ratio: 440 / 956"></section>' +
+                '<section id="t3" class="phone-hero"><div class="copy"><div class="mid">Wide</div></div>' +
+                '<img class="shotphone" alt="" style="aspect-ratio: 1280 / 800"></section>');
               const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
-              const phone = r(document.querySelector('#t1 .phone'));
-              document.getElementById('t1').classList.remove('on');
-              document.getElementById('t2').classList.add('on');
-              return { phone, copy: r(document.querySelector('#t2 .copy')), hero: r(document.querySelector('#t2 .shotphone')) };
+              const show = (id) => { document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id)); };
+              const out = { alone: r(document.querySelector('#t0 .phone')) };
+              show('t1');
+              out.withText = r(document.querySelector('#t1 .phone'));
+              out.kicker = r(document.querySelector('#t1 .kicker'));
+              show('t2');
+              const copy = document.querySelector('#t2 .copy');
+              out.copy = r(copy);
+              out.copyFits = copy.scrollHeight <= copy.clientHeight;
+              out.hero = r(document.querySelector('#t2 .shotphone'));
+              show('t3');
+              out.wide = r(document.querySelector('#t3 .shotphone'));
+              return out;
             })()""")
         finally:
             b.close()
-        left, top, right, bottom = box["phone"]
-        # the default phone fits the safe area: 270 top, 680 bottom band + 150 caption room, 120 left, 300 right
-        self.assertGreaterEqual(top, 270)
-        self.assertLessEqual(bottom, 1920 - 830)
-        self.assertGreaterEqual(left, 120)
-        self.assertLessEqual(right, 1080 - 300)
-        # and keeps its 9:19.5 shape (a phone squeezed by the flex column would still "fit")
-        self.assertAlmostEqual((bottom - top) / (right - left), 19.5 / 9, delta=0.03)
+        # the default phone fits the safe area at its 9:19.5 shape (a phone squeezed by the flex column would
+        # still "fit"): 270 top, 680 bottom band + 150 caption room, 120 left, 300 right; alone and under text
+        for key in ("alone", "withText"):
+            left, top, right, bottom = box[key]
+            self.assertGreaterEqual(top, 270, key)
+            self.assertLessEqual(bottom, 1920 - 830, key)
+            self.assertGreaterEqual(left, 120, key)
+            self.assertLessEqual(right, 1080 - 300, key)
+            self.assertAlmostEqual((bottom - top) / (right - left), 19.5 / 9, delta=0.03, msg=key)
+        self.assertGreaterEqual(box["kicker"][1], 270)  # text sharing the scene stays out of the top zone
         cl, ct, cr, cb = box["copy"]
         hl, ht, hr, hb = box["hero"]
-        # phone-hero: text inside the top of the safe area (120 px right margin above y = 840), phone below it,
-        # clear of the right-side buttons, and big enough to read (wider than half the frame's safe width)
+        # phone-hero: text inside the top of the safe area (120 px right margin above y = 840) and not
+        # overflowing its box into the phone, phone below it, clear of the right-side buttons, and big enough
+        # to read (wider than half the frame's safe width)
         self.assertGreaterEqual(ct, 270)
         self.assertGreaterEqual(cl, 120)
         self.assertLessEqual(cr, 960)
+        self.assertTrue(box["copyFits"])
         self.assertLessEqual(cb, ht)
         self.assertLessEqual(hr, 780)
         self.assertGreater(hr - hl, 500)
         self.assertLessEqual(hb, 1920)
+        # a landscape image put in phone-hero by mistake is capped, never off-frame or under the right buttons
+        self.assertLessEqual(box["wide"][2], 780)
 
     def test_silent_render_and_check(self):
         d = Path(tempfile.mkdtemp())
