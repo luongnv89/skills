@@ -20,6 +20,22 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "skills" / "marketing-video" / "scripts"))
 import mvideo  # noqa: E402
 
+_CACHE_HOME = tempfile.mkdtemp(prefix="mvideo-xdg-")
+_SAVED_XDG = os.environ.get("XDG_CACHE_HOME")
+
+
+def setUpModule():
+    # find_chrome caches the binary that starts under XDG_CACHE_HOME: keep the tests off the user's real cache
+    os.environ["XDG_CACHE_HOME"] = _CACHE_HOME
+
+
+def tearDownModule():
+    if _SAVED_XDG is None:
+        os.environ.pop("XDG_CACHE_HOME", None)
+    else:
+        os.environ["XDG_CACHE_HOME"] = _SAVED_XDG
+    shutil.rmtree(_CACHE_HOME, ignore_errors=True)
+
 
 def words(*spec):
     return [{"text": t, "start": s, "end": e} for t, s, e in spec]
@@ -161,6 +177,283 @@ class EvaluateTests(unittest.TestCase):
     def test_loudness_warning(self):
         _, warnings, _ = mvideo.evaluate("vertical", self.probe(), -24.0)
         self.assertTrue(any("loudness" in w for w in warnings))
+
+
+@unittest.skipUnless(os.name == "posix", "the fake Chrome binaries are POSIX scripts")
+class ChromeDiscoveryTests(unittest.TestCase):
+    """find_chrome: --chrome alone; else CHROME first (no cache read); else the cached binary (its mode, then the
+    other mode), then the search; a binary that can't load costs one start."""
+
+    def setUp(self):
+        self.xdg = os.path.realpath(tempfile.mkdtemp())  # resolved: macOS's TMPDIR sits behind a /var symlink
+        self.addCleanup(shutil.rmtree, self.xdg, True)
+        env = {k: v for k, v in os.environ.items() if k != "CHROME"}
+        env["XDG_CACHE_HOME"] = self.xdg
+        p = mock.patch.dict(os.environ, env, clear=True)
+        p.start()
+        self.addCleanup(p.stop)
+        self.bins = {}
+        for name in ("good", "other", "broken"):
+            f = Path(self.xdg) / name
+            f.write_text("#!/bin/sh\n")
+            f.chmod(0o755)
+            self.bins[name] = str(f)
+
+    def starts(self, working, sandbox_off_only=(), crash="No usable sandbox! Update your kernel"):
+        calls = []
+
+        def fake(binary, no_sandbox):
+            calls.append((binary, no_sandbox))
+            if binary in sandbox_off_only:
+                return (True, "") if no_sandbox else (False, crash)
+            if binary in working:
+                return True, ""
+            return False, "error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file"
+        return calls, fake
+
+    def test_preflight_caches_and_render_reuses_without_searching(self):
+        calls, fake = self.starts({self.bins["good"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["broken"], self.bins["good"]]):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], False))
+        cache = json.loads(mvideo.chrome_cache_path().read_text())
+        self.assertEqual(cache, {"path": self.bins["good"], "no_sandbox": False})
+        calls2, fake2 = self.starts({self.bins["good"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake2), \
+                mock.patch.object(mvideo, "chrome_candidates", side_effect=AssertionError("must not search")):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], False))
+        self.assertEqual(calls2, [(self.bins["good"], False)])  # one start, no search
+
+    def test_stale_cache_falls_back_to_a_fresh_search(self):
+        mvideo.write_chrome_cache(self.bins["broken"], False)
+        calls, fake = self.starts({self.bins["other"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["other"]]):
+            path, _, tried = mvideo.find_chrome()
+        self.assertEqual(path, self.bins["other"])
+        self.assertIn("no longer starts", tried[0]["error"])
+        self.assertEqual(json.loads(mvideo.chrome_cache_path().read_text())["path"], self.bins["other"])
+        # a cached path that was deleted is ignored outright
+        os.remove(self.bins["other"])
+        self.assertIsNone(mvideo.read_chrome_cache())
+
+    def test_explicit_and_env_win_over_the_cache(self):
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        _, fake = self.starts({self.bins["good"], self.bins["other"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake):
+            self.assertEqual(mvideo.find_chrome(self.bins["other"])[0], self.bins["other"])
+            self.assertEqual(mvideo.read_chrome_cache()["path"], self.bins["other"])  # a working --chrome is cached
+            # a relative --chrome is made absolute before it is started and cached
+            cwd = os.getcwd()
+            os.chdir(self.xdg)
+            self.addCleanup(os.chdir, cwd)
+            self.assertEqual(mvideo.find_chrome("./good")[0], self.bins["good"])
+            self.assertEqual(mvideo.read_chrome_cache()["path"], self.bins["good"])
+            os.environ["CHROME"] = "./good"  # a relative CHROME is made absolute too
+            self.assertEqual(mvideo.chrome_candidates()[0], self.bins["good"])
+            os.environ["CHROME"] = self.bins["other"]
+            mvideo.write_chrome_cache(self.bins["good"], False)
+            self.assertEqual(mvideo.find_chrome()[0], self.bins["other"])
+
+    def test_missing_library_is_not_retried_without_the_sandbox(self):
+        calls, fake = self.starts(set())
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["broken"]]):
+            path, _, tried = mvideo.find_chrome()
+        self.assertIsNone(path)
+        self.assertEqual(calls, [(self.bins["broken"], False)])
+        self.assertIn("libatk", tried[0]["error"])
+        self.assertFalse(mvideo.chrome_cache_path().exists())
+
+    def test_sandbox_failure_is_retried_and_its_mode_cached(self):
+        calls, fake = self.starts(set(), sandbox_off_only={self.bins["good"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["good"]]):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True))
+        self.assertEqual(calls, [(self.bins["good"], False), (self.bins["good"], True)])
+        calls2, fake2 = self.starts(set(), sandbox_off_only={self.bins["good"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake2), \
+                mock.patch.object(mvideo, "chrome_candidates", side_effect=AssertionError("must not search")):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True))
+        self.assertEqual(calls2, [(self.bins["good"], True)])  # the cached mode is used straight away
+
+    def test_bare_crash_dump_is_retried_without_the_sandbox(self):
+        # seen on a container host: the sandboxed start dies with only a stack trace, no "sandbox" in it
+        calls, fake = self.starts(set(), sandbox_off_only={self.bins["good"]},
+                                  crash="trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000 | [end of stack trace]")
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["good"]]):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True))
+
+    def test_harmless_no_such_file_lines_in_chrome_stderr_still_retry(self):
+        # the real last 2 stderr lines of the host's working Chromium with crashpad on and the sandbox on
+        crashpad = ("[ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open "
+                    "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2) | "
+                    "[ERROR:file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: "
+                    "No such file or directory (2)")
+        for err in (crashpad, "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory",
+                    "Permission denied (13) opening /dev/shm"):
+            calls, fake = self.starts(set(), sandbox_off_only={self.bins["good"]}, crash=err)
+            with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                    mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["good"]]):
+                self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True), err)
+            os.remove(mvideo.chrome_cache_path())
+
+    def test_os_errors_from_starting_the_process_are_not_retried(self):
+        for err in ("[Errno 2] No such file or directory: '/gone/chrome'", "[Errno 13] Permission denied: '/x'",
+                    "[Errno 8] Exec format error: '/x'"):
+            calls = []
+
+            def fake(binary, no_sandbox, err=err):
+                calls.append(no_sandbox)
+                return False, err
+            with mock.patch.object(mvideo, "chrome_starts", side_effect=fake):
+                self.assertEqual(mvideo.start_mode(self.bins["broken"]), (None, err))
+            self.assertEqual(calls, [False], err)
+
+    def test_failed_cached_binary_is_tried_once_more_in_the_other_mode_only(self):
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        calls, fake = self.starts(set(), sandbox_off_only={self.bins["good"]}, crash="[end of stack trace]")
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["good"]]):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True))
+        self.assertEqual(calls, [(self.bins["good"], False), (self.bins["good"], True)])  # 2 starts, not 3
+
+    def test_cached_binary_outside_the_search_gets_its_other_mode_and_is_recached(self):
+        # the CHROME-once promise: a binary no glob lists, cached in the wrong mode, must still be found
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        calls, fake = self.starts(set(), sandbox_off_only={self.bins["good"]}, crash="[end of stack trace]")
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["broken"]]):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True))
+        self.assertEqual(calls, [(self.bins["good"], False), (self.bins["good"], True)])
+        self.assertEqual(mvideo.read_chrome_cache(), {"path": self.bins["good"], "no_sandbox": True})
+
+    def test_broken_explicit_chrome_stops_but_broken_env_chrome_searches_on(self):
+        _, fake = self.starts({self.bins["good"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "CHROME_CANDIDATES", []), \
+                mock.patch.object(mvideo, "HEADLESS_GLOBS", []), mock.patch.object(mvideo, "ABS_GLOBS", []), \
+                mock.patch.object(mvideo.shutil, "which", side_effect=lambda c: self.bins["good"] if c == "chromium" else None):
+            mvideo.CHROME_CANDIDATES.append("chromium")
+            path, _, tried = mvideo.find_chrome(self.bins["broken"])
+            self.assertIsNone(path)
+            self.assertEqual([t["path"] for t in tried], [self.bins["broken"]])
+            # a missing path or an unknown bare name is "not found", never a quiet fall-back to the search
+            for gone in ("/nonexistent/chrome", "no-such-chrome-binary"):
+                path, _, tried = mvideo.find_chrome(gone)
+                self.assertIsNone(path, gone)
+                self.assertEqual(tried, [{"path": gone, "error": "not found"}])
+            self.assertEqual(mvideo.find_chrome("chromium")[0], self.bins["good"])  # a bare name is looked up on PATH
+            os.environ["CHROME"] = self.bins["broken"]
+            self.assertEqual(mvideo.find_chrome()[0], self.bins["good"])
+
+    def test_cached_binary_is_not_started_again_by_the_search(self):
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        calls, fake = self.starts(set())  # it can't load: one start, no other mode, and the search skips it
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["good"], self.bins["other"]]):
+            self.assertIsNone(mvideo.find_chrome()[0])
+        self.assertEqual(calls, [(self.bins["good"], False), (self.bins["other"], False)])
+
+    def test_failed_cache_write_leaves_no_temp_file(self):
+        with mock.patch.object(mvideo.os, "replace", side_effect=OSError("disk full")):
+            mvideo.write_chrome_cache(self.bins["good"], False)  # must not raise
+        d = mvideo.chrome_cache_path().parent
+        self.assertEqual(list(d.iterdir()), [])
+
+    def test_cache_types_and_trust(self):
+        p = mvideo.chrome_cache_path()
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        self.assertEqual(p.stat().st_mode & 0o777, 0o600)
+        p.write_text(json.dumps({"path": self.bins["good"], "no_sandbox": "false"}))
+        p.chmod(0o600)
+        self.assertEqual(mvideo.read_chrome_cache(), {"path": self.bins["good"], "no_sandbox": False})
+        for bad in ([1, 2], {"path": 3}, {"nope": 1}):
+            p.write_text(json.dumps(bad))
+            self.assertIsNone(mvideo.read_chrome_cache(), bad)
+        p.write_text(json.dumps({"path": self.bins["good"], "no_sandbox": False}))
+        p.chmod(0o666)  # others could point it at any binary
+        self.assertIsNone(mvideo.read_chrome_cache())
+        p.chmod(0o620)  # group-writable is just as open
+        self.assertIsNone(mvideo.read_chrome_cache())
+        p.chmod(0o600)
+        self.assertIsNotNone(mvideo.read_chrome_cache())
+        with mock.patch.object(mvideo.os, "getuid", return_value=os.getuid() + 1):  # someone else's file
+            self.assertIsNone(mvideo.read_chrome_cache())
+        real = p.parent / "elsewhere.json"  # a symlink at the cache path is never followed, even to a good file
+        p.rename(real)
+        p.symlink_to(real)
+        self.assertIsNone(mvideo.read_chrome_cache())
+        p.unlink()
+        os.mkfifo(p, 0o600)  # a FIFO is rejected without hanging the read
+        done = []
+        t = threading.Thread(target=lambda: done.append(mvideo.read_chrome_cache()), daemon=True)
+        t.start()
+        t.join(5)
+        self.assertEqual(done, [None])
+        # a FIFO this user owns, with a writer feeding it valid JSON, is still not a cache (only regular files are)
+        keep = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+        self.addCleanup(os.close, keep)
+        w = os.open(p, os.O_WRONLY)
+        os.write(w, json.dumps({"path": self.bins["good"], "no_sandbox": False}).encode())
+        os.close(w)
+        self.assertIsNone(mvideo.read_chrome_cache())
+
+    def test_cache_write_never_follows_a_planted_symlink(self):
+        victim = Path(self.xdg) / "victim.txt"
+        victim.write_text("keep me")
+        victim.chmod(0o644)
+        p = mvideo.chrome_cache_path()
+        p.parent.mkdir(parents=True)
+        p.symlink_to(victim)
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        self.assertEqual(victim.read_text(), "keep me")
+        self.assertEqual(victim.stat().st_mode & 0o777, 0o644)
+        self.assertFalse(p.is_symlink())
+        self.assertEqual(mvideo.read_chrome_cache()["path"], self.bins["good"])
+        self.assertEqual([f.name for f in p.parent.iterdir()], ["chrome.json"])  # no temp file left
+
+    def test_preflight_reports_the_cache_only_when_it_will_be_used(self):
+        with mock.patch.object(mvideo, "find_chrome", return_value=(self.bins["good"], False, [])):
+            self.assertIsNone(mvideo.preflight()["tools"]["chrome_cache"])  # nothing cached
+            mvideo.write_chrome_cache(self.bins["good"], False)
+            self.assertEqual(mvideo.preflight()["tools"]["chrome_cache"], str(mvideo.chrome_cache_path()))
+            mvideo.chrome_cache_path().chmod(0o666)  # distrusted: the next command searches again
+            self.assertIsNone(mvideo.preflight()["tools"]["chrome_cache"])
+            mvideo.write_chrome_cache(self.bins["other"], False)  # trusted, but for another binary
+            self.assertIsNone(mvideo.preflight()["tools"]["chrome_cache"])
+
+    def test_portable_chromium_folders_are_searched(self):
+        home, root = Path(self.xdg) / "home", Path(self.xdg) / "root"
+        found = []
+        for rel in (home / ".local/share/acme/chrome-linux64/chrome", home / ".hermes/tools/chromium-1208/chrome-linux64/chrome",
+                    root / "opt/vendor/chrome-linux/chrome", root / "opt/chromium-browser/chrome"):
+            rel.parent.mkdir(parents=True)
+            rel.write_text("#!/bin/sh\n")
+            rel.chmod(0o755)
+            found.append(str(rel))
+        with mock.patch.object(mvideo, "CHROME_CANDIDATES", []):
+            got = mvideo.chrome_candidates(home=home, root=root)
+        self.assertEqual(sorted(got), sorted(found))
+
+    def test_start_timeout_is_short(self):
+        seen = {}
+
+        def fake_run(args, **kw):
+            seen["timeout"] = kw["timeout"]
+            # Chrome's own TMPDIR is left alone: it builds socket paths under it, and a longer one crashed it
+            self.assertNotIn("env", kw)
+            raise subprocess.TimeoutExpired(args, kw["timeout"])
+        with mock.patch.object(mvideo.subprocess, "run", side_effect=fake_run):
+            ok, err = mvideo.chrome_starts(self.bins["broken"], False)
+        self.assertFalse(ok)
+        self.assertLessEqual(seen["timeout"], 15)
+
+    def test_unwritable_cache_is_not_an_error(self):
+        os.environ["XDG_CACHE_HOME"] = "/proc/nonexistent-mvideo"
+        mvideo.write_chrome_cache(self.bins["good"], False)  # must not raise
+        self.assertIsNone(mvideo.read_chrome_cache())
 
 
 @unittest.skipUnless(os.name == "posix" and mvideo.tool("ffmpeg") and mvideo.tool("ffprobe"), "needs ffmpeg and ffprobe")
