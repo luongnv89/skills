@@ -8,7 +8,7 @@ Draft hooks from these families, then keep the 3 **most different** ones:
 
 | Family | Shape | Software example |
 |---|---|---|
-| Confession | "I did X wrong for N years" | "I let my agent install 40 skills without reading one" |
+| Confession | "I did X wrong for N years" | "I let my agent install 40 skills without reading one". First person: only as on-screen text the user confirms is theirs, or in their own voice, never spoken by an AI voice (SKILL.md rule 6) |
 | Myth or tip | "Stop doing X" / "The X nobody tells you" | "Your test suite isn't slow. Your logs are." |
 | Callout | Name the **situation**, never a personal trait | "If you get paged at 3 a.m. for the same error twice…" |
 | Real question | Lifted from reviews, issues or support tickets, not invented | "Why does my agent ignore half its skills?" |

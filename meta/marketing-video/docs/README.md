@@ -7,9 +7,9 @@
 
 # Marketing Video
 
-> Plan and render short marketing videos for your products: a launch video, a release announcement, or an evergreen video people actually watch. It covers X, TikTok, Instagram and Facebook Reels, and YouTube, with free AI voice and visuals.
+> Plan and render short marketing videos for your products: a launch video, a release announcement, a promo for a product that is out, or an evergreen video people actually watch. It covers X, TikTok, Instagram and Facebook Reels, and YouTube, with free AI voice and visuals.
 
-Version: 1.0.0
+Version: 1.1.0
 
 ## Highlights
 
@@ -26,6 +26,7 @@ Version: 1.0.0
   - a local headless Chrome that draws the HTML scenes and word-by-word captions frame by frame;
   - ffmpeg for assembly and −14 LUFS audio.
   - No paid API or stock library, and no account.
+- **The product page leads.** For a product with a store listing or landing page, the video shows the page's main features in the page's order, uses its own screenshots in most scenes (big enough to read, with the `phone-hero` layout), and reuses its wording.
 - **Real product visuals only:** real screenshots and real command output, never invented UI or numbers.
 - **Per-platform output:**
   - a 1080×1920 vertical cut for TikTok, Reels and Shorts;
@@ -58,6 +59,7 @@ All free:
 
 - `SKILL.md`: the 8-step workflow.
 - `references/strategy.md`: the method, hook rules, five beats, intents, and metric → fix.
+- `references/product-page.md`: the product page leads: page order, feature choice, its screenshots and the phone-hero layout.
 - `references/hooks-and-testing.md`: the hook bank, hook testing and the never-adopt list.
 - `references/production.md`: the kit's commands, the storyboard and scene contract, and the QA loop.
 - `references/platforms.md`: specs, safe zones, length caps and labels.
@@ -66,4 +68,4 @@ All free:
 
 ## Tests
 
-`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'` (41 tests). The render tests run where ffmpeg and a working Chrome are present (set `CHROME=<path>` to pick one), and need no network.
+`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'` (44 tests). The render tests run where ffmpeg and a working Chrome are present (set `CHROME=<path>` to pick one), and need no network.

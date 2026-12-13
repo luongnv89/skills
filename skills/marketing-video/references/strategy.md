@@ -18,6 +18,8 @@ Every rule below is *(practitioner: Tuan Le)* unless it names another source or 
 
 **What this means for the skill:** every brief starts from the viewer. A video whose subject is the product's feature list fails the brief check, even a release announcement (see *Intents* below).
 
+**Promoting a listed product** *(this skill's adaptation)*: the why ladder picks the hook and the story; the product page picks the features and their order (`product-page.md`). The features are not the subject: each one is a beat of the Climb that answers the hook's pain, never a flat recap.
+
 ## Step 1: ask "why" until you reach the viewer's life (the why ladder)
 
 The supplement example: why buy a supplement? To be healthier. Why be healthier? Better mood, energy, looks, sleep. So the content people with those goals already watch is about sleep fixes, stress, a first marathon, morning routines. None of it is about the product, yet every video attracts the exact buyer.
@@ -139,4 +141,5 @@ The kit makes this cheap: copy the project folder, change the angle in `brief.md
 |---|---|---|---|
 | **Launch** (new product) | The old way the viewer suffers (Before), and a break that stops them | At the Turn, never in the hook | The new normal plus a URL card |
 | **Release announcement** (new version or feature) | One change told as a broken-to-fixed story ("this used to take 20 minutes"). One feature per video; a second feature gets its own video | At the Turn: the version number lives in the post text, not the hook | The fixed state plus `upgrade:` command or URL |
+| **Promo** (a product that is out) | The pain behind the product page's top promise, as a hook that never shows the product | At the Turn; then the page's top features in the page's order (`product-page.md`) | The new normal plus a store badge or URL card |
 | **Evergreen marketing** | A topic from the why ladder that the audience already watches; the product may never be named on screen | Optional: a 1-line mention at the payoff or in the caption | Payoff of the topic; the product link sits in the post text |

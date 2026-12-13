@@ -71,6 +71,18 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(round(tl["scenes"][-1]["end"] * 30), tl["frames"])
 
 
+class SheetTimesTests(unittest.TestCase):
+    def test_second_tile_is_the_end_of_the_first_scene(self):
+        tl = {"scenes": [{"start": 0.0, "end": 3.0}, {"start": 3.0, "end": 5.0}, {"start": 5.0, "end": 9.0}]}
+        self.assertEqual(mvideo.sheet_times(tl), [0.0, 2.8, 4.0, 7.0])
+
+    def test_short_first_scene_never_goes_before_its_start(self):
+        tl = {"scenes": [{"start": 0.0, "end": 0.1}, {"start": 0.1, "end": 1.1}]}
+        times = mvideo.sheet_times(tl)
+        self.assertEqual(times[1], 0.0)
+        self.assertEqual(len(times), 3)
+
+
 class BoardTests(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp())
@@ -160,6 +172,47 @@ class RenderTests(unittest.TestCase):
         cls.chrome = mvideo.find_chrome()[0]
         if not cls.chrome:
             raise unittest.SkipTest("no Chrome/Chromium starts on this machine")
+
+    def test_template_phone_layouts_fit_the_vertical_safe_area(self):
+        _, no_sandbox, _ = mvideo.find_chrome()
+        b = mvideo.Browser(self.chrome, no_sandbox)
+        try:
+            b.open((mvideo.TEMPLATE / "scenes.html").as_uri(), 1080, 1920)
+            box = b.js("""(() => {
+              document.body.dataset.format = 'vertical';
+              document.querySelectorAll('section').forEach((s) => s.classList.remove('on'));
+              document.getElementById('stage').insertAdjacentHTML('beforeend',
+                '<section id="t1" class="on"><div class="phone"><img alt=""></div></section>' +
+                '<section id="t2" class="phone-hero"><div class="copy"><div class="kicker">Pace</div>' +
+                '<div class="mid">Know before you hit the limit.</div><div class="small">One short line.</div></div>' +
+                '<img class="shotphone" alt="" style="aspect-ratio: 440 / 956"></section>');
+              const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+              const phone = r(document.querySelector('#t1 .phone'));
+              document.getElementById('t1').classList.remove('on');
+              document.getElementById('t2').classList.add('on');
+              return { phone, copy: r(document.querySelector('#t2 .copy')), hero: r(document.querySelector('#t2 .shotphone')) };
+            })()""")
+        finally:
+            b.close()
+        left, top, right, bottom = box["phone"]
+        # the default phone fits the safe area: 270 top, 680 bottom band + 150 caption room, 120 left, 300 right
+        self.assertGreaterEqual(top, 270)
+        self.assertLessEqual(bottom, 1920 - 830)
+        self.assertGreaterEqual(left, 120)
+        self.assertLessEqual(right, 1080 - 300)
+        # and keeps its 9:19.5 shape (a phone squeezed by the flex column would still "fit")
+        self.assertAlmostEqual((bottom - top) / (right - left), 19.5 / 9, delta=0.03)
+        cl, ct, cr, cb = box["copy"]
+        hl, ht, hr, hb = box["hero"]
+        # phone-hero: text inside the top of the safe area (120 px right margin above y = 840), phone below it,
+        # clear of the right-side buttons, and big enough to read (wider than half the frame's safe width)
+        self.assertGreaterEqual(ct, 270)
+        self.assertGreaterEqual(cl, 120)
+        self.assertLessEqual(cr, 960)
+        self.assertLessEqual(cb, ht)
+        self.assertLessEqual(hr, 780)
+        self.assertGreater(hr - hl, 500)
+        self.assertLessEqual(hb, 1920)
 
     def test_silent_render_and_check(self):
         d = Path(tempfile.mkdtemp())
