@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """marketing-video production kit: free tools only (edge-tts, headless Chrome, ffmpeg).
 
-  python3 mvideo.py preflight                       # what this machine offers, as JSON (discovery first)
+  python3 mvideo.py preflight                       # what this machine offers, as JSON; caches the Chrome that starts
   python3 mvideo.py init <dir>                      # copy the scene template + a storyboard skeleton into <dir>
   uv run --with edge-tts python3 mvideo.py voice <dir> [--voice NAME] [--rate +8%]
                                                     # one voice-over per scene, word timings -> timeline.json + voice.wav
@@ -64,7 +64,15 @@ CHROME_CANDIDATES = ["google-chrome", "google-chrome-stable", "chromium", "chrom
 HEADLESS_GLOBS = [".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
                   ".cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-*/chrome-headless-shell",
                   ".cache/ms-playwright/chromium-*/chrome-linux*/chrome",
-                  "Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell"]
+                  "Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
+                  # portable Chromium unpacked by hand or by a tool into a user data or tools folder
+                  ".local/share/*/chrome-linux*/chrome", ".*/tools/chromium-*/chrome-linux*/chrome"]
+ABS_GLOBS = ["/opt/*/chrome-linux*/chrome", "/opt/chromium*/chrome"]
+CHROME_START_TIMEOUT = 15  # a binary missing a library fails in about 1 s; a healthy cold start takes a few
+# a binary that can't even load (missing shared library, wrong architecture) fails the same way with or without the
+# sandbox, so it gets one start; any other failure (a sandbox message, or a bare crash dump in a container) is
+# retried once with --no-sandbox
+NO_RETRY_ERR_RE = re.compile(r"error while loading shared libraries|exec format error|no such file|permission denied", re.I)
 
 
 class KitError(Exception):
@@ -85,10 +93,14 @@ def chrome_candidates(explicit: str | None = None) -> list[str]:
             path = cand if os.path.isabs(cand) else shutil.which(cand)
             if path and os.path.exists(path):
                 out.append(path)
+    def newest_first(hits):
+        return sorted(hits, key=lambda p: [int(n) for n in re.findall(r"\d+", str(p))], reverse=True)
+
     home = Path.home()
     for pattern in HEADLESS_GLOBS:
-        hits = [p for p in home.glob(pattern) if os.access(p, os.X_OK)]
-        out += [str(p) for p in sorted(hits, key=lambda p: [int(n) for n in re.findall(r"\d+", str(p))], reverse=True)]
+        out += [str(p) for p in newest_first(p for p in home.glob(pattern) if os.access(p, os.X_OK))]
+    for pattern in ABS_GLOBS:
+        out += [str(p) for p in newest_first(p for p in Path("/").glob(pattern.lstrip("/")) if os.access(p, os.X_OK))]
     return list(dict.fromkeys(out))
 
 
@@ -98,7 +110,7 @@ def chrome_starts(binary: str, no_sandbox: bool) -> tuple[bool, str]:
     args = [binary, "--headless=new", "--disable-gpu", *(["--no-sandbox"] if no_sandbox else []),
             "--dump-dom", "data:text/html,<p>mvideo-ok</p>"]
     try:
-        res = subprocess.run(args, capture_output=True, text=True, timeout=30)
+        res = subprocess.run(args, capture_output=True, text=True, timeout=CHROME_START_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)
     if "mvideo-ok" in res.stdout:
@@ -106,14 +118,62 @@ def chrome_starts(binary: str, no_sandbox: bool) -> tuple[bool, str]:
     return False, " | ".join((res.stderr or "").strip().splitlines()[-2:])[:300]
 
 
+def chrome_cache_path() -> Path:
+    """Where the Chrome that started last time is remembered, so later commands skip the search."""
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "marketing-video" / "chrome.json"
+
+
+def read_chrome_cache() -> dict | None:
+    try:
+        c = json.loads(chrome_cache_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if isinstance(c, dict) and isinstance(c.get("path"), str) and os.path.isfile(c["path"]):
+        return {"path": c["path"], "no_sandbox": bool(c.get("no_sandbox"))}
+    return None
+
+
+def write_chrome_cache(path: str, no_sandbox: bool) -> None:
+    p = chrome_cache_path()
+    try:  # best effort: a read-only home only means the next command searches again
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"path": path, "no_sandbox": no_sandbox}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def start_mode(path: str) -> tuple[bool | None, str]:
+    """(needs --no-sandbox, error): None when the binary doesn't start either way. A binary that can't load
+    (missing library) costs one start; any other failure is retried once with the sandbox off."""
+    ok, err = chrome_starts(path, False)
+    if ok:
+        return False, ""
+    if not NO_RETRY_ERR_RE.search(err):
+        ok, err2 = chrome_starts(path, True)
+        if ok:
+            return True, ""
+        err = err2 or err
+    return None, err
+
+
 def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dict]]:
-    """The first Chrome/Chromium that really starts: (path, needs --no-sandbox, what failed)."""
+    """The first Chrome/Chromium that really starts: (path, needs --no-sandbox, what failed).
+    --chrome and CHROME come first; then the one cached by an earlier run (if it still starts); then the search.
+    The binary that starts is cached for the next command."""
     tried = []
+    pinned = explicit or os.environ.get("CHROME")
+    cached = None if pinned else read_chrome_cache()
+    if cached:
+        ok, err = chrome_starts(cached["path"], cached["no_sandbox"])  # one start in the mode that worked before
+        if ok:
+            return cached["path"], cached["no_sandbox"], tried
+        tried.append({"path": cached["path"], "error": f"cached binary no longer starts: {err}"})
     for path in chrome_candidates(explicit):
-        for no_sandbox in (False, True):
-            ok, err = chrome_starts(path, no_sandbox)
-            if ok:
-                return path, no_sandbox, tried
+        mode, err = start_mode(path)
+        if mode is not None:
+            write_chrome_cache(path, mode)
+            return path, mode, tried
         tried.append({"path": path, "error": err})
         if explicit and path == explicit:
             break
@@ -131,7 +191,8 @@ def edge_tts_available() -> bool:
 def preflight() -> dict:
     chrome, no_sandbox, tried = find_chrome()
     found = {"ffmpeg": tool("ffmpeg"), "ffprobe": tool("ffprobe"), "chrome": chrome, "chrome_no_sandbox": no_sandbox,
-             "chrome_failed": tried, "uv": tool("uv"), "edge_tts_module": edge_tts_available(), "posix": os.name == "posix"}
+             "chrome_failed": tried, "chrome_cache": str(chrome_cache_path()) if chrome else None,
+             "uv": tool("uv"), "edge_tts_module": edge_tts_available(), "posix": os.name == "posix"}
     voice = "ready" if found["edge_tts_module"] else ("via uv: uv run --with edge-tts python3 mvideo.py voice ..."
                                                        if found["uv"] else "missing")
     render = all([found["ffmpeg"], found["ffprobe"], found["chrome"], found["posix"]])
@@ -140,7 +201,8 @@ def preflight() -> dict:
         fixes.append("install ffmpeg (brew install ffmpeg / sudo apt install ffmpeg) or set FFMPEG and FFPROBE")
     if not found["chrome"]:
         fixes.append("no Chrome/Chromium starts here (chrome_failed lists why): install Chrome or Chromium, or "
-                     "`npx @puppeteer/browsers install chrome-headless-shell@stable`, or set CHROME to a working binary")
+                     "`npx @puppeteer/browsers install chrome-headless-shell@stable`, or run preflight once with "
+                     "CHROME=/path/to/chrome (later commands reuse it from the cache)")
     if voice == "missing":
         fixes.append("install uv (https://docs.astral.sh/uv/) or `pip install edge-tts` for the free voice; or use --silent")
     return {"tools": found, "voice": voice, "render": "ready" if render else "missing", "fixes": fixes}

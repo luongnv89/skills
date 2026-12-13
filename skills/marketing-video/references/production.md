@@ -14,7 +14,7 @@ Run them from the skill folder, or give the full path to `scripts/mvideo.py`. `<
 
 | Step | Command | Writes |
 |---|---|---|
-| Discover | `python3 scripts/mvideo.py preflight` | JSON: ffmpeg/ffprobe, the first Chrome that **really starts** (and whether it needs `--no-sandbox`, as in containers), uv, edge-tts, plus `fixes` |
+| Discover | `python3 scripts/mvideo.py preflight` | JSON: ffmpeg/ffprobe, the first Chrome that **really starts** (and whether it needs `--no-sandbox`, as in containers), uv, edge-tts, plus `fixes`. The Chrome that starts is cached (`chrome_cache`, under `$XDG_CACHE_HOME` or `~/.cache/marketing-video/`), so `render` reuses it without searching; `--chrome` and `CHROME` always win over the cache |
 | Scaffold | `python3 scripts/mvideo.py init <dir>` | `scenes.html` and `storyboard.json` (an existing file is kept, never overwritten) |
 | Voice | `uv run --with edge-tts python3 scripts/mvideo.py voice <dir>` (or `python3 …` when `edge_tts` is importable) | `audio/<scene>.mp3`, `voice.wav`, `timeline.json` (scene times, word times, caption chunks) |
 | Voice, none | `python3 scripts/mvideo.py voice <dir> --silent` | `timeline.json` from each scene's `min`; no captions |
@@ -91,7 +91,7 @@ Optional, and only a local file the user has the rights to (`--music track.mp3`)
 | Symptom | Fix |
 |---|---|
 | `edge-tts gave no audio` (close code 1006, 403) | The free service rate-limited or dropped the request. Wait a minute and re-run `voice`, or pass `--voice` with another voice. As a last resort, run `--silent` for a captions-only cut and say so. |
-| `no Chrome/Chromium starts here` | `preflight` lists each candidate and why it failed (missing libraries, sandbox). Install Chrome or Chromium, or `npx @puppeteer/browsers install chrome-headless-shell@stable`, or set `CHROME` to a binary that starts. |
+| `no Chrome/Chromium starts here` | `preflight` lists each candidate and why it failed (missing libraries, sandbox). Install Chrome or Chromium, or `npx @puppeteer/browsers install chrome-headless-shell@stable`, or run `preflight` once with `CHROME` set to a binary that starts: later commands reuse it from the cache. A cached binary that stops starting (deleted, broken by an update) triggers a fresh search. |
 | `scenes.html never set window.__ready` | A remote font or image, or a script error. Open the file in a browser, fix the console error, and keep assets local. |
 | `scenes.html script error: … no <section data-scene>` | A storyboard scene id is missing from `scenes.html`. Add the section, or fix the id. |
 | `ffmpeg failed` | Use an ffmpeg built with libx264 and aac (`ffmpeg -encoders \| grep -E 'libx264\|aac'`). |

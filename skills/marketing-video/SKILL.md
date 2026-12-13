@@ -3,7 +3,7 @@ name: marketing-video
 description: "Plan and render short marketing videos (launch, release, promo) for X, TikTok, Reels, YouTube: strategy first, free AI voice and visuals. Use for a promo video. Not for launch plans (product-launch), App Store videos (appstore-assets) or editing."
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.1.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.10+, ffmpeg, a Chrome or Chromium that starts headless, and uv or the edge-tts package (all free); network access for the edge-tts voice"
@@ -63,8 +63,9 @@ Each step ends with a Step Completion Report (format at the end of this file). D
 
 ### Step 1: Preflight (discovery first)
 
-Run `python3 <skill>/scripts/mvideo.py preflight` and show the user what this machine offers: the voice path, the Chrome that starts, and ffmpeg.
+Run `python3 <skill>/scripts/mvideo.py preflight` and show the user what it finds: voice, Chrome and ffmpeg.
 
+- **No Chrome starts:** run preflight once with `CHROME=/path/to/chrome`; later commands reuse the cached binary.
 - **`render: missing` or `voice: missing`:** show the listed `fixes` and offer to continue as plan only (Steps 2–4 plus the post copy). Never fall back to a paid service.
 - **`chrome_no_sandbox: true`:** this machine (a container) needs Chrome's sandbox off. The page is local and the renderer blocks all network access, so proceed and mention it in the report.
 
