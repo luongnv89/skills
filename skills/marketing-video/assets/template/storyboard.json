@@ -7,6 +7,6 @@
     { "id": "hook", "beat": "hook", "vo": "Three in the morning. Paged again, for the same error as last night.", "min": 2.0 },
     { "id": "problem", "beat": "problem", "vo": "But the log has forty thousand lines, and you can't tell which one is new.", "min": 2.0 },
     { "id": "turn", "beat": "turn", "vo": "Then one command, and Acme shows you the one line that changed.", "min": 2.5 },
-    { "id": "land", "beat": "payoff", "vo": "Back to sleep.", "min": 2.0, "pad": 0.6 }
+    { "id": "land", "beat": "land", "vo": "Back to sleep.", "min": 2.0, "pad": 0.6 }
   ]
 }

@@ -692,11 +692,20 @@ def evaluate(fmt: str, p: dict, lufs: float | None, silent: bool = False) -> tup
     return blockers, warnings, fits
 
 
+def sheet_times(tl: dict) -> list[float]:
+    """QA tile times: frame 0, the end of the first scene (after its reveals; its midpoint often equals frame 0
+    for a static hook), then the middle of every later scene."""
+    times = [0.0]
+    for i, s in enumerate(tl["scenes"]):
+        times.append(round(max(s["start"], s["end"] - 0.2), 2) if i == 0 else round((s["start"] + s["end"]) / 2, 2))
+    return times
+
+
 def contact_sheet(d: Path, fmt: str, tl: dict) -> str:
     ffmpeg = tool("ffmpeg")
     qa = d / "out" / "qa"
     qa.mkdir(parents=True, exist_ok=True)
-    times = [0.0] + [round((s["start"] + s["end"]) / 2, 2) for s in tl["scenes"]]
+    times = sheet_times(tl)
     tiles = []
     for i, t in enumerate(times[:16]):
         f = qa / f".{fmt}-{i:02d}.png"

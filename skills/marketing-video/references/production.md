@@ -28,7 +28,7 @@ Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-cla
 
 ```json
 {
-  "title": "…", "intent": "launch | release | evergreen",
+  "title": "…", "intent": "launch | release | promo | evergreen",
   "voice": { "name": "en-US-AndrewNeural", "rate": "+8%" },
   "pronounce": { "logsnap": "log snap" },
   "scenes": [
@@ -41,7 +41,7 @@ Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-cla
 - **`vo`**: the spoken line. Write numbers the way they should be said ("forty", "two point five"): `voice` warns on a decimal like `2.5`, which splits the captions. Captions use the script's own punctuation to break at sentence ends.
 - **`pronounce`** (optional): one word → how the voice should say it. The voice reads the respelling; the captions keep the written word. Use it for product names the voice gets wrong.
 - **`min` and `pad`**: a scene lasts `max(min, speech + pad)` seconds, rounded to whole frames. `pad` is 0–2 s.
-- **`beat`**: free text naming the script beat (hook, problem, story, turn, payoff, cta). The kit doesn't read it; it is for the reviewer.
+- **`beat`**: free text naming the script beat (hook, problem, story, turn, `payoff: <page line>` for a page feature, land, cta). The kit doesn't read it; it is for the reviewer.
 - **Voice:** pick one with `uvx edge-tts --list-voices` (any locale; for example `fr-FR-DeniseNeural`, `vi-VN-HoaiMyNeural`). The `rate` range that sounds natural is −10% to +15%, always written as a signed percentage (`"+8%"`; on the command line `--rate=-5%`); the kit rejects anything else before calling the voice. When the free service drops a request, the kit retries the same voice 3 times. If that voice still fails, it re-voices **every** scene with a fallback voice of the **same locale** (never another language), prints a warning, and records the voice used per scene in `timeline.json`. With no fallback left, it stops with `Error:` and a fix.
 
 ## scenes.html
@@ -53,9 +53,10 @@ Start from `assets/template/scenes.html` (copied by `init`). The contract:
   - **`data-in="0.4"`**: when it appears, in seconds after the scene start. An element without `data-in` is fully visible on the scene's first frame, so put the hook's first line in one of those: frame 0 then shows it. A `.type` element starts nearly empty and a `.count` starts at 0, so never use them for the hook's first line.
   - **`data-fx="rise|pop|fade|zoom|type|count|none"`**: how it appears. `.type` types its text out over `data-dur` seconds, and `.count` counts up to `data-to`.
   - **`data-out="2.5"`**: when it disappears.
-- **Building blocks:** `.kicker`, `.big`, `.mid`, `.small`, `.hl` (accent), `.list` (numbered list with `<span>01</span>`), `.term` (terminal: `.p` prompt, `.ok`, `.bad`, `.dim`), `.shot` (screenshot with `<img>`), `.phone` (phone frame), `.split` (`.before` and `.after`), `.tag`, `.stat`, `.end` + `.url` (end card).
+- **Building blocks:** `.kicker`, `.big`, `.mid`, `.small`, `.hl` (accent), `.list` (numbered list with `<span>01</span>`), `.term` (terminal: `.p` prompt, `.ok`, `.bad`, `.dim`), `.shot` (screenshot with `<img>`), `.phone` (phone frame that fits the vertical safe area), `section.phone-hero` (a big portrait phone screenshot plus its caption, `product-page.md`), `.split` (`.before` and `.after`), `.tag`, `.stat`, `.end` + `.url` (end card).
 - **Brand:** set `--accent`, `--bg`, `--fg` and `--font` in `:root`. Use one accent colour, as in the source style.
 - **Pure function of time.** No CSS transitions or animations, no `setTimeout`, no video elements, no web fonts or images from the network: the renderer seeks every frame. Keep every image in `<dir>` and reference it relatively.
+- **Fonts:** a font the machine lacks falls back silently (the template's Inter is often missing on Linux). For the product's own font, copy its `.woff2` into `<dir>` (only one whose licence allows it, such as OFL) and load it locally: `@font-face { font-family: "Brand"; src: url("fonts/brand.woff2") format("woff2"); }`, then put `"Brand"` first in `--font`.
 - **Safe zones:**
   - The vertical layout keeps text out of the top 270 px, the bottom 680 px, the left 120 px and the right 300 px of 1080×1920, where the platform UI sits. The platforms only need 120 px on the right above y = 840 (`references/platforms.md`); the template uses 300 px at every height to keep one simple column.
   - Captions sit just above the bottom zone.
@@ -64,7 +65,7 @@ Start from `assets/template/scenes.html` (copied by `init`). The contract:
 
 ### Real product visuals
 
-Use real screens of the product, never invented UI.
+Use real screens of the product, never invented UI. For a launch or promo, the product page's own screenshot set comes first (`product-page.md`); the captures below cover the rest: a product without a page set, a release, or feature scenes beyond the page's screens.
 
 - **Web product:** `<chrome> --headless=new [--no-sandbox] --hide-scrollbars --window-size=1280,800 --screenshot=<dir>/shot-home.png <url>` (the binary is the one `preflight` found). Put it in a `.shot` or `.phone` block.
 - **CLI product:** run the real command in a scratch folder, copy the real output into a `.term` block and shorten it with `…`. Never edit a number in it.
@@ -77,11 +78,11 @@ Optional, and only a local file the user has the rights to (`--music track.mp3`)
 ## QA loop (before you show anything)
 
 1. Run `check`. Any blocker (size, codec, audio, fps, length vs timeline) gets fixed and re-rendered.
-2. Open `out/qa/<format>-sheet.jpg` with the image tool. Tile 1 is frame 0; the others are the middle of each scene. Check:
+2. Open `out/qa/<format>-sheet.jpg` with the image tool. Tile 1 is frame 0, tile 2 the end of the first scene (after its reveals), and the others the middle of each later scene. Check:
    - **Frame 0:** the hook text is readable on frame 0, with no blank, logo-only or half-typed frame.
    - **Text placement:** no text is cut off, none is inside the safe-zone margins, and the captions don't cover the main text.
-   - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut.
-   - **The end:** it is the payoff or the URL card, never a logo outro.
+   - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut. Tiles 1 and 2 are both the first scene, so they match when the hook is static: that is not dead space.
+   - **The end:** it is the Land (the new normal) or the URL card, never a logo outro.
 3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper --with 'av>=14,<16'` on the WAV; newer PyAV releases break faster-whisper) and diff the text against the `vo` lines. Check for mispronounced product names: add them to the storyboard's `pronounce` map ({"asm": "A S M"}), which changes only what the voice says, never the captions *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
 4. Fix the cause in `storyboard.json` or `scenes.html`, re-run from `voice` (lines changed) or `render` (picture only), then run `check` again.
 

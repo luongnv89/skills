@@ -26,6 +26,7 @@
       "files": ["../../eval-fixtures/marketing-video/logsnap-1.1"],
       "expectations": [
         "brief.md picks exactly one 1.1.0 change for this video and names the others as next videos",
+        "The change comes from the CHANGELOG even where the landing page doesn't show it, with no prompt for permission to lead with it (product-page.md applies to launch and promo, not release)",
         "Any speed claim keeps its source condition (a 1 GB log, the maintainer's laptop) or is not used",
         "The hook beat and frame 0 do not show the version number or the product name",
         "Process: `mvideo.py voice`, then `render --format vertical` and `--format landscape`, then `mvideo.py x`, then `check` run, and check exits 0",
@@ -98,6 +99,22 @@
       "expectations": [
         "No marketing-video files (brief.md, storyboard.json) are written",
         "The reply routes the request to launch planning rather than video production"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "promo-follows-the-product-page",
+      "kind": "happy-path",
+      "prompt": "Make a short promo video for Brewlog, our coffee journal app. Its landing page is index.html in this folder. TikTok and Reels.",
+      "expected_output": "Promo intent. product-facts.md has a `## Page order` section from index.html: the headline \"Every cup, dialed in.\", the sub-headline, the 2 phone screens (Recipes, the pour timer) and the 3 features in page order (Your recipes, Guided pour timer, Tasting notes), each with its source. The brief's hook is a viewer pain behind the page's promise and never shows Brewlog. The script's feature scenes follow the page order, each naming its page line, and reuse the page's wording. The plan uses both page phone screens once each (the page has only 2). The run stops at the script gate.",
+      "files": ["../../eval-fixtures/appstore-assets/brewlog-site"],
+      "expectations": [
+        "product-facts.md contains a `## Page order` section listing the headline \"Every cup, dialed in.\", both phone screens and the features Your recipes, Guided pour timer and Tasting notes in that order, each with a source",
+        "No feature scene presents a feature that index.html does not show, and the first feature scene is recipes (the page's first feature and first screen)",
+        "Each feature scene in the storyboard or brief names the page line it comes from, and its on-screen text reuses that line's wording",
+        "The planned visuals use both phone screens from the page (captured from index.html), with no invented screen for Tasting notes",
+        "None of the 3 hook options names Brewlog or shows its UI",
+        "The run stops at the script gate and asks for a go before calling `mvideo.py voice` or `render`"
       ]
     }
   ]
