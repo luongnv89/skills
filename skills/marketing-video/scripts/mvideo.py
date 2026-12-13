@@ -323,7 +323,7 @@ def voice_line(text: str, voice: str, rate: str, mp3: Path, pron: dict | None, f
             last = RuntimeError("no audio returned")
         except Exception as e:  # noqa: BLE001 — network errors from the free service vary by version
             last = e
-        time.sleep(min(20, 2 * 2 ** attempt) * (1 + random.random() / 4))  # nosec B311: backoff jitter, not security
+        time.sleep(min(20, 2 * 2 ** attempt) * (1 + random.random() / 4))  # backoff jitter, not security
     else:
         raise KitError(f"no audio for {text[:40]!r}: {last}", "retry later")
     dur = float(run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)],
