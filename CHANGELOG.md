@@ -5,6 +5,7 @@
 ### Features
 
 - **New skill: `marketing-video` 1.0.0.** Plans and renders short marketing videos (launch, release announcement, evergreen) for X, TikTok, Instagram and Facebook Reels, and YouTube. Strategy first, after Tuan Le's method: a why ladder down to the viewer's life, a stolen format with one break, idea → hook → problem → story → payoff, new information in every scene, captions on everything, a metric → fix table and run-it-back. The product never leads the hook, and the run stops at a script gate. `scripts/mvideo.py` renders with free tools only (edge-tts voice, HTML scenes seeked frame by frame in a local headless Chrome, ffmpeg with word-by-word captions and −14 LUFS audio) into 1080×1920 and 1920×1080 cuts, and checks them against platform presets. It never posts. [#759](https://github.com/luongnv89/skills/issues/759) @luongnv89
+- **`product-launch` 1.7.0 → 1.7.1 and `appstore-assets` 1.6.0 → 1.6.1: point to `marketing-video`.** Both descriptions now route social promo videos to `marketing-video`, and product-launch's video track names it as the free alternative to hiring a studio. [#759](https://github.com/luongnv89/skills/issues/759) @luongnv89
 
 ## v8.1.0 — 2026-12-10
 
