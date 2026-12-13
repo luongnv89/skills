@@ -69,10 +69,11 @@ HEADLESS_GLOBS = [".cache/ms-playwright/chromium_headless_shell-*/chrome-headles
                   ".local/share/*/chrome-linux*/chrome", ".*/tools/chromium-*/chrome-linux*/chrome"]
 ABS_GLOBS = ["/opt/*/chrome-linux*/chrome", "/opt/chromium*/chrome"]
 CHROME_START_TIMEOUT = 15  # a binary missing a library fails in about 1 s; a healthy cold start takes a few
-# a binary that can't even load (missing shared library, wrong architecture) fails the same way with or without the
-# sandbox, so it gets one start; any other failure (a sandbox message, or a bare crash dump in a container) is
-# retried once with --no-sandbox
-NO_RETRY_ERR_RE = re.compile(r"error while loading shared libraries|exec format error|no such file|permission denied", re.I)
+# a binary that can't even load (missing shared library, wrong architecture, gone, not executable) fails the same way
+# with or without the sandbox, so it gets one start; any other failure (a sandbox message, or a bare crash dump in a
+# container) is retried once with --no-sandbox. Errno phrases only count on the OSError from starting the process:
+# Chrome's own stderr is full of harmless "No such file or directory" lines (crashpad, dbus).
+NO_RETRY_ERR_RE = re.compile(r"error while loading shared libraries|exec format error|^\[Errno (?:2|8|13)\]", re.I)
 
 
 class KitError(Exception):
@@ -86,21 +87,22 @@ def tool(name: str) -> str | None:
     return found if found and os.path.exists(found) else None
 
 
-def chrome_candidates(explicit: str | None = None) -> list[str]:
+def chrome_candidates(explicit: str | None = None, home: Path | None = None, root: Path = Path("/")) -> list[str]:
     out = []
     for cand in [explicit, os.environ.get("CHROME"), *CHROME_CANDIDATES]:
         if cand:
             path = cand if os.path.isabs(cand) else shutil.which(cand)
             if path and os.path.exists(path):
                 out.append(path)
+
     def newest_first(hits):
         return sorted(hits, key=lambda p: [int(n) for n in re.findall(r"\d+", str(p))], reverse=True)
 
-    home = Path.home()
+    home = home or Path.home()
     for pattern in HEADLESS_GLOBS:
         out += [str(p) for p in newest_first(p for p in home.glob(pattern) if os.access(p, os.X_OK))]
     for pattern in ABS_GLOBS:
-        out += [str(p) for p in newest_first(p for p in Path("/").glob(pattern.lstrip("/")) if os.access(p, os.X_OK))]
+        out += [str(p) for p in newest_first(p for p in root.glob(pattern.lstrip("/")) if os.access(p, os.X_OK))]
     return list(dict.fromkeys(out))
 
 
@@ -125,12 +127,17 @@ def chrome_cache_path() -> Path:
 
 
 def read_chrome_cache() -> dict | None:
+    p = chrome_cache_path()
     try:
-        c = json.loads(chrome_cache_path().read_text(encoding="utf-8"))
+        st = p.stat()
+        # the cached path is executed later: trust only a file this user owns and nobody else can write
+        if os.name == "posix" and (st.st_uid != os.getuid() or st.st_mode & 0o022):
+            return None
+        c = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if isinstance(c, dict) and isinstance(c.get("path"), str) and os.path.isfile(c["path"]):
-        return {"path": c["path"], "no_sandbox": bool(c.get("no_sandbox"))}
+        return {"path": c["path"], "no_sandbox": c.get("no_sandbox") is True}
     return None
 
 
@@ -139,6 +146,7 @@ def write_chrome_cache(path: str, no_sandbox: bool) -> None:
     try:  # best effort: a read-only home only means the next command searches again
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps({"path": path, "no_sandbox": no_sandbox}), encoding="utf-8")
+        os.chmod(p, 0o600)  # read_chrome_cache ignores a cache others can write
     except OSError:
         pass
 
@@ -159,8 +167,8 @@ def start_mode(path: str) -> tuple[bool | None, str]:
 
 def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dict]]:
     """The first Chrome/Chromium that really starts: (path, needs --no-sandbox, what failed).
-    --chrome and CHROME come first; then the one cached by an earlier run (if it still starts); then the search.
-    The binary that starts is cached for the next command."""
+    --chrome and CHROME are tried first (if they don't start, the search goes on); then the binary cached by an
+    earlier run, in the mode that worked before; then the search. The binary that starts is cached for next time."""
     tried = []
     pinned = explicit or os.environ.get("CHROME")
     cached = None if pinned else read_chrome_cache()
@@ -170,7 +178,12 @@ def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dic
             return cached["path"], cached["no_sandbox"], tried
         tried.append({"path": cached["path"], "error": f"cached binary no longer starts: {err}"})
     for path in chrome_candidates(explicit):
-        mode, err = start_mode(path)
+        if cached and path == cached["path"]:
+            # already failed in its cached mode: only the other mode is left to try
+            ok, err = chrome_starts(path, not cached["no_sandbox"])
+            mode = (not cached["no_sandbox"]) if ok else None
+        else:
+            mode, err = start_mode(path)
         if mode is not None:
             write_chrome_cache(path, mode)
             return path, mode, tried
