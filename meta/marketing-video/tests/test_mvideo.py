@@ -97,6 +97,10 @@ class BoardTests(unittest.TestCase):
         with self.assertRaises(mvideo.KitError) as cm:
             mvideo.load_board(self.d)
         self.assertIn("not valid JSON", str(cm.exception))
+        (self.d / "storyboard.json").write_bytes(b"\xff\xfe{")
+        with self.assertRaises(mvideo.KitError) as cm:
+            mvideo.load_board(self.d)
+        self.assertIn("not valid JSON", str(cm.exception))
 
     def test_init_keeps_existing_files(self):
         (self.d / "scenes.html").write_text("mine", encoding="utf-8")

@@ -174,7 +174,7 @@ def render_meta(d: Path) -> dict:
     except ValueError:
         data = None
     if not (isinstance(data, dict) and all(isinstance(v, dict) for v in data.values())):
-        print("warning: out/render.json is not in the kit's format; it is ignored (re-run render)", file=sys.stderr)
+        print("warning: out/render.json is not in the kit's format; ignoring it (the next render rewrites it)", file=sys.stderr)
         return {}
     return data
 
@@ -185,7 +185,7 @@ def load_board(d: Path) -> dict:
         raise KitError(f"{p} not found", "run `mvideo.py init <dir>` and write the storyboard first")
     try:
         board = json.loads(p.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
+    except ValueError as e:  # JSONDecodeError and UnicodeDecodeError
         raise KitError(f"storyboard.json is not valid JSON: {e}", "fix the JSON and re-run") from None
     if not isinstance(board, dict):
         raise KitError("storyboard.json must be a JSON object with a \"scenes\" list", "see references/production.md → storyboard.json")
