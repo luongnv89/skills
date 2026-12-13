@@ -361,6 +361,35 @@ class HardeningTests(unittest.TestCase):
         w = words(("open", 0, 0.2), ("source", 0.2, 0.5), ("tool", 0.6, 0.8))
         self.assertEqual([x["text"] for x in mvideo.attach_punctuation("open-source tool", w)], ["open-source", "tool"])
 
+    def test_voice_names_follow_edge_tts(self):
+        for name in ("en-US-AndrewNeural", "zh-CN-liaoning-XiaobeiNeural", "en-US-AndrewMultilingualNeural"):
+            self.write({"voice": {"name": name}, "scenes": [{"id": "a"}]})
+            mvideo.load_board(self.d)
+        for name in ("en-us-AndrewNeural", "AndrewNeural", "en-US-Andrew"):
+            self.write({"voice": {"name": name}, "scenes": [{"id": "a"}]})
+            with self.assertRaises(mvideo.KitError):
+                mvideo.load_board(self.d)
+
+    def test_acronym_key_matches_only_itself(self):
+        self.assertEqual(mvideo.speakable("Tell us about US.", {"US": "U S"}), "Tell us about U S.")
+        self.assertEqual(mvideo.speakable("Run LOGSNAP", {"logsnap": "log snap"}), "Run log snap")
+
+    def test_kit_json_shape_and_encoding(self):
+        p = self.d / "timeline.json"
+        for raw, needle in [(b"[]", "JSON object"), (b"\xff\xfe{", "not valid JSON")]:
+            p.write_bytes(raw)
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.read_json(p, "fix")
+            self.assertIn(needle, str(cm.exception))
+        (self.d / "out").mkdir()
+        meta = self.d / "out" / "render.json"
+        for raw in (b"{", b"[]", b'{"vertical": true}', b"\xff"):
+            meta.write_bytes(raw)
+            with mock.patch.object(sys, "stderr", io.StringIO()):
+                self.assertEqual(mvideo.render_meta(self.d), {})
+        meta.write_text('{"vertical": {"music": true}}', encoding="utf-8")
+        self.assertEqual(mvideo.render_meta(self.d), {"vertical": {"music": True}})
+
     def test_main_turns_os_errors_into_error_and_fix(self):
         blocker = self.d / "file"
         blocker.write_text("x", encoding="utf-8")
@@ -404,6 +433,25 @@ class CheckGuardTests(unittest.TestCase):
         blockers = " ".join(b for f in report["files"] for b in f["blockers"])
         self.assertIn("timeline says", blockers)
         self.assertIn("older than out/vertical.mp4", blockers)
+
+    def test_failed_x_downscale_leaves_no_partial(self):
+        self.mk("vertical.mp4", "1080x1920")
+        fake = self.d / "fakeff-x"
+        fake.write_text('#!/bin/sh\nfor a; do last=$a; done\necho partial > "$last"\necho "x failed" >&2\nexit 1\n',
+                        encoding="utf-8")
+        fake.chmod(0o755)
+        with mock.patch.dict(os.environ, {"FFMPEG": str(fake)}):
+            with self.assertRaises(mvideo.KitError):
+                mvideo.cmd_x(self.d)
+        self.assertEqual(sorted(p.name for p in (self.d / "out").iterdir()), ["vertical.mp4"])
+
+    def test_corrupt_render_json_does_not_stop_check(self):
+        self.mk("vertical.mp4", "1080x1920")
+        (self.d / "out" / "render.json").write_text("{", encoding="utf-8")
+        with mock.patch.object(sys, "stderr", io.StringIO()) as err:
+            report, code = mvideo.cmd_check(self.d)
+        self.assertEqual(code, 0, report)
+        self.assertIn("render.json", err.getvalue())
 
     def test_failed_ffmpeg_is_a_kit_error_and_leaves_no_partial(self):
         # a fake ffmpeg that takes every frame into its output file, then fails: the partial file exists when

@@ -48,6 +48,7 @@ PLATFORMS = {
 }
 MAX_BYTES, MAX_MBPS = 300 * 1024 * 1024, 25.0  # Instagram's API limits, the strictest of the set
 DEFAULT_VOICE = "en-US-AndrewNeural"
+VOICE_RE = r"[a-z]{2,}-[A-Z]{2,}-.+Neural"  # edge-tts's own shape: en-US-AndrewNeural, zh-CN-liaoning-XiaobeiNeural
 # Fallbacks per locale (a voice is only replaced by another voice of the same language and region).
 FALLBACK_VOICES = {
     "en-US": ["en-US-AvaNeural", "en-US-BrianNeural", "en-US-EmmaNeural"],
@@ -152,14 +153,30 @@ def check_rate(rate) -> str:
     return rate
 
 
-def read_json(p: Path, fix: str):
+def read_json(p: Path, fix: str) -> dict:
     """A kit file the kit itself wrote; a missing or hand-broken one becomes Error: + Fix:, not a traceback."""
     if not p.exists():
         raise KitError(f"{p.name} not found", fix)
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:  # JSONDecodeError and UnicodeDecodeError
         raise KitError(f"{p.name} is not valid JSON: {e}", fix) from None
+    if not isinstance(data, dict):
+        raise KitError(f"{p.name} must hold a JSON object", fix)
+    return data
+
+
+def render_meta(d: Path) -> dict:
+    """out/render.json ({"vertical": {"music": true}}), or {} when it is missing or not in that shape."""
+    p = d / "out" / "render.json"
+    try:
+        data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except ValueError:
+        data = None
+    if not (isinstance(data, dict) and all(isinstance(v, dict) for v in data.values())):
+        print("warning: out/render.json is not in the kit's format; it is ignored (re-run render)", file=sys.stderr)
+        return {}
+    return data
 
 
 def load_board(d: Path) -> dict:
@@ -176,7 +193,7 @@ def load_board(d: Path) -> dict:
         raise KitError("storyboard.json: voice must be an object like {\"name\": \"en-US-AndrewNeural\", \"rate\": \"+8%\"}",
                        "fix the voice field")
     vcfg = board.get("voice") or {}
-    if vcfg.get("name") is not None and not (isinstance(vcfg["name"], str) and re.fullmatch(r"[a-z]{2,3}-[A-Za-z]{2,4}-\w+", vcfg["name"])):
+    if vcfg.get("name") is not None and not (isinstance(vcfg["name"], str) and re.fullmatch(VOICE_RE, vcfg["name"])):
         raise KitError(f"storyboard.json: voice.name {vcfg['name']!r} is not an edge-tts voice name like en-US-AndrewNeural",
                        "pick one from `uvx edge-tts --list-voices`")
     if vcfg.get("rate") is not None:
@@ -284,9 +301,13 @@ def _split_token(tok: str) -> tuple[str, str, str]:
 
 
 def _spoken(tok: str, pron: dict | None) -> str:
+    """Exact key first; a key with a lower-case letter ("logsnap", "Acme") also matches any case, while an
+    all-caps acronym key ("US") matches only itself, so "Tell us" stays as written."""
     lead, core, trail = _split_token(tok)
     if pron and core:
-        say = {k.casefold(): v for k, v in pron.items()}.get(core.casefold())
+        say = pron.get(core)
+        if say is None:
+            say = next((v for k, v in pron.items() if k != k.upper() and k.casefold() == core.casefold()), None)
         if say:
             return f"{lead}{say}{trail}"
     return tok
@@ -367,7 +388,7 @@ def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dic
     board = load_board(d)
     cfg = board.get("voice") or {}
     voice = voice or cfg.get("name") or DEFAULT_VOICE
-    if not re.fullmatch(r"[a-z]{2,3}-[A-Za-z]{2,4}-\w+", voice):
+    if not re.fullmatch(VOICE_RE, voice):
         raise KitError(f"{voice!r} is not an edge-tts voice name like en-US-AndrewNeural", "pick one from `uvx edge-tts --list-voices`")
     rate = check_rate(rate or cfg.get("rate") or "+0%")
     ffmpeg, ffprobe = tool("ffmpeg"), tool("ffprobe")
@@ -454,6 +475,7 @@ class Browser:
              # second network block under the CDP one: every request (WebSockets included, which CDP's URL block
              # misses) goes to a dead local proxy, loopback too; file:// scenes are unaffected
              "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
+             "--webrtc-ip-handling-policy=disable_non_proxied_udp",  # WebRTC/STUN would bypass the proxy
              f"--user-data-dir={self.profile}", "about:blank"],
             preexec_fn=plumb, close_fds=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(to_r)
@@ -617,10 +639,7 @@ def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict
     outputs = [render_one(d, f, tl, (binary, no_sandbox), m) for f in fmts]
     # remember which cuts carry music: `check` warns when a Short with third-party music runs over 60 s
     meta_p = d / "out" / "render.json"
-    try:
-        meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
-    except json.JSONDecodeError:
-        meta = {}  # a hand-broken record is rewritten from this render
+    meta = render_meta(d)
     meta.update({f: {"music": bool(m)} for f in fmts})
     meta_p.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return {"ok": True, "chrome": binary, "sandbox": not no_sandbox, "outputs": outputs}
@@ -700,12 +719,7 @@ def cmd_check(d: Path) -> tuple[dict, int]:
     if not outs:
         raise KitError("no rendered video in out/", "run the render step first")
     tl = read_json(d / "timeline.json", "run the voice step, then render, then check")
-    meta_p = d / "out" / "render.json"
-    try:
-        rmeta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
-    except json.JSONDecodeError:
-        rmeta = {}
-        print("warning: out/render.json is not valid JSON; the music check is skipped (re-run render)", file=sys.stderr)
+    rmeta = render_meta(d)
     report = {"files": [], "blocking": 0}
     for o in outs:
         p = probe(o)
