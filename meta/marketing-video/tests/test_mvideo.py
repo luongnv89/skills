@@ -309,6 +309,29 @@ class ChromeDiscoveryTests(unittest.TestCase):
             self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True))
         self.assertEqual(calls, [(self.bins["good"], False), (self.bins["good"], True)])  # 2 starts, not 3
 
+    def test_cached_binary_outside_the_search_gets_its_other_mode_and_is_recached(self):
+        # the CHROME-once promise: a binary no glob lists, cached in the wrong mode, must still be found
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        calls, fake = self.starts(set(), sandbox_off_only={self.bins["good"]}, crash="[end of stack trace]")
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["broken"]]):
+            self.assertEqual(mvideo.find_chrome()[:2], (self.bins["good"], True))
+        self.assertEqual(calls, [(self.bins["good"], False), (self.bins["good"], True)])
+        self.assertEqual(mvideo.read_chrome_cache(), {"path": self.bins["good"], "no_sandbox": True})
+
+    def test_broken_explicit_chrome_stops_but_broken_env_chrome_searches_on(self):
+        _, fake = self.starts({self.bins["good"]})
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "CHROME_CANDIDATES", []), \
+                mock.patch.object(mvideo, "HEADLESS_GLOBS", []), mock.patch.object(mvideo, "ABS_GLOBS", []), \
+                mock.patch.object(mvideo.shutil, "which", side_effect=lambda c: self.bins["good"] if c == "chromium" else None):
+            mvideo.CHROME_CANDIDATES.append("chromium")
+            path, _, tried = mvideo.find_chrome(self.bins["broken"])
+            self.assertIsNone(path)
+            self.assertEqual([t["path"] for t in tried], [self.bins["broken"]])
+            os.environ["CHROME"] = self.bins["broken"]
+            self.assertEqual(mvideo.find_chrome()[0], self.bins["good"])
+
     def test_cache_types_and_trust(self):
         p = mvideo.chrome_cache_path()
         mvideo.write_chrome_cache(self.bins["good"], False)
@@ -322,6 +345,34 @@ class ChromeDiscoveryTests(unittest.TestCase):
         p.write_text(json.dumps({"path": self.bins["good"], "no_sandbox": False}))
         p.chmod(0o666)  # others could point it at any binary
         self.assertIsNone(mvideo.read_chrome_cache())
+        p.chmod(0o620)  # group-writable is just as open
+        self.assertIsNone(mvideo.read_chrome_cache())
+        p.chmod(0o600)
+        self.assertIsNotNone(mvideo.read_chrome_cache())
+        with mock.patch.object(mvideo.os, "getuid", return_value=os.getuid() + 1):  # someone else's file
+            self.assertIsNone(mvideo.read_chrome_cache())
+
+    def test_cache_write_never_follows_a_planted_symlink(self):
+        victim = Path(self.xdg) / "victim.txt"
+        victim.write_text("keep me")
+        victim.chmod(0o644)
+        p = mvideo.chrome_cache_path()
+        p.parent.mkdir(parents=True)
+        p.symlink_to(victim)
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        self.assertEqual(victim.read_text(), "keep me")
+        self.assertEqual(victim.stat().st_mode & 0o777, 0o644)
+        self.assertFalse(p.is_symlink())
+        self.assertEqual(mvideo.read_chrome_cache()["path"], self.bins["good"])
+        self.assertEqual([f.name for f in p.parent.iterdir()], ["chrome.json"])  # no temp file left
+
+    def test_preflight_reports_the_cache_only_when_it_will_be_used(self):
+        with mock.patch.object(mvideo, "find_chrome", return_value=(self.bins["good"], False, [])):
+            self.assertIsNone(mvideo.preflight()["tools"]["chrome_cache"])  # nothing cached
+            mvideo.write_chrome_cache(self.bins["good"], False)
+            self.assertEqual(mvideo.preflight()["tools"]["chrome_cache"], str(mvideo.chrome_cache_path()))
+            mvideo.chrome_cache_path().chmod(0o666)  # distrusted: the next command searches again
+            self.assertIsNone(mvideo.preflight()["tools"]["chrome_cache"])
 
     def test_portable_chromium_folders_are_searched(self):
         home, root = Path(self.xdg) / "home", Path(self.xdg) / "root"
@@ -341,6 +392,8 @@ class ChromeDiscoveryTests(unittest.TestCase):
 
         def fake_run(args, **kw):
             seen["timeout"] = kw["timeout"]
+            # Chrome's own TMPDIR is left alone: it builds socket paths under it, and a longer one crashed it
+            self.assertNotIn("env", kw)
             raise subprocess.TimeoutExpired(args, kw["timeout"])
         with mock.patch.object(mvideo.subprocess, "run", side_effect=fake_run):
             ok, err = mvideo.chrome_starts(self.bins["broken"], False)

@@ -145,8 +145,16 @@ def write_chrome_cache(path: str, no_sandbox: bool) -> None:
     p = chrome_cache_path()
     try:  # best effort: a read-only home only means the next command searches again
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"path": path, "no_sandbox": no_sandbox}), encoding="utf-8")
-        os.chmod(p, 0o600)  # read_chrome_cache ignores a cache others can write
+        # a fresh 0600 file swapped in atomically: never follows a planted symlink, and replaces a stale file
+        # another user left (read_chrome_cache ignores a cache others can write or own)
+        fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".chrome-", suffix=".json")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump({"path": path, "no_sandbox": no_sandbox}, f)
+            os.replace(tmp, p)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
     except OSError:
         pass
 
@@ -167,23 +175,27 @@ def start_mode(path: str) -> tuple[bool | None, str]:
 
 def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dict]]:
     """The first Chrome/Chromium that really starts: (path, needs --no-sandbox, what failed).
-    --chrome and CHROME are tried first (if they don't start, the search goes on); then the binary cached by an
-    earlier run, in the mode that worked before; then the search. The binary that starts is cached for next time."""
+    --chrome is used alone: if it doesn't start, nothing else is tried. CHROME is tried first, and the search goes
+    on if it doesn't start. With neither set, the binary cached by an earlier run comes first (in the mode that
+    worked before, then the other mode), then the search. The binary that starts is cached for next time."""
     tried = []
     pinned = explicit or os.environ.get("CHROME")
     cached = None if pinned else read_chrome_cache()
     if cached:
-        ok, err = chrome_starts(cached["path"], cached["no_sandbox"])  # one start in the mode that worked before
+        path, mode = cached["path"], cached["no_sandbox"]
+        ok, err = chrome_starts(path, mode)  # one start in the mode that worked before
         if ok:
-            return cached["path"], cached["no_sandbox"], tried
-        tried.append({"path": cached["path"], "error": f"cached binary no longer starts: {err}"})
+            return path, mode, tried
+        if not NO_RETRY_ERR_RE.search(err):  # the host may have changed: the other sandbox mode, once
+            ok, err = chrome_starts(path, not mode)
+            if ok:
+                write_chrome_cache(path, not mode)
+                return path, not mode, tried
+        tried.append({"path": path, "error": f"cached binary no longer starts: {err}"})
     for path in chrome_candidates(explicit):
         if cached and path == cached["path"]:
-            # already failed in its cached mode: only the other mode is left to try
-            ok, err = chrome_starts(path, not cached["no_sandbox"])
-            mode = (not cached["no_sandbox"]) if ok else None
-        else:
-            mode, err = start_mode(path)
+            continue  # already tried in both modes
+        mode, err = start_mode(path)
         if mode is not None:
             write_chrome_cache(path, mode)
             return path, mode, tried
@@ -204,8 +216,9 @@ def edge_tts_available() -> bool:
 def preflight() -> dict:
     chrome, no_sandbox, tried = find_chrome()
     found = {"ffmpeg": tool("ffmpeg"), "ffprobe": tool("ffprobe"), "chrome": chrome, "chrome_no_sandbox": no_sandbox,
-             "chrome_failed": tried, "chrome_cache": str(chrome_cache_path()) if chrome else None,
-             "uv": tool("uv"), "edge_tts_module": edge_tts_available(), "posix": os.name == "posix"}
+             "chrome_failed": tried, "uv": tool("uv"), "edge_tts_module": edge_tts_available(), "posix": os.name == "posix"}
+    cache = read_chrome_cache()  # reported only when the next command will really use it (written and trusted)
+    found["chrome_cache"] = str(chrome_cache_path()) if chrome and cache and cache["path"] == chrome else None
     voice = "ready" if found["edge_tts_module"] else ("via uv: uv run --with edge-tts python3 mvideo.py voice ..."
                                                        if found["uv"] else "missing")
     render = all([found["ffmpeg"], found["ffprobe"], found["chrome"], found["posix"]])
