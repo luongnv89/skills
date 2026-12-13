@@ -1,0 +1,822 @@
+#!/usr/bin/env python3
+"""marketing-video production kit: free tools only (edge-tts, headless Chrome, ffmpeg).
+
+  python3 mvideo.py preflight                       # what this machine offers, as JSON (discovery first)
+  python3 mvideo.py init <dir>                      # copy the scene template + a storyboard skeleton into <dir>
+  uv run --with edge-tts python3 mvideo.py voice <dir> [--voice NAME] [--rate +8%]
+                                                    # one voice-over per scene, word timings -> timeline.json + voice.wav
+  python3 mvideo.py voice <dir> --silent            # no voice: scene lengths come from "min" only, no captions
+  python3 mvideo.py render <dir> [--format vertical|landscape|square|all] [--music FILE] [--chrome PATH]
+                                                    # seek scenes.html frame by frame, encode out/<format>.mp4
+  python3 mvideo.py x <dir>                         # downscale the cuts to X's 720p limits -> out/x.mp4, out/x-landscape.mp4
+  python3 mvideo.py check <dir>                     # probe every out/*.mp4 against the platform presets -> out/report.json
+                                                    # and write out/qa/<format>-sheet.jpg (first frame + each scene) for a visual check
+
+<dir> holds storyboard.json (the agent writes it) and scenes.html (from assets/template). Nothing is
+uploaded or posted: the kit only writes files under <dir>. Exit codes: 0 ok, 1 error (message + "Fix:"),
+2 check found a blocking problem (report.json says which).
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import random
+import re
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TEMPLATE = HERE.parent / "assets" / "template"
+FORMATS = {"vertical": (1080, 1920), "landscape": (1920, 1080), "square": (1080, 1080)}
+# X's help centre caps portrait video at 1200x1900 and landscape at 1920x1200, so X gets a 720p downscale.
+X_FORMATS = {"x": ("vertical", 720, 1280), "x-landscape": ("landscape", 1280, 720)}
+# Which file goes where, and the longest safe organic length per platform for every account tier
+# (references/platforms.md has the sources). A cut longer than a platform's cap is flagged, not trimmed.
+PLATFORMS = {
+    "vertical": {"TikTok": 180, "Instagram Reels": 180, "Facebook Reels": 90, "YouTube Shorts": 180},
+    "landscape": {"YouTube": 900},
+    "square": {"Instagram feed": 60},
+    "x": {"X": 140},
+    "x-landscape": {"X": 140},
+}
+MAX_BYTES, MAX_MBPS = 300 * 1024 * 1024, 25.0  # Instagram's API limits, the strictest of the set
+DEFAULT_VOICE = "en-US-AndrewNeural"
+VOICE_RE = r"[a-z]{2,}-[A-Z]{2,}-.+Neural"  # edge-tts's own shape: en-US-AndrewNeural, zh-CN-liaoning-XiaobeiNeural
+# Fallbacks per locale (a voice is only replaced by another voice of the same language and region).
+FALLBACK_VOICES = {
+    "en-US": ["en-US-AvaNeural", "en-US-BrianNeural", "en-US-EmmaNeural"],
+    "en-GB": ["en-GB-SoniaNeural", "en-GB-RyanNeural"],
+    "fr-FR": ["fr-FR-DeniseNeural", "fr-FR-HenriNeural"],
+    "vi-VN": ["vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"],
+    "de-DE": ["de-DE-KatjaNeural", "de-DE-ConradNeural"],
+    "es-ES": ["es-ES-ElviraNeural", "es-ES-AlvaroNeural"],
+}
+TARGET_LUFS = -14.0
+CHROME_CANDIDATES = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome",
+                     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+HEADLESS_GLOBS = [".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
+                  ".cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-*/chrome-headless-shell",
+                  ".cache/ms-playwright/chromium-*/chrome-linux*/chrome",
+                  "Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell"]
+
+
+class KitError(Exception):
+    def __init__(self, msg: str, fix: str):
+        super().__init__(msg)
+        self.fix = fix
+
+
+def tool(name: str) -> str | None:
+    found = os.environ.get(name.upper()) or shutil.which(name)
+    return found if found and os.path.exists(found) else None
+
+
+def chrome_candidates(explicit: str | None = None) -> list[str]:
+    out = []
+    for cand in [explicit, os.environ.get("CHROME"), *CHROME_CANDIDATES]:
+        if cand:
+            path = cand if os.path.isabs(cand) else shutil.which(cand)
+            if path and os.path.exists(path):
+                out.append(path)
+    home = Path.home()
+    for pattern in HEADLESS_GLOBS:
+        hits = [p for p in home.glob(pattern) if os.access(p, os.X_OK)]
+        out += [str(p) for p in sorted(hits, key=lambda p: [int(n) for n in re.findall(r"\d+", str(p))], reverse=True)]
+    return list(dict.fromkeys(out))
+
+
+def chrome_starts(binary: str, no_sandbox: bool) -> tuple[bool, str]:
+    """Start the binary once on a tiny local page: a path that exists can still miss libraries or
+    crash in a container without user namespaces (which needs --no-sandbox)."""
+    args = [binary, "--headless=new", "--disable-gpu", *(["--no-sandbox"] if no_sandbox else []),
+            "--dump-dom", "data:text/html,<p>mvideo-ok</p>"]
+    try:
+        res = subprocess.run(args, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, str(e)
+    if "mvideo-ok" in res.stdout:
+        return True, ""
+    return False, " | ".join((res.stderr or "").strip().splitlines()[-2:])[:300]
+
+
+def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dict]]:
+    """The first Chrome/Chromium that really starts: (path, needs --no-sandbox, what failed)."""
+    tried = []
+    for path in chrome_candidates(explicit):
+        for no_sandbox in (False, True):
+            ok, err = chrome_starts(path, no_sandbox)
+            if ok:
+                return path, no_sandbox, tried
+        tried.append({"path": path, "error": err})
+        if explicit and path == explicit:
+            break
+    return None, False, tried
+
+
+def edge_tts_available() -> bool:
+    try:
+        import edge_tts  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def preflight() -> dict:
+    chrome, no_sandbox, tried = find_chrome()
+    found = {"ffmpeg": tool("ffmpeg"), "ffprobe": tool("ffprobe"), "chrome": chrome, "chrome_no_sandbox": no_sandbox,
+             "chrome_failed": tried, "uv": tool("uv"), "edge_tts_module": edge_tts_available(), "posix": os.name == "posix"}
+    voice = "ready" if found["edge_tts_module"] else ("via uv: uv run --with edge-tts python3 mvideo.py voice ..."
+                                                       if found["uv"] else "missing")
+    render = all([found["ffmpeg"], found["ffprobe"], found["chrome"], found["posix"]])
+    fixes = []
+    if not (found["ffmpeg"] and found["ffprobe"]):
+        fixes.append("install ffmpeg (brew install ffmpeg / sudo apt install ffmpeg) or set FFMPEG and FFPROBE")
+    if not found["chrome"]:
+        fixes.append("no Chrome/Chromium starts here (chrome_failed lists why): install Chrome or Chromium, or "
+                     "`npx @puppeteer/browsers install chrome-headless-shell@stable`, or set CHROME to a working binary")
+    if voice == "missing":
+        fixes.append("install uv (https://docs.astral.sh/uv/) or `pip install edge-tts` for the free voice; or use --silent")
+    return {"tools": found, "voice": voice, "render": "ready" if render else "missing", "fixes": fixes}
+
+
+def check_rate(rate) -> str:
+    """edge-tts takes a signed percentage ("+8%", "-5%"); anything else fails on every voice."""
+    if not (isinstance(rate, str) and re.fullmatch(r"[+-]\d{1,3}%", rate)):
+        raise KitError(f"voice rate {rate!r} is not a signed percentage", "use a rate like \"+8%\" or \"-5%\" (natural: -10% to +15%)")
+    return rate
+
+
+def read_json(p: Path, fix: str) -> dict:
+    """A kit file the kit itself wrote; a missing or hand-broken one becomes Error: + Fix:, not a traceback."""
+    if not p.exists():
+        raise KitError(f"{p.name} not found", fix)
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:  # JSONDecodeError and UnicodeDecodeError
+        raise KitError(f"{p.name} is not valid JSON: {e}", fix) from None
+    if not isinstance(data, dict):
+        raise KitError(f"{p.name} must hold a JSON object", fix)
+    return data
+
+
+def render_meta(d: Path) -> dict:
+    """out/render.json ({"vertical": {"music": true}}), or {} when it is missing or not in that shape."""
+    p = d / "out" / "render.json"
+    try:
+        data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except ValueError:
+        data = None
+    if not (isinstance(data, dict) and all(isinstance(v, dict) for v in data.values())):
+        print("warning: out/render.json is not in the kit's format; ignoring it (the next render rewrites it)", file=sys.stderr)
+        return {}
+    return data
+
+
+def load_board(d: Path) -> dict:
+    p = d / "storyboard.json"
+    if not p.exists():
+        raise KitError(f"{p} not found", "run `mvideo.py init <dir>` and write the storyboard first")
+    try:
+        board = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:  # JSONDecodeError and UnicodeDecodeError
+        raise KitError(f"storyboard.json is not valid JSON: {e}", "fix the JSON and re-run") from None
+    if not isinstance(board, dict):
+        raise KitError("storyboard.json must be a JSON object with a \"scenes\" list", "see references/production.md → storyboard.json")
+    if board.get("voice") is not None and not isinstance(board["voice"], dict):
+        raise KitError("storyboard.json: voice must be an object like {\"name\": \"en-US-AndrewNeural\", \"rate\": \"+8%\"}",
+                       "fix the voice field")
+    vcfg = board.get("voice") or {}
+    if vcfg.get("name") is not None and not (isinstance(vcfg["name"], str) and re.fullmatch(VOICE_RE, vcfg["name"])):
+        raise KitError(f"storyboard.json: voice.name {vcfg['name']!r} is not an edge-tts voice name like en-US-AndrewNeural",
+                       "pick one from `uvx edge-tts --list-voices`")
+    if vcfg.get("rate") is not None:
+        check_rate(vcfg["rate"])
+    pron = board.get("pronounce")
+    if pron is not None and not (isinstance(pron, dict) and all(
+            isinstance(k, str) and re.fullmatch(r"\w(?:[\w'.-]{0,38}\w)?", k) and isinstance(v, str) and 0 < len(v) <= 80
+            for k, v in pron.items())):
+        raise KitError("storyboard.json: pronounce must map single words to how they are said, e.g. {\"logsnap\": \"log snap\"}",
+                       "fix the pronounce field (one word per key, no spaces, no leading or trailing punctuation)")
+    scenes = board.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        raise KitError("storyboard.json has no scenes", "add at least one scene with an id")
+    seen = set()
+    for i, s in enumerate(scenes):
+        sid = s.get("id") if isinstance(s, dict) else None
+        if not isinstance(sid, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", sid):
+            raise KitError(f"scene {i + 1} has no valid id (lowercase letters, digits, dashes)", "give every scene a unique id")
+        if sid in seen:
+            raise KitError(f"scene id {sid!r} is used twice", "give every scene a unique id")
+        seen.add(sid)
+        if not isinstance(s.get("vo", ""), str):
+            raise KitError(f"scene {sid}: vo must be a string", "write the voice-over line as plain text")
+        if s.get("min") is not None and not (isinstance(s["min"], (int, float)) and 0.3 <= s["min"] <= 60):
+            raise KitError(f"scene {sid}: min must be 0.3–60 seconds", "fix the scene's min")
+        if s.get("pad") is not None and not (isinstance(s["pad"], (int, float)) and 0 <= s["pad"] <= 2):
+            raise KitError(f"scene {sid}: pad must be 0–2 seconds", "fix the scene's pad (silence after the line)")
+    return board
+
+
+def chunk_captions(words: list[dict], max_words: int = 3, max_chars: int = 18, max_gap: float = 0.35) -> list[dict]:
+    """Group word timings into short caption chunks: at most max_words words and max_chars characters,
+    broken at sentence ends and at pauses longer than max_gap. Each chunk lasts until the next one starts."""
+    chunks: list[dict] = []
+    cur: list[dict] = []
+
+    def flush() -> None:
+        if cur:
+            chunks.append({"text": " ".join(w["text"] for w in cur), "start": cur[0]["start"], "end": cur[-1]["end"]})
+            cur.clear()
+    for w in words:
+        if cur:
+            text = " ".join(x["text"] for x in cur + [w])
+            if len(cur) >= max_words or len(text) > max_chars or w["start"] - cur[-1]["end"] > max_gap \
+                    or re.search(r"[.!?,;:]$", cur[-1]["text"]):
+                flush()
+        cur.append(w)
+    flush()
+    for a, b in zip(chunks, chunks[1:]):
+        if b["start"] - a["end"] < 0.6:  # hold the chunk on screen until the next one appears
+            a["end"] = b["start"]
+    return chunks
+
+
+def build_timeline(board: dict, speech: dict[str, dict], fps: int = 30) -> dict:
+    """speech maps scene id -> {"duration": s, "words": [{text, start, end}] (scene-relative)}.
+    Scene lengths are whole frames, counted as integers so the total never drifts off the frame grid."""
+    f, scenes, words = 0, [], []
+    for s in board["scenes"]:
+        sp = speech.get(s["id"], {"duration": 0.0, "words": []})
+        pad = float(s.get("pad", 0.25))
+        length = max(float(s.get("min", 1.5)), sp["duration"] + pad if sp["duration"] else 0.0)
+        n = max(1, round(length * fps))
+        t = f / fps
+        scenes.append({"id": s["id"], "start": round(t, 4), "end": round((f + n) / fps, 4), "start_frame": f,
+                       "end_frame": f + n, "speech": round(sp["duration"], 3)})
+        words += [{"text": w["text"], "start": round(t + w["start"], 3), "end": round(t + w["end"], 3)} for w in sp["words"]]
+        f += n
+    return {"duration": round(f / fps, 4), "frames": f, "fps": fps, "scenes": scenes, "words": words,
+            "captions": chunk_captions(words)}
+
+
+def run(cmd: list[str], what: str) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(cmd, check=True, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise KitError(f"{cmd[0]} not found ({what})", "run `mvideo.py preflight` and install what it lists") from None
+    except subprocess.CalledProcessError as e:
+        raise KitError(f"{what} failed: {(e.stderr or '').strip()[-600:]}", "check the input file and re-run") from None
+
+
+def tts_scene(text: str, voice: str, rate: str, mp3: Path, pron: dict | None = None) -> list[dict]:
+    """Synthesize one line with edge-tts (free Microsoft Edge voices) and return word timings in seconds.
+    `pron` respells words for the voice only ({"logsnap": "log snap"}); captions keep the written word."""
+    import asyncio
+    import edge_tts
+
+    async def go() -> list[dict]:
+        words = []
+        comm = edge_tts.Communicate(speakable(text, pron), voice, rate=rate, boundary="WordBoundary")
+        with mp3.open("wb") as f:
+            async for ch in comm.stream():
+                if ch["type"] == "audio":
+                    f.write(ch["data"])
+                elif ch["type"] == "WordBoundary":
+                    start = ch["offset"] / 1e7
+                    words.append({"text": ch["text"], "start": start, "end": start + ch["duration"] / 1e7})
+        return words
+    return attach_punctuation(text, asyncio.run(go()), pron)
+
+
+def _split_token(tok: str) -> tuple[str, str, str]:
+    m = re.fullmatch(r"([^\w]*)(.*?)([^\w]*)", tok)
+    return (m.group(1), m.group(2), m.group(3)) if m else ("", tok, "")
+
+
+def _spoken(tok: str, pron: dict | None) -> str:
+    """Exact key first; a key with a lower-case letter ("logsnap", "Acme") also matches any case, while an
+    all-caps acronym key ("US") matches only itself, so "Tell us" stays as written."""
+    lead, core, trail = _split_token(tok)
+    if pron and core:
+        say = pron.get(core)
+        if say is None:
+            say = next((v for k, v in pron.items() if k != k.upper() and k.casefold() == core.casefold()), None)
+        if say:
+            return f"{lead}{say}{trail}"
+    return tok
+
+
+def speakable(text: str, pron: dict | None = None) -> str:
+    """The line as the voice should say it: each word found in `pron` replaced by its respelling."""
+    return " ".join(_spoken(t, pron) for t in re.findall(r"\S+", text))
+
+
+def attach_punctuation(text: str, words: list[dict], pron: dict | None = None) -> list[dict]:
+    """Map edge-tts word timings back onto the script's own words. The voice drops punctuation
+    ("skills" for "skills.") and may say a respelled word as several ("log snap" for "logsnap"), so each
+    timed word is matched, in order, to the spoken form of a written token; consecutive timed words of the
+    same written token merge into one caption word with the written spelling and punctuation. A timed word
+    that matches nothing keeps its bare text."""
+    norm = lambda s: re.sub(r"[^\w]", "", s).lower()  # noqa: E731
+    spoken = []  # (spoken word, index of the written token it belongs to)
+    tokens = re.findall(r"\S+", text)
+    for di, tok in enumerate(tokens):
+        spoken += [(sw, di) for sw in _spoken(tok, pron).split()]
+    out: list[dict] = []
+    i, last_di, rest = 0, None, ""  # rest: the unspoken tail of the last matched spoken word ("snap" of "logsnap")
+    for w in words:
+        key, di = norm(w["text"]), None
+        if key and rest.startswith(key) and out:  # the voice split one spoken word in two ("Ack" + "mee")
+            out[-1]["end"], rest = w["end"], rest[len(key):]
+            continue
+        for j in range(i, min(i + 4, len(spoken))):
+            if key and norm(spoken[j][0]).startswith(key):
+                di, i, rest = spoken[j][1], j + 1, norm(spoken[j][0])[len(key):]
+                break
+        else:
+            rest = ""
+        if di is not None and di == last_di and out:
+            out[-1]["end"] = w["end"]
+            continue
+        out.append({**w, "text": tokens[di] if di is not None else w["text"]})
+        last_di = di
+    return out
+
+
+def audible_onset(ffmpeg: str, mp3: Path) -> float:
+    """Seconds of silence at the start of the file, at most 0.6 s. Measured at -60 dB so a soft first consonant
+    ("Th") counts as sound, minus 20 ms of margin."""
+    res = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(mp3), "-af", "silencedetect=noise=-60dB:d=0.02",
+                          "-f", "null", "-"], capture_output=True, text=True)
+    m = re.search(r"silence_start: (-?[\d.]+)\s.*?silence_end: ([\d.]+)", res.stderr, re.S)
+    if m and float(m.group(1)) <= 0.01:
+        return round(max(0.0, min(0.6, float(m.group(2))) - 0.02), 3)
+    return 0.0
+
+
+def voice_line(text: str, voice: str, rate: str, mp3: Path, pron: dict | None, ffmpeg: str, ffprobe: str) -> dict:
+    """One scene's line: synthesize (3 tries, with backoff: the free service drops connections now and then),
+    trim the leading silence to the measured audible onset, and shift the word timings by the same amount."""
+    last: Exception | None = None
+    for attempt in range(3):
+        try:
+            words = tts_scene(text, voice, rate, mp3, pron)
+            if mp3.exists() and mp3.stat().st_size > 1000:
+                break
+            last = RuntimeError("no audio returned")
+        except Exception as e:  # noqa: BLE001 — network errors from the free service vary by version
+            last = e
+        time.sleep(min(20, 2 * 2 ** attempt) * (1 + random.random() / 4))  # backoff jitter, not security
+    else:
+        raise KitError(f"no audio for {text[:40]!r}: {last}", "retry later")
+    dur = float(run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)],
+                    "ffprobe").stdout.strip())
+    lead = audible_onset(ffmpeg, mp3)
+    for w in words:
+        w["start"], w["end"] = round(max(0.0, w["start"] - lead), 3), round(max(0.0, w["end"] - lead), 3)
+    return {"duration": dur - lead, "words": words, "lead": lead, "voice": voice}
+
+
+def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dict:
+    board = load_board(d)
+    cfg = board.get("voice") or {}
+    voice = voice or cfg.get("name") or DEFAULT_VOICE
+    if not re.fullmatch(VOICE_RE, voice):
+        raise KitError(f"{voice!r} is not an edge-tts voice name like en-US-AndrewNeural", "pick one from `uvx edge-tts --list-voices`")
+    rate = check_rate(rate or cfg.get("rate") or "+0%")
+    ffmpeg, ffprobe = tool("ffmpeg"), tool("ffprobe")
+    if not (ffmpeg and ffprobe):
+        raise KitError("ffmpeg/ffprobe not found", "install ffmpeg or set FFMPEG and FFPROBE")
+    audio = d / "audio"
+    audio.mkdir(exist_ok=True)
+    speech: dict[str, dict] = {}
+    used = voice
+    if not silent:
+        if not edge_tts_available():
+            raise KitError("the edge_tts module is not importable",
+                           "run this step as `uv run --with edge-tts python3 mvideo.py voice <dir>`, or pass --silent")
+        pron = board.get("pronounce")
+        lines = [(s["id"], s.get("vo", "").strip()) for s in board["scenes"] if s.get("vo", "").strip()]
+        for sid, text in lines:
+            if re.search(r"\d[.,]\d", text):
+                print(f"warning: scene {sid}: a decimal in vo splits into several captions; spell numbers out "
+                      "(\"two point five\")", file=sys.stderr)
+        # Same locale only: a French line is never read by an English fallback voice. When the requested voice
+        # fails, every scene is voiced again with the fallback, so one video never mixes two voices.
+        locale = "-".join(voice.split("-")[:2])
+        candidates = [voice] + [v for v in FALLBACK_VOICES.get(locale, []) if v != voice]
+        last: Exception | None = None
+        for k, used in enumerate(candidates):
+            try:
+                speech = {sid: voice_line(text, used, rate, audio / f"{sid}.mp3", pron, ffmpeg, ffprobe)
+                          for sid, text in lines}
+                break
+            except KitError as e:
+                last = e
+                more = f"; trying {candidates[k + 1]}" if k + 1 < len(candidates) else ""
+                print(f"warning: voice {used} failed ({e}){more}", file=sys.stderr)
+        else:
+            raise KitError(f"edge-tts gave no audio with {', '.join(candidates)}: {last}",
+                           "retry in a minute (the free service rate-limits), pass --voice with another voice of "
+                           "this language (`uvx edge-tts --list-voices`), or re-run with --silent for a captions-only cut")
+        if used != voice:
+            print(f"warning: the requested voice {voice} failed; the whole video uses {used}", file=sys.stderr)
+    tl = build_timeline(board, speech)
+    tl["voice"] = None if silent else {"name": used, "requested": voice, "rate": rate, "engine": "edge-tts (free)",
+                                       "per_scene": {sid: sp["voice"] for sid, sp in speech.items()}}
+    # one voice track the exact length of the video: each scene's speech, then silence to the scene end
+    parts = []
+    for sc in tl["scenes"]:
+        wav = audio / f"{sc['id']}.wav"
+        length = sc["end"] - sc["start"]
+        src = audio / f"{sc['id']}.mp3"
+        inp = ["-i", str(src)] if sc["id"] in speech else ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+        lead = speech.get(sc["id"], {}).get("lead", 0.0)
+        trim = f"atrim=start={lead:.3f},asetpts=PTS-STARTPTS," if lead else ""
+        run([ffmpeg, "-v", "error", "-y", *inp, "-af", f"{trim}aresample=48000,apad,atrim=0:{length:.3f}", "-ac", "2", "-ar", "48000",
+             str(wav)], f"padding scene {sc['id']}")
+        parts.append(wav)
+    lst = audio / "concat.txt"
+    lst.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")
+    run([ffmpeg, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "pcm_s16le", str(d / "voice.wav")],
+        "joining the voice track")
+    (d / "timeline.json").write_text(json.dumps(tl, indent=2), encoding="utf-8")
+    return {"ok": True, "duration": tl["duration"], "scenes": len(tl["scenes"]), "captions": len(tl["captions"]),
+            "voice": tl["voice"], "timeline": str(d / "timeline.json")}
+
+
+class Browser:
+    """One headless Chrome over --remote-debugging-pipe (CDP, fd 3 in / fd 4 out, NUL-delimited JSON)."""
+
+    def __init__(self, binary: str, no_sandbox: bool = False):
+        import fcntl
+        to_r, self.to_w = os.pipe()
+        self.from_r, from_w = os.pipe()
+
+        def plumb() -> None:
+            r, w = fcntl.fcntl(to_r, fcntl.F_DUPFD, 10), fcntl.fcntl(from_w, fcntl.F_DUPFD, 10)
+            os.dup2(r, 3)
+            os.dup2(w, 4)
+            os.set_inheritable(3, True)
+            os.set_inheritable(4, True)
+        self.profile = tempfile.mkdtemp(prefix="mvideo-chrome-")
+        self.proc = subprocess.Popen(
+            [binary, "--headless=new", "--remote-debugging-pipe", "--disable-gpu", "--hide-scrollbars",
+             "--allow-file-access-from-files", "--force-color-profile=srgb", "--no-first-run", "--mute-audio",
+             *(["--no-sandbox"] if no_sandbox else []),
+             "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+             # second network block under the CDP one: every request (WebSockets included, which CDP's URL block
+             # misses) goes to a dead local proxy, loopback too; file:// scenes are unaffected
+             "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
+             "--webrtc-ip-handling-policy=disable_non_proxied_udp",  # WebRTC/STUN would bypass the proxy
+             f"--user-data-dir={self.profile}", "about:blank"],
+            preexec_fn=plumb, close_fds=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        os.close(to_r)
+        os.close(from_w)
+        self.buf, self.next_id, self.session = b"", 0, None
+
+    def send(self, method: str, params: dict | None = None, timeout: float = 60) -> dict:
+        self.next_id += 1
+        msg = {"id": self.next_id, "method": method, "params": params or {}}
+        if self.session and not method.startswith(("Target.", "Browser.")):
+            msg["sessionId"] = self.session
+        try:
+            os.write(self.to_w, json.dumps(msg).encode() + b"\0")
+        except OSError:
+            raise KitError(f"Chrome exited before {method}", "run `mvideo.py preflight`; pass --chrome with a binary that starts") from None
+        deadline = time.monotonic() + timeout
+        while True:
+            while b"\0" not in self.buf:
+                left = deadline - time.monotonic()
+                if left <= 0 or self.proc.poll() is not None or not select.select([self.from_r], [], [], left)[0]:
+                    raise KitError(f"Chrome stopped answering during {method}", "re-run; pass --chrome with another build if it repeats")
+                chunk = os.read(self.from_r, 1 << 20)
+                if not chunk:
+                    raise KitError(f"Chrome closed the pipe during {method}", "re-run; pass --chrome with another build")
+                self.buf += chunk
+            raw, self.buf = self.buf.split(b"\0", 1)
+            reply = json.loads(raw)
+            if reply.get("id") == self.next_id:
+                if "error" in reply:
+                    raise KitError(f"Chrome rejected {method}: {reply['error'].get('message')}", "use a current Chrome")
+                return reply.get("result", {})
+
+    def open(self, url: str, w: int, h: int) -> None:
+        target = self.send("Target.createTarget", {"url": "about:blank"})["targetId"]
+        self.session = self.send("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
+        self.send("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": False})
+        # block every network request: scenes must be local, and a remote asset would make frames non-deterministic
+        self.send("Network.enable")
+        self.send("Network.setBlockedURLs", {"urls": ["http://*", "https://*", "ws://*", "wss://*"]})
+        self.send("Page.navigate", {"url": url})
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            if self.js("window.__ready === true"):
+                return
+            time.sleep(0.05)
+        raise KitError("scenes.html never set window.__ready = true within 60 s",
+                       "open scenes.html in a browser and fix the console error; keep every asset local")
+
+    def js(self, expression: str):
+        res = self.send("Runtime.evaluate", {"expression": expression, "awaitPromise": True, "returnByValue": True})
+        if "exceptionDetails" in res:
+            detail = res["exceptionDetails"].get("exception", {}).get("description") or res["exceptionDetails"].get("text")
+            raise KitError(f"scenes.html script error: {detail}", "fix scenes.html and re-run")
+        return res.get("result", {}).get("value")
+
+    def capture(self) -> bytes:
+        return base64.b64decode(self.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})["data"])
+
+    def close(self) -> None:
+        try:
+            if self.proc.poll() is None:
+                os.write(self.to_w, json.dumps({"id": 0, "method": "Browser.close"}).encode() + b"\0")
+                self.proc.wait(timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            self.proc.kill()
+            self.proc.wait()
+        finally:
+            for fd in (self.to_w, self.from_r):
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+            shutil.rmtree(self.profile, ignore_errors=True)
+
+
+def render_one(d: Path, fmt: str, tl: dict, chrome: tuple[str, bool], music: Path | None, fps: int = 30) -> dict:
+    ffmpeg = tool("ffmpeg")
+    w, h = FORMATS[fmt]
+    frames = int(tl.get("frames") or round(tl["duration"] * fps))
+    out = d / "out"
+    out.mkdir(exist_ok=True)
+    dest, tmp = out / f"{fmt}.mp4", out / f".{fmt}.partial.mp4"
+    voice = d / "voice.wav"
+    ins = ["-f", "image2pipe", "-framerate", str(fps), "-c:v", "png", "-i", "-"]
+    ins += ["-i", str(voice)] if voice.exists() else ["-f", "lavfi", "-t", f"{tl['duration']:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+    norm = f"loudnorm=I={TARGET_LUFS}:TP=-1.5:LRA=11"
+    if music:
+        ins += ["-stream_loop", "-1", "-i", str(music)]
+        mix = f"[2:a]volume=0.12,atrim=0:{tl['duration']:.3f}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0,{norm}[a]"
+    elif tl.get("voice"):
+        mix = f"[1:a]{norm}[a]"
+    else:  # a silent cut: loudnorm on pure silence yields NaN and the AAC encoder refuses it
+        mix = "[1:a]anull[a]"
+    enc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", *ins, "-filter_complex", mix,
+                            "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p",
+                            "-preset", "medium", "-crf", "20", "-maxrate", "12M", "-bufsize", "24M", "-g", str(fps),
+                            "-keyint_min", str(fps), "-sc_threshold", "0", "-r", str(fps), "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                            "-t", f"{tl['duration']:.3f}", "-movflags", "+faststart", str(tmp)],
+                           stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    browser = Browser(*chrome)
+    started = time.monotonic()
+
+    def ffmpeg_failed() -> KitError:
+        try:
+            enc.stdin.close()
+        except OSError:
+            pass
+        err = enc.stderr.read().decode(errors="replace")
+        enc.wait()
+        return KitError(f"ffmpeg failed on {fmt}: {err.strip()[-600:]}",
+                        "use an ffmpeg built with libx264 and aac (`ffmpeg -encoders | grep -E 'libx264|aac'`), or set FFMPEG")
+    try:
+        browser.open((d / "scenes.html").resolve().as_uri(), w, h)
+        browser.js(f"window.__setup({json.dumps({'timeline': tl, 'format': fmt, 'width': w, 'height': h})})")
+        for i in range(frames):
+            browser.js(f"window.__seek({i / fps!r}, {i})")
+            try:
+                enc.stdin.write(browser.capture())
+            except BrokenPipeError:  # ffmpeg quit (no libx264, a bad option): its stderr says why
+                raise ffmpeg_failed() from None
+        enc.stdin.close()
+        err = enc.stderr.read().decode(errors="replace")
+        if enc.wait() != 0:
+            raise KitError(f"ffmpeg failed on {fmt}: {err.strip()[-600:]}",
+                           "use an ffmpeg built with libx264 and aac (`ffmpeg -encoders | grep -E 'libx264|aac'`), or set FFMPEG")
+        tmp.replace(dest)
+    except BaseException:
+        if enc.poll() is None:
+            enc.kill()
+            enc.wait()
+        if enc.stdin and not enc.stdin.closed:
+            try:
+                enc.stdin.close()
+            except OSError:
+                pass
+        tmp.unlink(missing_ok=True)
+        raise
+    finally:
+        browser.close()
+        if enc.stderr:
+            enc.stderr.close()
+    return {"format": fmt, "file": str(dest), "size": f"{w}x{h}", "frames": frames,
+            "seconds": tl["duration"], "render_s": round(time.monotonic() - started, 1)}
+
+
+def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict:
+    tl = read_json(d / "timeline.json", "run the voice step first (`mvideo.py voice <dir>`)")
+    if not (d / "scenes.html").exists():
+        raise KitError("scenes.html not found", "run `mvideo.py init <dir>` and adapt scenes.html")
+    m = Path(music) if music else None
+    if m and not m.is_file():
+        raise KitError(f"music file {m} not found", "pass a local audio file you have the rights to, or drop --music")
+    if os.name != "posix":
+        raise KitError("rendering drives Chrome over a POSIX pipe", "render on macOS, Linux or WSL")
+    if not tool("ffmpeg"):
+        raise KitError("ffmpeg missing", "install ffmpeg or set FFMPEG")
+    binary, no_sandbox, tried = find_chrome(chrome)
+    if not binary:
+        raise KitError(f"no Chrome/Chromium starts here: {tried}", "run `mvideo.py preflight` and install what it lists, or pass --chrome")
+    fmts = list(FORMATS) if fmt == "all" else [fmt]
+    outputs = [render_one(d, f, tl, (binary, no_sandbox), m) for f in fmts]
+    # remember which cuts carry music: `check` warns when a Short with third-party music runs over 60 s
+    meta_p = d / "out" / "render.json"
+    meta = render_meta(d)
+    meta.update({f: {"music": bool(m)} for f in fmts})
+    meta_p.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return {"ok": True, "chrome": binary, "sandbox": not no_sandbox, "outputs": outputs}
+
+
+def probe(path: Path) -> dict:
+    ffprobe = tool("ffprobe")
+    data = json.loads(run([ffprobe, "-v", "error", "-show_entries",
+                           "format=duration,size:stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt",
+                           "-of", "json", str(path)], "ffprobe").stdout)
+    v = next((s for s in data.get("streams", []) if s.get("codec_type") == "video"), {})
+    a = next((s for s in data.get("streams", []) if s.get("codec_type") == "audio"), {})
+    num, _, den = (v.get("r_frame_rate") or "0/1").partition("/")
+    return {"duration": float(data["format"]["duration"]), "bytes": int(data["format"]["size"]),
+            "vcodec": v.get("codec_name"), "width": v.get("width"), "height": v.get("height"),
+            "fps": round(int(num) / max(1, int(den or 1)), 2), "pix_fmt": v.get("pix_fmt"), "acodec": a.get("codec_name")}
+
+
+def loudness(path: Path) -> float | None:
+    res = subprocess.run([tool("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                         capture_output=True, text=True)
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", res.stderr)
+    return float(m[-1]) if m else None
+
+
+def evaluate(fmt: str, p: dict, lufs: float | None, silent: bool = False) -> tuple[list[str], list[str], dict]:
+    blockers, warnings = [], []
+    w, h = FORMATS[fmt] if fmt in FORMATS else X_FORMATS[fmt][1:]
+    if (p["width"], p["height"]) != (w, h):
+        blockers.append(f"size {p['width']}x{p['height']}, expected {w}x{h}")
+    if p["vcodec"] != "h264" or p["pix_fmt"] != "yuv420p":
+        blockers.append(f"video is {p['vcodec']}/{p['pix_fmt']}, platforms want h264/yuv420p")
+    if p["acodec"] != "aac":
+        blockers.append("no AAC audio track")
+    if not 23 <= p["fps"] <= 60:
+        blockers.append(f"{p['fps']} fps is outside 23–60")
+    if p.get("bytes", 0) > MAX_BYTES:
+        blockers.append(f"{p['bytes'] / 1048576:.0f} MB is over the 300 MB upload limit (Instagram API)")
+    mbps = p.get("bytes", 0) * 8 / 1e6 / max(p["duration"], 0.001)
+    if mbps > MAX_MBPS:
+        blockers.append(f"{mbps:.1f} Mbps average is over Instagram's 25 Mbps")
+    if p["duration"] < 3:
+        warnings.append(f"{p['duration']:.1f} s is under the 3 s minimum of Instagram and Facebook Reels")
+    if not silent and lufs is not None and abs(lufs - TARGET_LUFS) > 2.5:
+        warnings.append(f"loudness {lufs} LUFS, target {TARGET_LUFS} ±2.5")
+    fits = {plat: p["duration"] <= cap for plat, cap in PLATFORMS[fmt].items()}
+    for plat, ok in fits.items():
+        if not ok:
+            warnings.append(f"{p['duration']:.1f} s is over {plat}'s {PLATFORMS[fmt][plat]} s limit: cut a shorter version for it")
+    return blockers, warnings, fits
+
+
+def contact_sheet(d: Path, fmt: str, tl: dict) -> str:
+    ffmpeg = tool("ffmpeg")
+    qa = d / "out" / "qa"
+    qa.mkdir(parents=True, exist_ok=True)
+    times = [0.0] + [round((s["start"] + s["end"]) / 2, 2) for s in tl["scenes"]]
+    tiles = []
+    for i, t in enumerate(times[:16]):
+        f = qa / f".{fmt}-{i:02d}.png"
+        run([ffmpeg, "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(d / "out" / f"{fmt}.mp4"), "-frames:v", "1",
+             "-vf", "scale=360:-2", str(f)], "extracting a QA frame")
+        tiles.append(f)
+    cols = min(4, len(tiles))
+    rows = -(-len(tiles) // cols)
+    sheet = qa / f"{fmt}-sheet.jpg"
+    run([ffmpeg, "-v", "error", "-y", "-framerate", "1", "-i", str(qa / f".{fmt}-%02d.png"),
+         "-vf", f"tile={cols}x{rows}:padding=6:color=white", "-frames:v", "1", str(sheet)], "building the contact sheet")
+    for f in tiles:
+        f.unlink(missing_ok=True)
+    return str(sheet)
+
+
+def cmd_check(d: Path) -> tuple[dict, int]:
+    outs = sorted((d / "out").glob("*.mp4")) if (d / "out").exists() else []
+    outs = [o for o in outs if o.stem in FORMATS or o.stem in X_FORMATS]
+    if not outs:
+        raise KitError("no rendered video in out/", "run the render step first")
+    tl = read_json(d / "timeline.json", "run the voice step, then render, then check")
+    rmeta = render_meta(d)
+    report = {"files": [], "blocking": 0}
+    for o in outs:
+        p = probe(o)
+        lufs = loudness(o)
+        blockers, warnings, fits = evaluate(o.stem, p, lufs, silent=not tl.get("voice"))
+        src_fmt = X_FORMATS.get(o.stem, (o.stem,))[0]
+        if rmeta.get(src_fmt, {}).get("music") and o.stem == "vertical" and p["duration"] > 60:
+            warnings.append("music is mixed in and the cut is over 60 s: YouTube blocks a Short over 1 min that gets "
+                            "any copyright claim, so keep the Shorts upload ≤ 60 s or drop third-party music")
+        if abs(p["duration"] - tl["duration"]) > 0.25:
+            blockers.append(f"duration {p['duration']:.2f} s, timeline says {tl['duration']:.2f} s")
+        src = X_FORMATS.get(o.stem, (None,))[0]
+        if src and (d / "out" / f"{src}.mp4").exists() and o.stat().st_mtime < (d / "out" / f"{src}.mp4").stat().st_mtime:
+            blockers.append(f"{o.name} is older than out/{src}.mp4: run `mvideo.py x <dir>` again")
+        report["files"].append({"file": str(o), "format": o.stem, **p, "lufs": lufs, "platforms": fits,
+                                "blockers": blockers, "warnings": warnings, "sheet": contact_sheet(d, o.stem, tl)})
+        report["blocking"] += len(blockers)
+    (d / "out" / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report, (2 if report["blocking"] else 0)
+
+
+def cmd_x(d: Path) -> dict:
+    """Downscale the rendered vertical/landscape cuts to X's 720p limits (no re-render)."""
+    ffmpeg = tool("ffmpeg")
+    if not ffmpeg:
+        raise KitError("ffmpeg missing", "install ffmpeg or set FFMPEG")
+    made = []
+    for name, (src, w, h) in X_FORMATS.items():
+        source = d / "out" / f"{src}.mp4"
+        if not source.exists():
+            continue
+        dest, tmp = d / "out" / f"{name}.mp4", d / "out" / f".{name}.partial.mp4"
+        try:
+            run([ffmpeg, "-v", "error", "-y", "-i", str(source), "-vf", f"scale={w}:{h}:flags=lanczos", "-c:v", "libx264",
+                 "-profile:v", "high", "-pix_fmt", "yuv420p", "-crf", "21", "-maxrate", "6M", "-bufsize", "12M", "-g", "30",
+                 "-keyint_min", "30", "-sc_threshold", "0", "-c:a", "copy", "-movflags", "+faststart", str(tmp)], f"encoding {name}")
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+        tmp.replace(dest)
+        made.append({"format": name, "file": str(dest), "size": f"{w}x{h}"})
+    if not made:
+        raise KitError("no out/vertical.mp4 or out/landscape.mp4 to downscale", "run `render` first")
+    return {"ok": True, "outputs": made}
+
+
+def cmd_init(d: Path) -> dict:
+    d.mkdir(parents=True, exist_ok=True)
+    made = []
+    for name in ("scenes.html", "storyboard.json"):
+        dest = d / name
+        if dest.exists():
+            continue
+        shutil.copyfile(TEMPLATE / name, dest)
+        made.append(name)
+    return {"ok": True, "dir": str(d), "created": made, "kept": [n for n in ("scenes.html", "storyboard.json") if n not in made]}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("preflight")
+    for name in ("init", "voice", "render", "x", "check"):
+        sp = sub.add_parser(name)
+        sp.add_argument("dir", type=Path)
+        if name == "voice":
+            sp.add_argument("--voice")
+            sp.add_argument("--rate")
+            sp.add_argument("--silent", action="store_true")
+        if name == "render":
+            sp.add_argument("--format", default="vertical", choices=[*FORMATS, "all"])
+            sp.add_argument("--music")
+            sp.add_argument("--chrome")
+    a = ap.parse_args(argv)
+    code = 0
+    try:
+        if a.cmd == "preflight":
+            res = preflight()
+        elif a.cmd == "init":
+            res = cmd_init(a.dir)
+        elif a.cmd == "voice":
+            res = cmd_voice(a.dir, a.voice, a.rate, a.silent)
+        elif a.cmd == "render":
+            res = cmd_render(a.dir, a.format, a.music, a.chrome)
+        elif a.cmd == "x":
+            res = cmd_x(a.dir)
+        else:
+            res, code = cmd_check(a.dir)
+    except KitError as e:
+        print(f"Error: {e}\nFix: {e.fix}", file=sys.stderr)
+        return 1
+    except OSError as e:  # unreadable or read-only folder, disk full
+        print(f"Error: {e}\nFix: check that <dir> exists, is writable and has free space", file=sys.stderr)
+        return 1
+    print(json.dumps(res, indent=2))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

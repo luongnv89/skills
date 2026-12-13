@@ -1,0 +1,40 @@
+name: marketing-video tests
+
+on:
+  pull_request:
+    paths:
+      - "skills/marketing-video/scripts/**"
+      - "skills/marketing-video/assets/**"
+      - "meta/marketing-video/tests/**"
+      - ".github/workflows/marketing-video-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "skills/marketing-video/scripts/**"
+      - "skills/marketing-video/assets/**"
+      - "meta/marketing-video/tests/**"
+      - ".github/workflows/marketing-video-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+
+      - name: Byte-compile the kit
+        run: python3 -m py_compile skills/marketing-video/scripts/mvideo.py
+
+      - name: Run unit tests (silent voice, local Chrome and ffmpeg, no network)
+        run: python3 -m unittest discover -s meta/marketing-video/tests -p 'test_*.py' -v

@@ -1,6 +1,6 @@
 # Skills
 
-Every skill in this catalog lives here, one folder per skill: 55 first-party Agent Skills for
+Every skill in this catalog lives here, one folder per skill: 56 first-party Agent Skills for
 engineering work (code review, tests, docs, diagrams, CI, releases, repository
 hygiene), product planning, marketing and launch, App Store work, design and UX
 audits, SEO, agent fleets and machine setup. Each skill is a `SKILL.md` with
@@ -101,6 +101,7 @@ working in. That is the only network access many skills make.
 | issue-work-loop | GitHub API via `gh`, your git remote, worker agents' model providers | issue and PR data, repository source and diffs to workers; commits to the PR branch | workers commit and push (never force) to the PR branch; ISSUE mode opens a PR; never merges | gh, git, herdr (TUI) or hc and herdr-app (desktop app), asm, idd skills |
 | landing-page-generator | your git remote; the built pages may load web fonts or a pinned Mermaid script in your browser | none | none unless you ask for a commit | git, python3, asm (optional, for frontend-design) |
 | logo-designer | your git remote; the generated showcase page loads Google Fonts in your browser | none | none | git, `open`, the first PNG rasterizer found: rsvg-convert, magick (ImageMagick), inkscape or headless Chrome |
+| marketing-video | the product pages or repo you give (read-only); Microsoft's free Edge read-aloud service through edge-tts for the voice | the voice-over lines, to the edge-tts service | none; never posts, uploads, schedules or logs in anywhere; writes files only in the project folder | python3, ffmpeg, ffprobe, headless Chrome or Chromium, uv (optional, to run edge-tts) |
 | ollama-optimizer | your local Ollama server; the Ollama model registry on `ollama pull` (after approval) | a benchmark prompt to local Ollama; model names to the registry | each change needs approval: shell rc edits, `launchctl setenv`, `sudo` systemd drop-ins, service restarts | ollama, nvidia-smi, rocm-smi, launchctl, systemctl, sudo |
 | opencode-runner | OpenCode Zen (opencode.ai) and its free-model providers; your git remote | the task prompt, files passed with `--file`, and repository files OpenCode reads. Free models may use this data for training | OpenCode may edit files in the working directory; the skill does not commit | opencode, git |
 | oss-ready | GitHub API via `gh repo view`; your git remote | the repository name (read-only) | creates a local branch; no commit or push | git, gh, python3 |

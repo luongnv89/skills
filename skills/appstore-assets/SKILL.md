@@ -1,6 +1,6 @@
 ---
 name: appstore-assets
-description: "Generate App Store screenshots, header/search images and looping videos for iPhone, iPad, Mac from code or a landing page, or re-render a set. Use when preparing a submission. Don't use for App Previews, ASO, review audits, icons, Google Play."
+description: "Generate App Store screenshots, header/search images and looping videos for iPhone, iPad, Mac from code or a website, or re-render a set. Use for a submission. Not for App Previews, ASO, review audits, icons, Google Play, promos (marketing-video)."
 license: MIT
 effort: high
 dependencies:
@@ -8,7 +8,7 @@ dependencies:
   - "github:emilkowalski/skills:skills/emil-design-eng"
   - browse
 metadata:
-  version: 1.6.0
+  version: 1.6.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
