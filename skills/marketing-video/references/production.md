@@ -91,7 +91,7 @@ Optional, and only a local file the user has the rights to (`--music track.mp3`)
 | Symptom | Fix |
 |---|---|
 | `edge-tts gave no audio` (close code 1006, 403) | The free service rate-limited or dropped the request. Wait a minute and re-run `voice`, or pass `--voice` with another voice. As a last resort, run `--silent` for a captions-only cut and say so. |
-| `no Chrome/Chromium starts here` | `preflight` lists each candidate and why it failed (missing libraries, sandbox). Install Chrome or Chromium, or `npx @puppeteer/browsers install chrome-headless-shell@stable`, or run `preflight` once with `CHROME` set to a binary that starts: later commands reuse it from the cache. A cached binary that stops starting (deleted, broken by an update) triggers a fresh search. |
+| `no Chrome/Chromium starts here` | `preflight` lists each candidate and why it failed (missing libraries, sandbox). Install Chrome or Chromium, or `npx @puppeteer/browsers install chrome-headless-shell@stable`, or run `preflight` once with `CHROME` set to a binary that starts: later commands reuse it from the cache. A cached binary that fails gets one try in its other sandbox mode; if it still doesn't start (deleted, broken by an update), a fresh search runs. |
 | `scenes.html never set window.__ready` | A remote font or image, or a script error. Open the file in a browser, fix the console error, and keep assets local. |
 | `scenes.html script error: … no <section data-scene>` | A storyboard scene id is missing from `scenes.html`. Add the section, or fix the id. |
 | `ffmpeg failed` | Use an ffmpeg built with libx264 and aac (`ffmpeg -encoders \| grep -E 'libx264\|aac'`). |

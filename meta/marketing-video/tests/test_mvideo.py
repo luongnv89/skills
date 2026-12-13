@@ -181,7 +181,8 @@ class EvaluateTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "posix", "the fake Chrome binaries are POSIX scripts")
 class ChromeDiscoveryTests(unittest.TestCase):
-    """find_chrome: --chrome/CHROME first, then the cached binary, then the search; one start per broken binary."""
+    """find_chrome: --chrome alone; else CHROME first (no cache read); else the cached binary (its mode, then the
+    other mode), then the search; a binary that can't load costs one start."""
 
     def setUp(self):
         self.xdg = tempfile.mkdtemp()
@@ -329,8 +330,28 @@ class ChromeDiscoveryTests(unittest.TestCase):
             path, _, tried = mvideo.find_chrome(self.bins["broken"])
             self.assertIsNone(path)
             self.assertEqual([t["path"] for t in tried], [self.bins["broken"]])
+            # a missing path or an unknown bare name is "not found", never a quiet fall-back to the search
+            for gone in ("/nonexistent/chrome", "no-such-chrome-binary"):
+                path, _, tried = mvideo.find_chrome(gone)
+                self.assertIsNone(path, gone)
+                self.assertEqual(tried, [{"path": gone, "error": "not found"}])
+            self.assertEqual(mvideo.find_chrome("chromium")[0], self.bins["good"])  # a bare name is looked up on PATH
             os.environ["CHROME"] = self.bins["broken"]
             self.assertEqual(mvideo.find_chrome()[0], self.bins["good"])
+
+    def test_cached_binary_is_not_started_again_by_the_search(self):
+        mvideo.write_chrome_cache(self.bins["good"], False)
+        calls, fake = self.starts(set())  # it can't load: one start, no other mode, and the search skips it
+        with mock.patch.object(mvideo, "chrome_starts", side_effect=fake), \
+                mock.patch.object(mvideo, "chrome_candidates", return_value=[self.bins["good"], self.bins["other"]]):
+            self.assertIsNone(mvideo.find_chrome()[0])
+        self.assertEqual(calls, [(self.bins["good"], False), (self.bins["other"], False)])
+
+    def test_failed_cache_write_leaves_no_temp_file(self):
+        with mock.patch.object(mvideo.os, "replace", side_effect=OSError("disk full")):
+            mvideo.write_chrome_cache(self.bins["good"], False)  # must not raise
+        d = mvideo.chrome_cache_path().parent
+        self.assertEqual(list(d.iterdir()), [])
 
     def test_cache_types_and_trust(self):
         p = mvideo.chrome_cache_path()
@@ -351,6 +372,10 @@ class ChromeDiscoveryTests(unittest.TestCase):
         self.assertIsNotNone(mvideo.read_chrome_cache())
         with mock.patch.object(mvideo.os, "getuid", return_value=os.getuid() + 1):  # someone else's file
             self.assertIsNone(mvideo.read_chrome_cache())
+        real = p.parent / "elsewhere.json"  # a symlink at the cache path is never followed, even to a good file
+        p.rename(real)
+        p.symlink_to(real)
+        self.assertIsNone(mvideo.read_chrome_cache())
 
     def test_cache_write_never_follows_a_planted_symlink(self):
         victim = Path(self.xdg) / "victim.txt"
@@ -372,6 +397,8 @@ class ChromeDiscoveryTests(unittest.TestCase):
             mvideo.write_chrome_cache(self.bins["good"], False)
             self.assertEqual(mvideo.preflight()["tools"]["chrome_cache"], str(mvideo.chrome_cache_path()))
             mvideo.chrome_cache_path().chmod(0o666)  # distrusted: the next command searches again
+            self.assertIsNone(mvideo.preflight()["tools"]["chrome_cache"])
+            mvideo.write_chrome_cache(self.bins["other"], False)  # trusted, but for another binary
             self.assertIsNone(mvideo.preflight()["tools"]["chrome_cache"])
 
     def test_portable_chromium_folders_are_searched(self):

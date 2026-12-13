@@ -68,4 +68,4 @@ All free:
 
 ## Tests
 
-`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'` (61 tests). The render tests run where ffmpeg and a working Chrome are present (set `CHROME=<path>` to pick one; the tests keep their Chrome cache in a temp folder), and need no network.
+`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'` (63 tests). The render tests run where ffmpeg and a working Chrome are present (set `CHROME=<path>` to pick one; the tests keep their Chrome cache in a temp folder), and need no network.

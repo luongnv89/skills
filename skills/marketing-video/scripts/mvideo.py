@@ -87,9 +87,9 @@ def tool(name: str) -> str | None:
     return found if found and os.path.exists(found) else None
 
 
-def chrome_candidates(explicit: str | None = None, home: Path | None = None, root: Path = Path("/")) -> list[str]:
+def chrome_candidates(home: Path | None = None, root: Path = Path("/")) -> list[str]:
     out = []
-    for cand in [explicit, os.environ.get("CHROME"), *CHROME_CANDIDATES]:
+    for cand in [os.environ.get("CHROME"), *CHROME_CANDIDATES]:
         if cand:
             path = cand if os.path.isabs(cand) else shutil.which(cand)
             if path and os.path.exists(path):
@@ -129,11 +129,14 @@ def chrome_cache_path() -> Path:
 def read_chrome_cache() -> dict | None:
     p = chrome_cache_path()
     try:
-        st = p.stat()
-        # the cached path is executed later: trust only a file this user owns and nobody else can write
-        if os.name == "posix" and (st.st_uid != os.getuid() or st.st_mode & 0o022):
-            return None
-        c = json.loads(p.read_text(encoding="utf-8"))
+        # the cached path is executed later: trust only a regular file this user owns and nobody else can write.
+        # Checked on the open descriptor (no symlink followed), so the file can't be swapped between check and read.
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(fd, encoding="utf-8") as f:
+            st = os.fstat(f.fileno())
+            if os.name == "posix" and (st.st_uid != os.getuid() or st.st_mode & 0o022):
+                return None
+            c = json.loads(f.read())
     except (OSError, ValueError):
         return None
     if isinstance(c, dict) and isinstance(c.get("path"), str) and os.path.isfile(c["path"]):
@@ -179,8 +182,16 @@ def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dic
     on if it doesn't start. With neither set, the binary cached by an earlier run comes first (in the mode that
     worked before, then the other mode), then the search. The binary that starts is cached for next time."""
     tried = []
-    pinned = explicit or os.environ.get("CHROME")
-    cached = None if pinned else read_chrome_cache()
+    if explicit:  # --chrome: that binary or nothing (a bare name is looked up on PATH)
+        path = explicit if os.path.isabs(explicit) else shutil.which(explicit)
+        if not path or not os.path.exists(path):
+            return None, False, [{"path": explicit, "error": "not found"}]
+        mode, err = start_mode(path)
+        if mode is None:
+            return None, False, [{"path": path, "error": err}]
+        write_chrome_cache(path, mode)
+        return path, mode, tried
+    cached = None if os.environ.get("CHROME") else read_chrome_cache()
     if cached:
         path, mode = cached["path"], cached["no_sandbox"]
         ok, err = chrome_starts(path, mode)  # one start in the mode that worked before
@@ -192,16 +203,14 @@ def find_chrome(explicit: str | None = None) -> tuple[str | None, bool, list[dic
                 write_chrome_cache(path, not mode)
                 return path, not mode, tried
         tried.append({"path": path, "error": f"cached binary no longer starts: {err}"})
-    for path in chrome_candidates(explicit):
+    for path in chrome_candidates():
         if cached and path == cached["path"]:
-            continue  # already tried in both modes
+            continue  # already tried (both modes, or it can't load at all)
         mode, err = start_mode(path)
         if mode is not None:
             write_chrome_cache(path, mode)
             return path, mode, tried
         tried.append({"path": path, "error": err})
-        if explicit and path == explicit:
-            break
     return None, False, tried
 
 
