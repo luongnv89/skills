@@ -41,7 +41,7 @@ Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-cla
 - **`vo`**: the spoken line. Write numbers the way they should be said ("forty", "two point five"): `voice` warns on a decimal like `2.5`, which splits the captions. Captions use the script's own punctuation to break at sentence ends.
 - **`pronounce`** (optional): one word → how the voice should say it. The voice reads the respelling; the captions keep the written word. Use it for product names the voice gets wrong.
 - **`min` and `pad`**: a scene lasts `max(min, speech + pad)` seconds, rounded to whole frames. `pad` is 0–2 s.
-- **`beat`**: free text naming the script beat (hook, problem, story, turn, payoff, cta). The kit doesn't read it; it is for the reviewer.
+- **`beat`**: free text naming the script beat (hook, problem, story, turn, `payoff: <page line>` for a page feature, land, cta). The kit doesn't read it; it is for the reviewer.
 - **Voice:** pick one with `uvx edge-tts --list-voices` (any locale; for example `fr-FR-DeniseNeural`, `vi-VN-HoaiMyNeural`). The `rate` range that sounds natural is −10% to +15%, always written as a signed percentage (`"+8%"`; on the command line `--rate=-5%`); the kit rejects anything else before calling the voice. When the free service drops a request, the kit retries the same voice 3 times. If that voice still fails, it re-voices **every** scene with a fallback voice of the **same locale** (never another language), prints a warning, and records the voice used per scene in `timeline.json`. With no fallback left, it stops with `Error:` and a fix.
 
 ## scenes.html
@@ -82,7 +82,7 @@ Optional, and only a local file the user has the rights to (`--music track.mp3`)
    - **Frame 0:** the hook text is readable on frame 0, with no blank, logo-only or half-typed frame.
    - **Text placement:** no text is cut off, none is inside the safe-zone margins, and the captions don't cover the main text.
    - **New information:** every scene's tile shows something new. Two near-identical tiles mean dead space: merge or cut. Tiles 1 and 2 are both the first scene, so they match when the hook is static: that is not dead space.
-   - **The end:** it is the payoff or the URL card, never a logo outro.
+   - **The end:** it is the Land (the new normal) or the URL card, never a logo outro.
 3. Listen once to `voice.wav`, or, when no one can listen, transcribe it for free (`uv run --with faster-whisper --with 'av>=14,<16'` on the WAV; newer PyAV releases break faster-whisper) and diff the text against the `vo` lines. Check for mispronounced product names: add them to the storyboard's `pronounce` map ({"asm": "A S M"}), which changes only what the voice says, never the captions *(practitioner: Startup Ideas Podcast, the transcribe-and-diff check)*.
 4. Fix the cause in `storyboard.json` or `scenes.html`, re-run from `voice` (lines changed) or `render` (picture only), then run `check` again.
 

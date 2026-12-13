@@ -28,7 +28,7 @@ In `product-facts.md`, add a `## Page order` section, each line with its source:
 ## Pick the features from the page (Steps 3 and 4)
 
 - **Features and order come from the page.** The video's features are the page's top features, in the page's order: the subtitle's promise first, then the screenshot order. README, changelog or docs add detail to a feature the page shows; they don't choose the features. Leading with a feature the page doesn't lead with needs the user's OK, recorded in `brief.md`.
-- **Placement in the five beats** (the same in `strategy.md`):
+- **Placement in the five beats** (the same placement as in `strategy.md`):
   - The Before, Break and Climb stay on the viewer's problem, with no product.
   - The product enters at the **Turn** with the page's first feature.
   - The next page features follow as the payoff, one scene each, each answering the hook's pain. Label each scene's `beat` as `payoff: <page line>`.

@@ -199,7 +199,7 @@ class RenderTests(unittest.TestCase):
               show('t2');
               const copy = document.querySelector('#t2 .copy');
               out.copy = r(copy);
-              out.copyFits = copy.scrollHeight <= copy.clientHeight;
+              out.textBottom = Math.max(...[...copy.children].map((e) => e.getBoundingClientRect().bottom));
               out.hero = r(document.querySelector('#t2 .shotphone'));
               show('t3');
               out.wide = r(document.querySelector('#t3 .shotphone'));
@@ -220,13 +220,13 @@ class RenderTests(unittest.TestCase):
         self.assertGreaterEqual(box["kicker"][1], 270)  # text sharing the scene stays out of the top zone
         cl, ct, cr, cb = box["copy"]
         hl, ht, hr, hb = box["hero"]
-        # phone-hero: text inside the top of the safe area (120 px right margin above y = 840) and not
-        # overflowing its box into the phone, phone below it, clear of the right-side buttons, and big enough
-        # to read (wider than half the frame's safe width)
+        # phone-hero: text inside the top of the safe area (120 px right margin above y = 840), its last line
+        # ending above the phone (a caption over budget wraps down behind it), phone below the text box, clear of
+        # the right-side buttons, and big enough to read (wider than half the frame's safe width)
         self.assertGreaterEqual(ct, 270)
         self.assertGreaterEqual(cl, 120)
         self.assertLessEqual(cr, 960)
-        self.assertTrue(box["copyFits"])
+        self.assertLessEqual(box["textBottom"], ht)
         self.assertLessEqual(cb, ht)
         self.assertLessEqual(hr, 780)
         self.assertGreater(hr - hl, 500)
