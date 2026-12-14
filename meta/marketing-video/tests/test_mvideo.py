@@ -1075,6 +1075,110 @@ class ContextTest(unittest.TestCase):
         self.assertEqual(mvideo._https("ssh://git@gitlab.com/g/s/r.git"), "https://gitlab.com/g/s/r")
         self.assertEqual(mvideo._https("https://user:tok@github.com/o/r.git"), "https://github.com/o/r")
         self.assertIsNone(mvideo._https(None))
+        # nothing secret survives: password with @, a token in the query or fragment, an ssh port
+        for remote in ("https://user:p@ss_TOKEN@github.com/o/r.git", "https://github.com/o/r.git?private_token=SECRET",
+                       "https://github.com/o/r.git#SECRET", "ssh://git@github.com:2222/o/r.git"):
+            out = mvideo._https(remote)
+            self.assertEqual(out, "https://github.com/o/r", remote)
+        self.assertIsNone(mvideo._https("file:///home/me/r.git"))
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_links_out_of_the_repo_are_never_read(self):
+        root, outside = self.tmp / "r", self.tmp / "outside"
+        write(root, {"README.md": "# r\n", "site/index.html": "<style>:root{--accent: #00aa00;}</style>"})
+        write(outside, {"site/index.html": "<style>:root{--accent: #bad000;}</style>", "secret.css": ":root{--brand: #bad111;}"})
+        git(root, "init", "-q")
+        git(root, "add", "-A")
+        git(root, "commit", "-qm", "init")
+        shutil.rmtree(root / "site")
+        (root / "site").symlink_to(outside / "site", target_is_directory=True)  # a linked parent folder
+        (root / "brand.css").symlink_to(outside / "secret.css")  # a linked file
+        ctx = mvideo.cmd_context(root)
+        values = {c["value"] for c in ctx["brand"]["colors"]}
+        self.assertFalse(values & {"#bad000", "#bad111"}, ctx["brand"]["colors"])
+
+    def test_hostile_text_is_bounded_in_time(self):
+        junk = ("-" * 3500 + "\n") * 100 + ("a" * 3500 + "\n") * 100
+        write(self.tmp / "h", {"package.json": "{}", "website/index.html": "<style>" + junk + "</style>",
+                               "tailwind.config.js": junk, "docs/brand.md": junk, "site.css": "x" * 300_000})
+        started = time.monotonic()
+        mvideo.cmd_context(self.tmp / "h")
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_font_licence_is_the_fonts_own_never_the_repo_root_licence(self):
+        write(self.tmp / "f", {"README.md": "# f\n", "LICENSE": "MIT", "fonts/Inter.woff2": b"wOF2",
+                               "fonts/OFL.txt": "OFL", "assets/Brand.ttf": b"\0"})
+        fonts = {x["file"]: x["license"] for x in mvideo.cmd_context(self.tmp / "f")["brand"]["fonts"]}
+        self.assertEqual(fonts, {"fonts/Inter.woff2": "fonts/OFL.txt", "assets/Brand.ttf": None})
+
+    def test_linked_stylesheet_counts_like_the_page_and_font_noise_is_dropped(self):
+        write(self.tmp / "s", {
+            "package.json": "[]",  # not an object: ignored, no crash
+            "website/index.html": '<link rel="stylesheet" href="css/site.css"><link href="https://cdn.example.com/x.css" rel="stylesheet">',
+            "website/css/site.css": (":root{\n --green: #00FF41;\n --font-size-base: 16px;\n --font-weight: 700;\n"
+                                     " --mono: 'JetBrains Mono', monospace;\n --font: 16px Inter;\n}\nbody{font-family: system-ui, sans-serif}\n"
+                                     "h1{font-family: \"Inter\", sans-serif}\n"),
+            "other/theme.css": ":root{--green: #123123;}",
+        })
+        ctx = mvideo.cmd_context(self.tmp / "s")
+        self.assertEqual(ctx["brand"]["colors"][0], {"name": "--green", "value": "#00ff41", "source": "website/css/site.css:2"})
+        self.assertNotIn(("--green", "#123123"), {(c["name"], c["value"]) for c in ctx["brand"]["colors"]})
+        self.assertEqual([x["family"] for x in ctx["brand"]["font_families"]], ["JetBrains Mono", "Inter"])
+        self.assertEqual(ctx["run"], [])
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_monorepo_app_folder_is_its_own_product(self):
+        mono = self.tmp / "mono"
+        write(mono, {"README.md": "# mono\n", "AGENTS.md": "root rules\n",
+                     "apps/web/package.json": json.dumps({"version": "3.0.0"}), "apps/web/AGENTS.md": "web rules\n",
+                     "apps/web/website/index.html": "<style>:root{--accent:#0a0b0c}</style>",
+                     "apps/ios/fastlane/metadata/en-US/name.txt": "iOS\n",
+                     "apps/ios/fastlane/metadata/en-US/subtitle.txt": "app\n"})
+        git(mono, "init", "-q")
+        git(mono, "add", "-A")
+        git(mono, "commit", "-qm", "init")
+        write(mono, {"node_modules/pkg/logo.png": PNG, "apps/web/node_modules/p/logo.svg": "<svg/>"})  # untracked
+        ctx = mvideo.cmd_context(mono / "apps" / "web")
+        self.assertEqual(ctx["repo"], str((mono / "apps" / "web").resolve()))
+        self.assertEqual(ctx["git_root"], str(mono.resolve()))
+        self.assertEqual(ctx["project_base"], str((mono / "apps" / "web").resolve() / "marketing-video"))
+        self.assertEqual(ctx["page_source"], ["website/index.html"])
+        self.assertEqual(ctx["store_text"], [])
+        self.assertEqual(ctx["agent_rules"], ["AGENTS.md", "../../AGENTS.md"])
+        self.assertEqual(ctx["release"]["version"], {"value": "3.0.0", "source": "package.json"})
+        self.assertFalse(any("node_modules" in i for i in mvideo.cmd_context(mono)["brand"]["icons"]))
+
+    def test_small_detectors(self):
+        write(self.tmp / "d", {
+            "README.md": "# d\n",
+            "app/src/main/res/values/colors.xml": '<resources><color name="colorPrimary">#FF6200EE</color></resources>',
+            "App/Assets.xcassets/Bad.colorset/Contents.json": json.dumps(
+                {"colors": [{"color": {"components": {"red": "-1e999", "green": "0", "blue": "0"}}}]}),
+            "App/Assets.xcassets/Short.colorset/Contents.json": json.dumps(
+                {"colors": [{"color": {"components": {"red": "255", "green": "128", "blue": "0"}}}]}),
+            "web/index.css": ":root{--brand: #AbC;}",
+            "notes/description.txt": "not a store listing",
+            "promo/illustrations/hero.png": PNG,
+            "promo/marketing-hero.png": PNG,
+            "promo/logo.svg": "<svg/>",
+            "web/min.css": "a{}" * 1500 + ":root{--brand2: #111111}",
+            "marketing-video/a/brief.md": "**Approved:** 2026-12-01, go\n",
+            "marketing-video/b/brief.md": "Approved: no\n",
+            "marketing-video/c/brief.md": "Approved: (pending)\n",
+        })
+        ctx = mvideo.cmd_context(self.tmp / "d")
+        values = {(c["name"], c["value"]) for c in ctx["brand"]["colors"]}
+        self.assertIn(("colorPrimary", "#6200ee"), values)
+        self.assertIn(("Short", "#ff8000"), values)
+        self.assertIn(("--brand", "#aabbcc"), values)
+        self.assertNotIn("Bad", {c["name"] for c in ctx["brand"]["colors"]})
+        self.assertNotIn(("--brand2", "#111111"), values, "an over-long (minified) line is skipped")
+        self.assertEqual(ctx["store_text"], [])
+        shots = {s["dir"]: s for s in ctx["screenshots"]}
+        self.assertTrue(shots["promo/illustrations"]["possibly_mockup"])
+        self.assertEqual(shots["promo"]["images"], 1, "marketing-hero.png is a screenshot, not an icon")
+        self.assertEqual({r["dir"]: r["approved"] for r in ctx["earlier_runs"]},
+                         {"marketing-video/a": True, "marketing-video/b": False, "marketing-video/c": False})
 
 
 if __name__ == "__main__":

@@ -10,12 +10,12 @@ Nothing is uploaded. There's no paid fallback: if a free tool is missing, the ru
 
 ## Commands
 
-Run them from the skill folder, or give the full path to `scripts/mvideo.py`. `<dir>` is the project folder.
+Run them from the skill folder, or give the full path to `scripts/mvideo.py`. `<dir>` is the project folder. `context` scans the folder you pass (no argument: the current folder), so pass the product's folder when you run it from the skill folder.
 
 | Step | Command | Writes |
 |---|---|---|
 | Discover | `python3 scripts/mvideo.py preflight` | JSON: ffmpeg/ffprobe, the first Chrome that **really starts** (and whether it needs `--no-sandbox`, as in containers), uv, edge-tts, plus `fixes`. The Chrome that starts is cached (`chrome_cache`, under `$XDG_CACHE_HOME` or `~/.cache/marketing-video/`), so `render` reuses it without searching. `--chrome` is used alone (nothing else is tried if it doesn't start); `CHROME` is tried first and the search goes on if it doesn't start; with either set, the cache isn't read. A cached binary that fails gets one try in its other sandbox mode before the search. The cache is trusted only when this user owns it and nobody else can write it |
-| Repo | `python3 scripts/mvideo.py context [<repo>]` | Read-only JSON of what the product repo holds: store text, screenshot folders, page source, brand candidates, release, links, docs, earlier runs (`repo-context.md`). `repo: null` outside a repo |
+| Repo | `python3 scripts/mvideo.py context <product folder>` | Read-only JSON of what the product repo holds: store text, screenshot folders, page source, brand candidates, release, links, docs, earlier runs (`repo-context.md`). `repo: null` outside a repo |
 | Scaffold | `python3 scripts/mvideo.py init <dir>` | `scenes.html`, `storyboard.json` and a `.gitignore` for `audio/`, `out/`, `work/` and `voice.wav` (an existing file is kept, never overwritten) |
 | Voice | `uv run --with edge-tts python3 scripts/mvideo.py voice <dir>` (or `python3 …` when `edge_tts` is importable) | `audio/<scene>.mp3`, `voice.wav`, `timeline.json` (scene times, word times, caption chunks) |
 | Voice, none | `python3 scripts/mvideo.py voice <dir> --silent` | `timeline.json` from each scene's `min`; no captions |

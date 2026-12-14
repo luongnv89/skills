@@ -63,7 +63,7 @@ Run `python3 <skill>/scripts/mvideo.py preflight` and show the user what it find
 - **No Chrome starts:** run preflight once with `CHROME=/path/to/chrome`; later commands reuse the cached binary.
 - **`render: missing` or `voice: missing`:** show the listed `fixes` and offer to continue as plan only (Steps 2–4 plus the post copy). Never fall back to a paid service.
 - **`chrome_no_sandbox: true`:** proceed (the page is local and the renderer blocks the network) and mention it in the report.
-- **Inside a repo:** run `mvideo.py context` and follow `references/repo-context.md`, its safety rules first.
+- **Inside a repo:** run `mvideo.py context <product folder>` and follow `references/repo-context.md`, its safety rules first.
 
 Check: the preflight JSON is read, the mode is decided as `full` or `plan-only`, and inside a repo `context` is read.
 
