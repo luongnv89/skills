@@ -914,6 +914,10 @@ STORE_DIR_RE = re.compile(r"(?i)(^|/)(fastlane|metadata|store|listing|app-store|
 SHOT_DIR_RE = re.compile(r"(?i)(^|/)(screenshots?|screens|store|fastlane|metadata|promo|marketing)(/|$)")
 MOCK_DIR_RE = re.compile(r"(?i)mock|illustration|drawing|concept")
 PROJECT_MARKERS = ("package.json", "pyproject.toml", "Cargo.toml", "pubspec.yaml", "go.mod", "Makefile", "index.html")
+# what makes a subfolder a product of its own (an app in a monorepo): a manifest or a store kit, never a README,
+# an index.html or a Makefile, which docs/ and website/ folders carry too
+PRODUCT_MANIFESTS = ("package.json", "pyproject.toml", "Cargo.toml", "pubspec.yaml", "go.mod", "Package.swift",
+                     "build.gradle", "build.gradle.kts", "setup.py", "composer.json", "Gemfile")
 PAGE_DIRS = ("website", "website-src", "site", "landing", "www", "web", "docs", "public", "page", "homepage")
 PAGE_FILES = ("index.html", "landing.html", "home.html")
 AGENT_RULE_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md",
@@ -932,7 +936,7 @@ FONT_GENERIC = {"serif", "sans-serif", "monospace", "system-ui", "cursive", "fan
                 "blinkmacsystemfont"}
 # a brand-kit table row: "| Accent | `#00ff41` | …" -> ("Accent", "#00ff41")
 MD_HEX_RE = re.compile(r"^\W{0,10}([A-Za-z][\w /-]{0,40}?)\s{0,20}[|:*`-]{1,10}\s{0,20}`?(#[0-9a-fA-F]{6})\b")
-LINK_CSS_RE = re.compile(r"""<link\b[^>]{0,300}?href=["']([^"'#?]{1,200}\.css)["']""", re.I)
+LINK_CSS_RE = re.compile(r"""<link\b[^>]{0,300}?href=["']([^"'#?]{1,200}\.css)(?:[?#][^"']{0,100})?["']""", re.I)
 DOC_RE = re.compile(r"(?i)^(readme|changelog|spec|values|architecture|history|features|faq)[^/]*\.(md|txt|rst)$")
 STORE_URL_RE = re.compile(r"https://(?:apps\.apple\.com/[^\s)\"'>]{1,200}|play\.google\.com/store/apps/details\?id=[\w.]{1,100}"
                           r"|chromewebstore\.google\.com/[^\s)\"'>]{1,200}|marketplace\.visualstudio\.com/items\?itemName=[\w.-]{1,100})")
@@ -966,7 +970,15 @@ def _repo_files(root: Path, is_git: bool) -> tuple[list[str], bool]:
             if len(files) > CONTEXT_MAX_FILES:
                 break
     files = sorted(set(files))
+    files = [f for f in files if _inside(root, f)]  # a link out of the repo is never listed, so never opened
     return files[:CONTEXT_MAX_FILES], len(files) > CONTEXT_MAX_FILES
+
+
+def _inside(root: Path, rel: str) -> bool:
+    try:
+        return (root / rel).resolve().is_relative_to(root)
+    except (OSError, RuntimeError, ValueError):  # a symlink loop raises RuntimeError on Python < 3.13
+        return False
 
 
 def _read(root: Path, rel: str, limit: int = 400_000) -> str:
@@ -978,7 +990,7 @@ def _read(root: Path, rel: str, limit: int = 400_000) -> str:
         fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
         with os.fdopen(fd, "rb") as fh:
             return fh.read(limit).decode("utf-8", errors="replace")
-    except (OSError, ValueError):
+    except (OSError, ValueError, RuntimeError):
         return ""
 
 
@@ -1010,11 +1022,13 @@ def _https(remote: str | None) -> str | None:
 
 
 def _hex(c: str, argb: bool = False) -> str:
+    """Lower-case CSS hex. Android's #AARRGGBB / #ARGB become CSS #rrggbb, or #rrggbbaa when not opaque."""
     c = c.lower()
-    if argb and len(c) == 9:  # Android #AARRGGBB -> #rrggbb
-        c = "#" + c[3:]
-    elif argb and len(c) == 5:  # #ARGB
-        c = "#" + c[2:]
+    if argb and len(c) == 5:  # #ARGB -> #AARRGGBB
+        c = "#" + "".join(ch * 2 for ch in c[1:])
+    if argb and len(c) == 9:
+        a, rgb = c[1:3], c[3:]
+        c = "#" + rgb + ("" if a == "ff" else a)
     return "#" + "".join(ch * 2 for ch in c[1:]) if len(c) == 4 else c
 
 
@@ -1085,12 +1099,14 @@ def _font_license(font: str, files: list[str]) -> str | None:
 
 
 def _font_family(value: str) -> str | None:
-    fam = value.split(",")[0].strip().strip("'\"").strip()
-    if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or fam.lower() in FONT_GENERIC:
-        return None
-    if not re.fullmatch(r"[A-Za-z][\w .-]{0,60}", fam):
-        return None
-    return fam
+    """The first named family in a CSS font stack (generic families and keywords skipped)."""
+    for part in re.sub(r"(?i)!\s*important", "", value).split(","):
+        fam = part.strip().strip("'\"").strip()
+        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or fam.lower() in FONT_GENERIC:
+            continue
+        if re.fullmatch(r"[A-Za-z][\w .-]{0,60}", fam):
+            return fam
+    return None
 
 
 def _approved(brief: str) -> bool:
@@ -1107,8 +1123,8 @@ def cmd_context(start: Path) -> dict:
     repo = Path(top.strip()).resolve() if is_git else start
     # the product root: the start folder when it is a product of its own (an app in a monorepo, a fixture inside
     # another repo), else the repo root. Everything below is relative to it; agent rules come from every level.
-    has_marker = any((start / m).is_file() for m in PROJECT_MARKERS) or any(
-        p.is_file() and DOC_RE.match(p.name) for p in start.iterdir()) or (start / "fastlane").is_dir()
+    has_marker = any((start / m).is_file() for m in PRODUCT_MANIFESTS) or (start / "fastlane").is_dir() or any(
+        p.suffix == ".xcodeproj" and p.is_dir() for p in start.iterdir())
     root = start if (start != repo and has_marker) else repo
     files, truncated = _repo_files(root, is_git)
     fset = set(files)
@@ -1156,9 +1172,13 @@ def cmd_context(start: Path) -> dict:
         for href in LINK_CSS_RE.findall(_read(root, f)):
             if "://" in href or href.startswith("//"):
                 continue
-            css = os.path.normpath(href.lstrip("/") if href.startswith("/") else f"{_dir(f)}/{href}").replace(os.sep, "/")
-            if css in fset and css not in linked:
-                linked.append(css)
+            # "/css/x.css" is relative to the site's root: the page's folder or the product root
+            cands = [f"{_dir(f)}/{href.lstrip('/')}", href.lstrip("/")] if href.startswith("/") else [f"{_dir(f)}/{href}"]
+            for cand in cands:
+                css = os.path.normpath(cand).replace(os.sep, "/").lstrip("/")
+                if css in fset and css not in linked:
+                    linked.append(css)
+                    break
     brand_docs = [f for f in files if BRAND_DOC_RE.search(f) and f.count("/") <= 2]
     # brand: the page, its stylesheets and the brand docs come first and give every hex custom property and the
     # font families; elsewhere only names that read like a brand role count
@@ -1209,11 +1229,15 @@ def cmd_context(start: Path) -> dict:
             seen_f.add(x["family"].lower())
             fams.append(x)
     fonts = [{"file": f, "license": _font_license(f, files)} for f in files if Path(f).suffix.lower() in FONT_EXT]
-    # release context
+    # release context. In a subfolder product the tag and the remote belong to the enclosing repo: reported apart,
+    # so a fixture or an app inside another repo never borrows that repo's version or URL as its own
     tag = _git(root, "describe", "--tags", "--abbrev=0") if is_git else None
+    tag = tag.strip() if tag else None
     changelog = [f for f in files if "/" not in f and f.lower().startswith(("changelog", "history", "releases"))]
     # links
     remote = _git(root, "remote", "get-url", "origin") if is_git else None
+    remote = _https(remote.strip() if remote else None)
+    own = root == repo
     pj = {}
     if "package.json" in fset:
         try:
@@ -1260,8 +1284,9 @@ def cmd_context(start: Path) -> dict:
         "page_source": cap(page),
         "brand": {"icons": cap(icons), "colors": cap(uniq), "font_families": cap(fams), "docs": cap(brand_docs),
                   "fonts": cap(fonts)},
-        "release": {"version": _version(root, fset), "latest_tag": tag.strip() if tag else None, "changelog": changelog},
-        "links": {"remote": _https(remote.strip() if remote else None), "found": cap(links)},
+        "release": {"version": _version(root, fset), "latest_tag": tag if own else None, "changelog": changelog,
+                    "git_root_tag": None if own else tag},
+        "links": {"remote": remote if own else None, "git_root_remote": None if own else remote, "found": cap(links)},
         "docs": cap(docs),
         "run": cap(run_how),
         "earlier_runs": runs,

@@ -24,7 +24,7 @@ The method is strategy first: a plain video about something the viewer already c
 - **hero swap:** the viewer is the hero; the product arrives at the turn as the guide.
 - **frame 0:** the first frame. It is the thumbnail and the scroll-stopper, so it must show the hook.
 - **new-information rule:** every scene adds a new fact, visual or line; a scene that adds nothing is dead space and gets cut.
-- **project folder:** `<dir>` (default `./marketing-video/<slug>/`, at the repo root inside a repo), which holds every file this skill writes.
+- **project folder:** `<dir>` (default `./marketing-video/<slug>/`, at the product root inside a repo), which holds every file this skill writes.
 - **run it back:** same format, same structure, better execution, new angle.
 
 ## Rules that outrank everything else

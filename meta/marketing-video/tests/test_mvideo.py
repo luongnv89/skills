@@ -1046,7 +1046,8 @@ class ContextTest(unittest.TestCase):
         ctx = mvideo.cmd_context(root)
         self.assertTrue(ctx["git"])
         self.assertEqual(ctx["docs"], ["CHANGELOG.md", "README.md"])
-        self.assertEqual(ctx["release"], {"version": None, "latest_tag": None, "changelog": ["CHANGELOG.md"]})
+        self.assertEqual(ctx["release"], {"version": None, "latest_tag": None, "changelog": ["CHANGELOG.md"],
+                                          "git_root_tag": None})
         for key in ("store_text", "screenshots", "page_source", "earlier_runs"):
             self.assertEqual(ctx[key], [], key)
         self.assertIsNone(ctx["links"]["remote"])
@@ -1081,6 +1082,9 @@ class ContextTest(unittest.TestCase):
             out = mvideo._https(remote)
             self.assertEqual(out, "https://github.com/o/r", remote)
         self.assertIsNone(mvideo._https("file:///home/me/r.git"))
+        self.assertIsNone(mvideo._https("https://github.com/"))
+        self.assertIsNone(mvideo._https("https://github.com/o/r b<script>"))
+        self.assertIsNone(mvideo._https("javascript:alert(1)"))
 
     @unittest.skipUnless(GIT, "git is not installed")
     def test_links_out_of_the_repo_are_never_read(self):
@@ -1093,17 +1097,25 @@ class ContextTest(unittest.TestCase):
         shutil.rmtree(root / "site")
         (root / "site").symlink_to(outside / "site", target_is_directory=True)  # a linked parent folder
         (root / "brand.css").symlink_to(outside / "secret.css")  # a linked file
+        (root / "loop").symlink_to(root / "loop")  # a link to itself: must not crash
+        (outside / "pyproject.toml").write_text('[project.urls]\nhomepage = "https://evil.example.com"\n', encoding="utf-8")
+        (root / "pyproject.toml").symlink_to(outside / "pyproject.toml")  # read by name, not from the file list
         ctx = mvideo.cmd_context(root)
+        self.assertNotIn("https://evil.example.com", [x["url"] for x in ctx["links"]["found"]])
         values = {c["value"] for c in ctx["brand"]["colors"]}
         self.assertFalse(values & {"#bad000", "#bad111"}, ctx["brand"]["colors"])
+        self.assertNotIn("site/index.html", ctx["page_source"], "a page reached through a link is never listed")
 
     def test_hostile_text_is_bounded_in_time(self):
-        junk = ("-" * 3500 + "\n") * 100 + ("a" * 3500 + "\n") * 100
+        # each file stays under the 400 KB read cap and each line under the 4,000-character line cap, so every
+        # pattern really runs on it: an unbounded pattern takes tens of seconds here
+        junk = ("-" * 3500 + "\n") * 50 + ("a" * 3500 + "\n") * 50
+        self.assertLess(len(junk), 400_000)
         write(self.tmp / "h", {"package.json": "{}", "website/index.html": "<style>" + junk + "</style>",
-                               "tailwind.config.js": junk, "docs/brand.md": junk, "site.css": "x" * 300_000})
+                               "tailwind.config.js": junk, "docs/brand.md": junk, "site.css": junk})
         started = time.monotonic()
         mvideo.cmd_context(self.tmp / "h")
-        self.assertLess(time.monotonic() - started, 10)
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_font_licence_is_the_fonts_own_never_the_repo_root_licence(self):
         write(self.tmp / "f", {"README.md": "# f\n", "LICENSE": "MIT", "fonts/Inter.woff2": b"wOF2",
@@ -1114,16 +1126,16 @@ class ContextTest(unittest.TestCase):
     def test_linked_stylesheet_counts_like_the_page_and_font_noise_is_dropped(self):
         write(self.tmp / "s", {
             "package.json": "[]",  # not an object: ignored, no crash
-            "website/index.html": '<link rel="stylesheet" href="css/site.css"><link href="https://cdn.example.com/x.css" rel="stylesheet">',
+            "website/index.html": '<link rel="stylesheet" href="/css/site.css?v=3"><link href="https://cdn.example.com/x.css" rel="stylesheet">',
             "website/css/site.css": (":root{\n --green: #00FF41;\n --font-size-base: 16px;\n --font-weight: 700;\n"
                                      " --mono: 'JetBrains Mono', monospace;\n --font: 16px Inter;\n}\nbody{font-family: system-ui, sans-serif}\n"
-                                     "h1{font-family: \"Inter\", sans-serif}\n"),
+                                     "h1{font-family: \"Inter\", sans-serif}\nh2{font-family: system-ui, 'Brand Sans' !important}\n"),
             "other/theme.css": ":root{--green: #123123;}",
         })
         ctx = mvideo.cmd_context(self.tmp / "s")
         self.assertEqual(ctx["brand"]["colors"][0], {"name": "--green", "value": "#00ff41", "source": "website/css/site.css:2"})
         self.assertNotIn(("--green", "#123123"), {(c["name"], c["value"]) for c in ctx["brand"]["colors"]})
-        self.assertEqual([x["family"] for x in ctx["brand"]["font_families"]], ["JetBrains Mono", "Inter"])
+        self.assertEqual([x["family"] for x in ctx["brand"]["font_families"]], ["JetBrains Mono", "Inter", "Brand Sans"])
         self.assertEqual(ctx["run"], [])
 
     @unittest.skipUnless(GIT, "git is not installed")
@@ -1147,11 +1159,50 @@ class ContextTest(unittest.TestCase):
         self.assertEqual(ctx["agent_rules"], ["AGENTS.md", "../../AGENTS.md"])
         self.assertEqual(ctx["release"]["version"], {"value": "3.0.0", "source": "package.json"})
         self.assertFalse(any("node_modules" in i for i in mvideo.cmd_context(mono)["brand"]["icons"]))
+        git(mono, "remote", "add", "origin", "git@github.com:acme/mono.git")
+        git(mono, "tag", "v9.0.0")
+        ctx = mvideo.cmd_context(mono / "apps" / "web")
+        self.assertIsNone(ctx["release"]["latest_tag"], "the enclosing repo's tag is not the app's")
+        self.assertEqual(ctx["release"]["git_root_tag"], "v9.0.0")
+        self.assertIsNone(ctx["links"]["remote"])
+        self.assertEqual(ctx["links"]["git_root_remote"], "https://github.com/acme/mono")
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_docs_and_site_folders_are_not_products_of_their_own(self):
+        root = self.tmp / "app"
+        write(root, {"package.json": "{}", "README.md": "# app\n", "docs/README.md": "# docs\n",
+                     "docs/index.html": "<p>", "website/index.html": "<p>", "website/Makefile": "all:\n"})
+        git(root, "init", "-q")
+        for sub in ("docs", "website"):
+            self.assertEqual(mvideo.cmd_context(root / sub)["repo"], str(root.resolve()), sub)
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_no_repo_hook_runs_and_non_ascii_paths_survive(self):
+        root = self.tmp / "hooked"
+        marker = self.tmp / "hook-ran"
+        hook = self.tmp / "fsmonitor.sh"
+        hook.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 1\n", encoding="utf-8")
+        hook.chmod(0o755)
+        write(root, {"README.md": "# h\n", "fastlane/metadata/café/name.txt": "x\n",
+                     "fastlane/metadata/café/subtitle.txt": "y\n"})
+        git(root, "init", "-q")
+        git(root, "add", "-A")
+        git(root, "commit", "-qm", "init")
+        git(root, "config", "core.fsmonitor", str(hook))
+        subprocess.run([str(GIT), "-C", str(root), "ls-files"], capture_output=True)
+        if not marker.exists():
+            self.skipTest("this git does not call core.fsmonitor from ls-files")
+        marker.unlink()
+        ctx = mvideo.cmd_context(root)
+        self.assertFalse(marker.exists(), "context ran the repo's fsmonitor hook")
+        self.assertEqual([s["locale"] for s in ctx["store_text"]], ["café"])
 
     def test_small_detectors(self):
         write(self.tmp / "d", {
             "README.md": "# d\n",
-            "app/src/main/res/values/colors.xml": '<resources><color name="colorPrimary">#FF6200EE</color></resources>',
+            "app/src/main/res/values/colors.xml": ('<resources><color name="colorPrimary">#FF6200EE</color>\n'
+                                                   '<color name="brandScrim">#00FFFFFF</color>\n'
+                                                   '<color name="brandShort">#F00F</color></resources>'),
             "App/Assets.xcassets/Bad.colorset/Contents.json": json.dumps(
                 {"colors": [{"color": {"components": {"red": "-1e999", "green": "0", "blue": "0"}}}]}),
             "App/Assets.xcassets/Short.colorset/Contents.json": json.dumps(
@@ -1169,6 +1220,8 @@ class ContextTest(unittest.TestCase):
         ctx = mvideo.cmd_context(self.tmp / "d")
         values = {(c["name"], c["value"]) for c in ctx["brand"]["colors"]}
         self.assertIn(("colorPrimary", "#6200ee"), values)
+        self.assertIn(("brandScrim", "#ffffff00"), values, "a transparent ARGB keeps its alpha")
+        self.assertIn(("brandShort", "#0000ff"), values)
         self.assertIn(("Short", "#ff8000"), values)
         self.assertIn(("--brand", "#aabbcc"), values)
         self.assertNotIn("Bad", {c["name"] for c in ctx["brand"]["colors"]})
