@@ -934,6 +934,18 @@ FONT_DECL_RE = re.compile(r"(?i)(?:font-family|--[\w-]{0,40}?(?:font|sans|serif|
 FONT_GENERIC = {"serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy", "inherit", "initial", "unset",
                 "emoji", "math", "fangsong", "ui-monospace", "ui-sans-serif", "ui-serif", "-apple-system",
                 "blinkmacsystemfont"}
+# fonts that system stacks (Bootstrap, GitHub, Tailwind preflight) list: never a brand font
+FONT_SYSTEM = {"segoe ui", "helvetica neue", "helvetica", "arial", "noto sans", "liberation sans", "ubuntu",
+               "cantarell", "oxygen", "oxygen-sans", "droid sans", "apple color emoji", "segoe ui emoji",
+               "segoe ui symbol", "noto color emoji", "sf pro text", "sf pro display", "menlo", "monaco", "consolas",
+               "courier new", "courier", "sfmono-regular", "liberation mono", "dejavu sans mono", "times new roman",
+               "times", "georgia"}
+# Roboto is a brand font in a stack of its own, and the Android system font inside a system stack
+FONT_SYSTEM_IF_STACKED = {"roboto"}
+# folders that are never a product of their own, even with a manifest (a docs site's package.json, a Jekyll
+# Gemfile, the platform halves of one app)
+NEVER_PRODUCT_DIRS = {"docs", "doc", "website", "website-src", "site", "landing", "www", "public", "page", "homepage",
+                      "ios", "android", "macos", "windows", "linux"}
 # a brand-kit table row: "| Accent | `#00ff41` | …" -> ("Accent", "#00ff41")
 MD_HEX_RE = re.compile(r"^\W{0,10}([A-Za-z][\w /-]{0,40}?)\s{0,20}[|:*`-]{1,10}\s{0,20}`?(#[0-9a-fA-F]{6})\b")
 LINK_CSS_RE = re.compile(r"""<link\b[^>]{0,300}?href=["']([^"'#?]{1,200}\.css)(?:[?#][^"']{0,100})?["']""", re.I)
@@ -970,7 +982,7 @@ def _repo_files(root: Path, is_git: bool) -> tuple[list[str], bool]:
             if len(files) > CONTEXT_MAX_FILES:
                 break
     files = sorted(set(files))
-    files = [f for f in files if _inside(root, f)]  # a link out of the repo is never listed, so never opened
+    files = _inside_only(root, files[:CONTEXT_MAX_FILES + 1])  # a link out of the repo is never listed, so never opened
     return files[:CONTEXT_MAX_FILES], len(files) > CONTEXT_MAX_FILES
 
 
@@ -979,6 +991,20 @@ def _inside(root: Path, rel: str) -> bool:
         return (root / rel).resolve().is_relative_to(root)
     except (OSError, RuntimeError, ValueError):  # a symlink loop raises RuntimeError on Python < 3.13
         return False
+
+
+def _inside_only(root: Path, files: list[str]) -> list[str]:
+    """Drop paths that reach outside root through a link. Resolves once per folder (cached), and a file itself
+    only when it is a link, so 20,000 files cost a few hundred resolves, not 20,000."""
+    folder_ok: dict[str, bool] = {}
+    out = []
+    for f in files:
+        d = _dir(f)
+        if d not in folder_ok:
+            folder_ok[d] = _inside(root, d) if d else True
+        if folder_ok[d] and (not os.path.islink(root / f) or _inside(root, f)):
+            out.append(f)
+    return out
 
 
 def _read(root: Path, rel: str, limit: int = 400_000) -> str:
@@ -1073,7 +1099,7 @@ def _version(root: Path, files: set[str]) -> dict | None:
             if v:
                 return {"value": str(v), "source": name}
     for f in sorted(files):
-        if f.endswith("Info.plist"):
+        if f.endswith("Info.plist") and f.count("/") <= 2:  # the app's own, never a vendored or fixture app's
             v = first(r"<key>CFBundleShortVersionString</key>\s{0,40}<string>([^<$]{1,40})</string>", _read(root, f))
             if v:
                 return {"value": v, "source": f}
@@ -1099,10 +1125,16 @@ def _font_license(font: str, files: list[str]) -> str | None:
 
 
 def _font_family(value: str) -> str | None:
-    """The first named family in a CSS font stack (generic families and keywords skipped)."""
-    for part in re.sub(r"(?i)!\s*important", "", value).split(","):
-        fam = part.strip().strip("'\"").strip()
-        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or fam.lower() in FONT_GENERIC:
+    """The first brand family in a CSS font stack: generic families, keywords and system fonts are skipped, so a
+    pure system stack (Bootstrap, GitHub, Tailwind preflight) gives none."""
+    parts = [p.strip().strip("'\"").strip() for p in re.sub(r"(?i)!\s*important", "", value).split(",")]
+    stacked = any(p.lower() in FONT_GENERIC or p.lower() in FONT_SYSTEM for p in parts[:1]) or len(
+        [p for p in parts if p.lower() in FONT_SYSTEM]) >= 2
+    for fam in parts:
+        low = fam.lower()
+        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or low in FONT_GENERIC:
+            continue
+        if low in FONT_SYSTEM or (stacked and low in FONT_SYSTEM_IF_STACKED):
             continue
         if re.fullmatch(r"[A-Za-z][\w .-]{0,60}", fam):
             return fam
@@ -1125,7 +1157,7 @@ def cmd_context(start: Path) -> dict:
     # another repo), else the repo root. Everything below is relative to it; agent rules come from every level.
     has_marker = any((start / m).is_file() for m in PRODUCT_MANIFESTS) or (start / "fastlane").is_dir() or any(
         p.suffix == ".xcodeproj" and p.is_dir() for p in start.iterdir())
-    root = start if (start != repo and has_marker) else repo
+    root = start if (start != repo and has_marker and start.name.lower() not in NEVER_PRODUCT_DIRS) else repo
     files, truncated = _repo_files(root, is_git)
     fset = set(files)
     markers = [f for f in files if "/" not in f and (DOC_RE.match(f) or f in PROJECT_MARKERS)]
@@ -1172,8 +1204,10 @@ def cmd_context(start: Path) -> dict:
         for href in LINK_CSS_RE.findall(_read(root, f)):
             if "://" in href or href.startswith("//"):
                 continue
-            # "/css/x.css" is relative to the site's root: the page's folder or the product root
-            cands = [f"{_dir(f)}/{href.lstrip('/')}", href.lstrip("/")] if href.startswith("/") else [f"{_dir(f)}/{href}"]
+            # "/css/x.css" is relative to the site's top: the page's top folder (website/), else the product root
+            top = f.split("/")[0] if "/" in f else ""
+            path = href.lstrip("/")
+            cands = ([f"{top}/{path}", path] if top else [path]) if href.startswith("/") else [f"{_dir(f)}/{href}"]
             for cand in cands:
                 css = os.path.normpath(cand).replace(os.sep, "/").lstrip("/")
                 if css in fset and css not in linked:

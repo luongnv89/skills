@@ -1105,17 +1105,20 @@ class ContextTest(unittest.TestCase):
         values = {c["value"] for c in ctx["brand"]["colors"]}
         self.assertFalse(values & {"#bad000", "#bad111"}, ctx["brand"]["colors"])
         self.assertNotIn("site/index.html", ctx["page_source"], "a page reached through a link is never listed")
+        (root / "landing.html").symlink_to(outside / "site" / "index.html")  # a linked file at the top
+        self.assertNotIn("landing.html", mvideo.cmd_context(root)["page_source"], "a linked file is never listed")
 
     def test_hostile_text_is_bounded_in_time(self):
         # each file stays under the 400 KB read cap and each line under the 4,000-character line cap, so every
-        # pattern really runs on it: an unbounded pattern takes tens of seconds here
+        # pattern really runs on it: an unbounded pattern takes 20+ s here, the bounded ones about 2 s (15 s leaves
+        # room for a loaded CI runner)
         junk = ("-" * 3500 + "\n") * 50 + ("a" * 3500 + "\n") * 50
         self.assertLess(len(junk), 400_000)
         write(self.tmp / "h", {"package.json": "{}", "website/index.html": "<style>" + junk + "</style>",
                                "tailwind.config.js": junk, "docs/brand.md": junk, "site.css": junk})
         started = time.monotonic()
         mvideo.cmd_context(self.tmp / "h")
-        self.assertLess(time.monotonic() - started, 5)
+        self.assertLess(time.monotonic() - started, 15)
 
     def test_font_licence_is_the_fonts_own_never_the_repo_root_licence(self):
         write(self.tmp / "f", {"README.md": "# f\n", "LICENSE": "MIT", "fonts/Inter.woff2": b"wOF2",
@@ -1171,10 +1174,52 @@ class ContextTest(unittest.TestCase):
     def test_docs_and_site_folders_are_not_products_of_their_own(self):
         root = self.tmp / "app"
         write(root, {"package.json": "{}", "README.md": "# app\n", "docs/README.md": "# docs\n",
-                     "docs/index.html": "<p>", "website/index.html": "<p>", "website/Makefile": "all:\n"})
+                     "docs/index.html": "<p>", "docs/package.json": "{}",  # a Docusaurus site
+                     "website/index.html": "<p>", "website/Makefile": "all:\n", "website/Gemfile": "",
+                     "ios/App.xcodeproj/project.pbxproj": "", "android/app/build.gradle": "", "android/build.gradle": "",
+                     "deep/a/b/App/Info.plist": "<key>CFBundleShortVersionString</key><string>9.9.9</string>"})
         git(root, "init", "-q")
-        for sub in ("docs", "website"):
+        for sub in ("docs", "website", "ios", "android"):
             self.assertEqual(mvideo.cmd_context(root / sub)["repo"], str(root.resolve()), sub)
+        self.assertIsNone(mvideo.cmd_context(root)["release"]["version"], "a deep Info.plist is not the app's version")
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_store_kit_or_xcode_project_makes_a_subfolder_a_product(self):
+        root = self.tmp / "multi"
+        write(root, {"README.md": "# m\n", "apps/mobile/fastlane/metadata/en-US/name.txt": "M\n",
+                     "apps/mac/Mac.xcodeproj/project.pbxproj": "", "apps/mac/README.md": "# mac\n"})
+        git(root, "init", "-q")
+        for sub in ("apps/mobile", "apps/mac"):
+            self.assertEqual(mvideo.cmd_context(root / sub)["repo"], str((root / sub).resolve()), sub)
+
+    def test_font_stacks(self):
+        ff = mvideo._font_family
+        self.assertIsNone(ff('system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", '
+                             '"Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"'))  # Bootstrap
+        self.assertIsNone(ff('ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", '
+                             '"Segoe UI Symbol", "Noto Color Emoji"'))  # Tailwind preflight
+        self.assertIsNone(ff('-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial'))  # GitHub
+        self.assertEqual(ff("Roboto, sans-serif"), "Roboto")
+        self.assertEqual(ff("'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"), "JetBrains Mono")
+        self.assertEqual(ff("system-ui, 'Brand Sans' !important"), "Brand Sans")
+
+    def test_root_page_stylesheets_and_read_cap(self):
+        write(self.tmp / "rp", {
+            "README.md": "# rp\n",
+            "index.html": '<link rel="stylesheet" href="css/site.css">',
+            "css/site.css": ":root{--green: #00ff41;}",
+            "website/index.html": '<link rel="stylesheet" href="/theme.css">',
+            "website/blog/index.html": '<link rel="stylesheet" href="/css/blog.css">',
+            "website/css/blog.css": ":root{--leaf: #224422;}",
+            "theme.css": ":root{--sky: #3399ff;}",
+            "landing.html": "<style>:root{--huge: #abcdef;}</style>" + "<!-- x -->\n" * 40_000,
+        })
+        ctx = mvideo.cmd_context(self.tmp / "rp")
+        values = {(c["name"], c["value"]) for c in ctx["brand"]["colors"]}
+        self.assertIn(("--green", "#00ff41"), values, "a root page's linked stylesheet counts like the page")
+        self.assertIn(("--sky", "#3399ff"), values, "/theme.css falls back to the product root")
+        self.assertIn(("--leaf", "#224422"), values, "/css/x.css on a nested page is under the site's top folder")
+        self.assertNotIn(("--huge", "#abcdef"), values, "a file over the 400 KB read cap is not read")
 
     @unittest.skipUnless(GIT, "git is not installed")
     def test_no_repo_hook_runs_and_non_ascii_paths_survive(self):

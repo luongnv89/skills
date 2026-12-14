@@ -22,7 +22,7 @@ Run `python3 <skill>/scripts/mvideo.py context <product folder>` (no argument: t
 
 `repo: null` → the flow is unchanged: sources come from the user and the live page.
 
-**Monorepos.** Run `context` on the product's own folder (`context apps/web`). A start folder with its own manifest (`package.json`, `pyproject.toml`, `Cargo.toml`, `pubspec.yaml`, `go.mod` …), a `fastlane/` folder or an Xcode project is the product root: paths are relative to it, its project folder goes in it, and the agent rules of every folder above it still apply. A `docs/` or `website/` folder is never a product of its own; started there or anywhere else, the git root is the product root.
+**Monorepos.** Run `context` on the product's own folder (`context apps/web`). A start folder with its own manifest (`package.json`, `pyproject.toml`, `Cargo.toml`, `pubspec.yaml`, `go.mod` …), a `fastlane/` folder or an Xcode project is the product root: paths are relative to it, its project folder goes in it, and the agent rules of every folder above it still apply. A `docs/`, `website/`, `ios/` or `android/` folder is never a product of its own, even with a manifest; started there or anywhere else, the git root is the product root.
 
 **Check:** the `context` JSON is read before `product-facts.md` is written.
 
