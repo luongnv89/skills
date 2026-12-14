@@ -933,13 +933,13 @@ XML_COLOR_RE = re.compile(r'<color\s{1,8}name="([^"]{1,64})"\s{0,8}>\s{0,8}(#[0-
 FONT_DECL_RE = re.compile(r"(?i)(?:font-family|--[\w-]{0,40}?(?:font|sans|serif|mono)(?:-family)?)\s{0,8}:\s{0,8}([^;{}]{1,200})")
 FONT_GENERIC = {"serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy", "inherit", "initial", "unset",
                 "emoji", "math", "fangsong", "ui-monospace", "ui-sans-serif", "ui-serif", "-apple-system",
-                "blinkmacsystemfont"}
+                "blinkmacsystemfont", "sfmono-regular"}
 # fonts that system stacks (Bootstrap, GitHub, Tailwind preflight) list after their system keyword
 FONT_SYSTEM = {"segoe ui", "helvetica neue", "helvetica", "arial", "noto sans", "liberation sans", "ubuntu",
                "cantarell", "oxygen", "oxygen-sans", "droid sans", "apple color emoji", "segoe ui emoji",
                "segoe ui symbol", "noto color emoji", "sf pro text", "sf pro display", "menlo", "monaco", "consolas",
-               "courier new", "courier", "sfmono-regular", "liberation mono", "dejavu sans mono", "times new roman",
-               "times", "georgia", "roboto"}
+               "courier new", "courier", "liberation mono", "dejavu sans mono", "times new roman",
+               "times", "georgia", "roboto", "sf mono"}
 # folders that are never a product of their own when they sit in the git root or in a product folder (a docs
 # site's package.json, a Jekyll Gemfile, the platform halves of one app); elsewhere (apps/site) the name is free
 NEVER_PRODUCT_DIRS = {"docs", "doc", "website", "website-src", "site", "landing", "www", "public", "page", "homepage",
@@ -1129,7 +1129,8 @@ def _font_family(value: str) -> str | None:
     brand family listed after them counts. Any other stack gives its first named family, whatever it is: a page
     that asks for Georgia or Roboto first chose it."""
     parts = [p.strip().strip("'\"").strip() for p in re.sub(r"(?i)!\s*important", "", value).split(",")]
-    system_stack = bool(parts) and parts[0].lower() in FONT_GENERIC
+    named = [p for p in parts if p and not p.startswith(("var(", "#", "calc("))]
+    system_stack = bool(named) and named[0].lower() in FONT_GENERIC
     for fam in parts:
         low = fam.lower()
         if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or low in FONT_GENERIC:
@@ -1165,7 +1166,11 @@ def _product_root(start: Path, repo: Path) -> Path:
         parent = repo.joinpath(*parts[:i])
         if name.lower() in NEVER_PRODUCT_DIRS and (parent == repo or _has_product_marker(parent)):
             return parent
-    return start if _has_product_marker(start) else repo
+    for i in range(len(parts), 0, -1):  # the nearest folder with a marker: apps/web/src belongs to apps/web
+        cand = repo.joinpath(*parts[:i])
+        if _has_product_marker(cand):
+            return cand
+    return repo
 
 
 def cmd_context(start: Path) -> dict:

@@ -1189,14 +1189,16 @@ class ContextTest(unittest.TestCase):
         files = {"README.md": "# w\n", "website/blog/x.md": "", "ios/App/App.xcodeproj/project.pbxproj": "",
                  "android/app/build.gradle": "", "Docs/package.json": "{}", "apps/py/pyproject.toml": "",
                  "apps/readme-only/README.md": "# r\n", "apps/readme-only/index.html": "<p>",
-                 "apps/mobile/package.json": "{}", "apps/mobile/android/app/build.gradle": ""}
+                 "apps/mobile/package.json": "{}", "apps/mobile/android/app/build.gradle": "",
+                 "apps/mobile/src/deep/x.ts": ""}
         for name in ("site", "www", "landing", "docs", "ios", "android"):
             files[f"apps/{name}/package.json"] = json.dumps({"version": "1.0.0"})
         files["packages/public/package.json"] = "{}"
         write(root, files)
         git(root, "init", "-q")
         expect = {"website/blog": ".", "ios/App": ".", "android/app": ".", "Docs": ".", "apps/py": "apps/py",
-                  "apps/readme-only": ".", "apps/mobile/android/app": "apps/mobile", "packages/public": "packages/public"}
+                  "apps/readme-only": ".", "apps/mobile/android/app": "apps/mobile", "packages/public": "packages/public",
+                  "apps/mobile/src/deep": "apps/mobile"}
         expect.update({f"apps/{n}": f"apps/{n}" for n in ("site", "www", "landing", "docs", "ios", "android")})
         for sub, want in expect.items():
             self.assertEqual(mvideo.cmd_context(root / sub)["repo"], str((root / want).resolve()), sub)
@@ -1272,6 +1274,9 @@ class ContextTest(unittest.TestCase):
         self.assertEqual(ff('Roboto, "Helvetica Neue", Arial, sans-serif'), "Roboto", "a page that asks for Roboto chose it")
         self.assertEqual(ff("Georgia, serif"), "Georgia")
         self.assertIsNone(ff("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"))
+        self.assertIsNone(ff('var(--x), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto'), "var() first")
+        self.assertIsNone(ff('SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'))
+        self.assertIsNone(ff('ui-monospace, "SF Mono", Menlo, monospace'))  # Primer
         self.assertIsNone(ff("'Brand<script>', serif"))
         self.assertEqual(ff("'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"), "JetBrains Mono")
         self.assertEqual(ff("system-ui, 'Brand Sans' !important"), "Brand Sans")
@@ -1279,7 +1284,7 @@ class ContextTest(unittest.TestCase):
     def test_root_page_stylesheets_and_read_cap(self):
         write(self.tmp / "rp", {
             "README.md": "# rp\n",
-            "index.html": '<link rel="stylesheet" href="css/site.css">',
+            "index.html": '<link rel="stylesheet" href="/css/site.css">',
             "css/site.css": ":root{--green: #00ff41;}",
             "website/index.html": '<link rel="stylesheet" href="/theme.css">',
             "website/blog/index.html": '<link rel="stylesheet" href="/css/blog.css">',
