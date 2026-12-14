@@ -1148,17 +1148,23 @@ def _approved(brief: str) -> bool:
 
 
 def _has_product_marker(d: Path) -> bool:
+    """A manifest, a store kit or an Xcode project. A Gradle build file counts only beside a settings file: a
+    bare app/build.gradle is a module of the Android project above it, not a product."""
     try:
-        return any((d / m).is_file() for m in PRODUCT_MANIFESTS) or (d / "fastlane").is_dir() or any(
-            p.suffix == ".xcodeproj" and p.is_dir() for p in d.iterdir())
+        if any((d / m).is_file() for m in PRODUCT_MANIFESTS if not m.startswith("build.gradle")):
+            return True
+        if any((d / m).is_file() for m in ("build.gradle", "build.gradle.kts")) and any(
+                (d / s).is_file() for s in ("settings.gradle", "settings.gradle.kts")):
+            return True
+        return (d / "fastlane").is_dir() or any(p.suffix == ".xcodeproj" and p.is_dir() for p in d.iterdir())
     except OSError:
         return False
 
 
 def _product_root(start: Path, repo: Path) -> Path:
     """The product a start folder belongs to. A docs, site or platform folder (and anything below it) belongs to
-    the git root or to the product folder it sits in; any other folder with a manifest, a store kit or an Xcode
-    project is a product of its own (an app in a monorepo); everything else belongs to the git root."""
+    the git root or to the product folder it sits in; any other folder belongs to the nearest folder at or above it
+    with a product marker (an app in a monorepo), and to the git root when there is none."""
     if start == repo or not start.is_relative_to(repo):
         return repo
     parts = start.relative_to(repo).parts
@@ -1180,8 +1186,9 @@ def cmd_context(start: Path) -> dict:
     top = _git(start, "rev-parse", "--show-toplevel")
     is_git = bool(top and top.strip())
     repo = Path(top.strip()).resolve() if is_git else start
-    # the product root: the start folder when it is a product of its own (an app in a monorepo, a fixture inside
-    # another repo), else the repo root. Everything below is relative to it; agent rules come from every level.
+    # the product root: the nearest folder at or above the start that is a product of its own (an app in a
+    # monorepo, a fixture inside another repo), else the git root. Everything below is relative to it; agent rules
+    # come from every level.
     root = _product_root(start, repo)
     files, truncated = _repo_files(root, is_git)
     fset = set(files)

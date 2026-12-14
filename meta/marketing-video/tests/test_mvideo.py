@@ -1190,7 +1190,8 @@ class ContextTest(unittest.TestCase):
                  "android/app/build.gradle": "", "Docs/package.json": "{}", "apps/py/pyproject.toml": "",
                  "apps/readme-only/README.md": "# r\n", "apps/readme-only/index.html": "<p>",
                  "apps/mobile/package.json": "{}", "apps/mobile/android/app/build.gradle": "",
-                 "apps/mobile/src/deep/x.ts": ""}
+                 "apps/mobile/src/deep/x.ts": "", "apps/mobile/packages/ui/package.json": "{}",
+                 "apps/mobile/packages/ui/src/x.ts": ""}
         for name in ("site", "www", "landing", "docs", "ios", "android"):
             files[f"apps/{name}/package.json"] = json.dumps({"version": "1.0.0"})
         files["packages/public/package.json"] = "{}"
@@ -1198,10 +1199,24 @@ class ContextTest(unittest.TestCase):
         git(root, "init", "-q")
         expect = {"website/blog": ".", "ios/App": ".", "android/app": ".", "Docs": ".", "apps/py": "apps/py",
                   "apps/readme-only": ".", "apps/mobile/android/app": "apps/mobile", "packages/public": "packages/public",
-                  "apps/mobile/src/deep": "apps/mobile"}
+                  "apps/mobile/src/deep": "apps/mobile", "apps/mobile/packages/ui/src": "apps/mobile/packages/ui"}
         expect.update({f"apps/{n}": f"apps/{n}" for n in ("site", "www", "landing", "docs", "ios", "android")})
         for sub, want in expect.items():
             self.assertEqual(mvideo.cmd_context(root / sub)["repo"], str((root / want).resolve()), sub)
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_android_module_is_not_a_product(self):
+        root = self.tmp / "droid"
+        write(root, {"settings.gradle": "include ':app'\n", "build.gradle": "", "README.md": "# d\n",
+                     "fastlane/metadata/android/en-US/title.txt": "Droid\n",
+                     "app/build.gradle": "", "app/src/main/AndroidManifest.xml": "<manifest/>",
+                     "tools/gen/build.gradle.kts": "", "tools/gen/settings.gradle.kts": ""})
+        git(root, "init", "-q")
+        for sub in ("app", "app/src/main"):
+            ctx = mvideo.cmd_context(root / sub)
+            self.assertEqual(ctx["repo"], str(root.resolve()), sub)
+            self.assertTrue(ctx["store_text"], sub)
+        self.assertEqual(mvideo.cmd_context(root / "tools/gen")["repo"], str((root / "tools/gen").resolve()))
 
     def test_review_gaps(self):
         write(self.tmp / "g", {
@@ -1277,6 +1292,7 @@ class ContextTest(unittest.TestCase):
         self.assertIsNone(ff('var(--x), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto'), "var() first")
         self.assertIsNone(ff('SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'))
         self.assertIsNone(ff('ui-monospace, "SF Mono", Menlo, monospace'))  # Primer
+        self.assertIsNone(ff("var(--font-sans)"))
         self.assertIsNone(ff("'Brand<script>', serif"))
         self.assertEqual(ff("'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"), "JetBrains Mono")
         self.assertEqual(ff("system-ui, 'Brand Sans' !important"), "Brand Sans")
@@ -1284,7 +1300,8 @@ class ContextTest(unittest.TestCase):
     def test_root_page_stylesheets_and_read_cap(self):
         write(self.tmp / "rp", {
             "README.md": "# rp\n",
-            "index.html": '<link rel="stylesheet" href="/css/site.css">',
+            "index.html": '<link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="css/rel.css">',
+            "css/rel.css": ":root{--rel: #445566;}",
             "css/site.css": ":root{--green: #00ff41;}",
             "website/index.html": '<link rel="stylesheet" href="/theme.css">',
             "website/blog/index.html": '<link rel="stylesheet" href="/css/blog.css">',
@@ -1295,6 +1312,7 @@ class ContextTest(unittest.TestCase):
         ctx = mvideo.cmd_context(self.tmp / "rp")
         values = {(c["name"], c["value"]) for c in ctx["brand"]["colors"]}
         self.assertIn(("--green", "#00ff41"), values, "a root page's linked stylesheet counts like the page")
+        self.assertIn(("--rel", "#445566"), values, "a root page's relative href too")
         self.assertIn(("--sky", "#3399ff"), values, "/theme.css falls back to the product root")
         self.assertIn(("--leaf", "#224422"), values, "/css/x.css on a nested page is under the site's top folder")
         self.assertNotIn(("--huge", "#abcdef"), values, "a file over the 400 KB read cap is not read")
