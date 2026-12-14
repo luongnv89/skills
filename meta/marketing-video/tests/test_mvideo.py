@@ -1190,6 +1190,7 @@ class ContextTest(unittest.TestCase):
                  "android/app/build.gradle": "", "Docs/package.json": "{}", "apps/py/pyproject.toml": "",
                  "apps/readme-only/README.md": "# r\n", "apps/readme-only/index.html": "<p>",
                  "apps/mobile/package.json": "{}", "apps/mobile/android/app/build.gradle": "",
+                 "apps/mobile/android/build.gradle": "", "apps/mobile/android/settings.gradle": "",
                  "apps/mobile/src/deep/x.ts": "", "apps/mobile/packages/ui/package.json": "{}",
                  "apps/mobile/packages/ui/src/x.ts": ""}
         for name in ("site", "www", "landing", "docs", "ios", "android"):
@@ -1210,13 +1211,18 @@ class ContextTest(unittest.TestCase):
         write(root, {"settings.gradle": "include ':app'\n", "build.gradle": "", "README.md": "# d\n",
                      "fastlane/metadata/android/en-US/title.txt": "Droid\n",
                      "app/build.gradle": "", "app/src/main/AndroidManifest.xml": "<manifest/>",
-                     "tools/gen/build.gradle.kts": "", "tools/gen/settings.gradle.kts": ""})
+                     "tools/gen/build.gradle.kts": "", "tools/gen/settings.gradle.kts": "",
+                     "tools/legacy/build.gradle": "", "tools/legacy/settings.gradle": "",
+                     "tools/settings-only/settings.gradle.kts": "",
+                     "iosApp/iosApp.xcodeproj/project.pbxproj": "", "androidApp/build.gradle.kts": "",
+                     "androidApp/fastlane/Fastfile": ""})
         git(root, "init", "-q")
-        for sub in ("app", "app/src/main"):
+        for sub in ("app", "app/src/main", "iosApp", "androidApp"):
             ctx = mvideo.cmd_context(root / sub)
             self.assertEqual(ctx["repo"], str(root.resolve()), sub)
             self.assertTrue(ctx["store_text"], sub)
-        self.assertEqual(mvideo.cmd_context(root / "tools/gen")["repo"], str((root / "tools/gen").resolve()))
+        for sub in ("tools/gen", "tools/legacy", "tools/settings-only"):
+            self.assertEqual(mvideo.cmd_context(root / sub)["repo"], str((root / sub).resolve()), sub)
 
     def test_review_gaps(self):
         write(self.tmp / "g", {

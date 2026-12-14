@@ -943,7 +943,7 @@ FONT_SYSTEM = {"segoe ui", "helvetica neue", "helvetica", "arial", "noto sans", 
 # folders that are never a product of their own when they sit in the git root or in a product folder (a docs
 # site's package.json, a Jekyll Gemfile, the platform halves of one app); elsewhere (apps/site) the name is free
 NEVER_PRODUCT_DIRS = {"docs", "doc", "website", "website-src", "site", "landing", "www", "public", "page", "homepage",
-                      "ios", "android", "macos", "windows", "linux"}
+                      "ios", "android", "macos", "windows", "linux", "iosapp", "androidapp"}
 # a brand-kit table row: "| Accent | `#00ff41` | …" -> ("Accent", "#00ff41")
 MD_HEX_RE = re.compile(r"^\W{0,10}([A-Za-z][\w /-]{0,40}?)\s{0,20}[|:*`-]{1,10}\s{0,20}`?(#[0-9a-fA-F]{6})\b")
 LINK_CSS_RE = re.compile(r"""<link\b[^>]{0,300}?href=["']([^"'#?]{1,200}\.css)(?:[?#][^"']{0,100})?["']""", re.I)
@@ -1148,13 +1148,12 @@ def _approved(brief: str) -> bool:
 
 
 def _has_product_marker(d: Path) -> bool:
-    """A manifest, a store kit or an Xcode project. A Gradle build file counts only beside a settings file: a
-    bare app/build.gradle is a module of the Android project above it, not a product."""
+    """A manifest, a store kit or an Xcode project. For Gradle the settings file marks the build (a bare
+    app/build.gradle is a module of the Android project above it, not a product)."""
     try:
         if any((d / m).is_file() for m in PRODUCT_MANIFESTS if not m.startswith("build.gradle")):
             return True
-        if any((d / m).is_file() for m in ("build.gradle", "build.gradle.kts")) and any(
-                (d / s).is_file() for s in ("settings.gradle", "settings.gradle.kts")):
+        if any((d / s).is_file() for s in ("settings.gradle", "settings.gradle.kts")):
             return True
         return (d / "fastlane").is_dir() or any(p.suffix == ".xcodeproj" and p.is_dir() for p in d.iterdir())
     except OSError:
