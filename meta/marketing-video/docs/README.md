@@ -9,7 +9,7 @@
 
 > Plan and render short marketing videos for your products: a launch video, a release announcement, a promo for a product that is out, or an evergreen video people actually watch. It covers X, TikTok, Instagram and Facebook Reels, and YouTube, with free AI voice and visuals.
 
-Version: 1.1.0
+Version: 1.2.0
 
 ## Highlights
 
@@ -27,6 +27,7 @@ Version: 1.1.0
   - ffmpeg for assembly and −14 LUFS audio.
   - No paid API or stock library, and no account.
 - **The product page leads.** For a launch or promo of a product with a store listing or landing page, the video shows the page's main features in the page's order, uses each of its screenshots once (big enough to read, with the `phone-hero` layout), and reuses its wording.
+- **Uses the repo it runs in.** Run from inside the product's repository, `mvideo.py context` finds the store text, screenshot folders, the landing page's source, brand colours, fonts and icon, the version and tag, links and earlier runs, without being told where they are. The project folder goes in `./marketing-video/<slug>/` at the repo root, with a `.gitignore` for the large render files, so the plan files can be committed.
 - **Real product visuals only:** real screenshots and real command output, never invented UI or numbers.
 - **Per-platform output:**
   - a 1080×1920 vertical cut for TikTok, Reels and Shorts;

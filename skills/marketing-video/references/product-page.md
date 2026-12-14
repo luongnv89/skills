@@ -10,6 +10,7 @@ Rules for **launch** and **promo** videos of a product with a public **product p
 - **Order of preference:** a live store listing first (App Store, Google Play, Mac App Store, Chrome Web Store, a marketplace page), then the landing page. A GitHub README is the landing page only when the product has neither.
 - **Never the product page:** a draft listing in the repo, or a page for a platform marked "coming soon".
 - **Language:** use the listing in the video's language. When there is none, translate the page's lines and mark each `(translated from <locale>)` in `## Page order`.
+- **Inside the product's repo:** a page source file or a store folder there helps read the live page; it never replaces it (`repo-context.md` → Reading order).
 - **Sources disagree** (the README says Android, the site says "coming soon"): the live public page wins. Write the conflict under `## Conflicts` in `product-facts.md`, and keep the losing claim out of the video and the copy.
 
 ## Record the page order (Step 2)

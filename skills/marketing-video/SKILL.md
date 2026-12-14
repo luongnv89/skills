@@ -3,7 +3,7 @@ name: marketing-video
 description: "Plan and render short marketing videos (launch, release, promo) for X, TikTok, Reels, YouTube: strategy first, free AI voice and visuals. Use for a promo video. Not for launch plans (product-launch), App Store videos (appstore-assets) or editing."
 license: MIT
 metadata:
-  version: 1.1.1
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.10+, ffmpeg, a Chrome or Chromium that starts headless, and uv or the edge-tts package (all free); network access for the edge-tts voice"
@@ -11,14 +11,9 @@ metadata:
 
 # Marketing Video
 
-Turn a product into short videos people watch instead of scroll past, then render them with free tools. You get:
+Turn a product into short videos people watch instead of scroll past, rendered with free tools: a vertical cut for TikTok, Reels and Shorts (plus a 720×1280 copy for X), a landscape cut for YouTube, post copy per platform, and a plan for what to measure and make next.
 
-- a vertical cut for TikTok, Instagram and Facebook Reels and YouTube Shorts, plus a 720×1280 copy of it for X;
-- a landscape cut for YouTube;
-- post copy per platform;
-- a plan for what to measure and what to make next.
-
-The method is strategy first: most videos fail before anything is rendered. A beautiful video about features loses to a plain video about something the viewer already cares about. The strategy is the practitioner method of Tuan Le, summarised with sources in `references/strategy.md`.
+The method is strategy first: a plain video about something the viewer already cares about beats a beautiful one about features. It is Tuan Le's practitioner method, summarised with sources in `references/strategy.md`.
 
 ## Leading words
 
@@ -29,7 +24,7 @@ The method is strategy first: most videos fail before anything is rendered. A be
 - **hero swap:** the viewer is the hero; the product arrives at the turn as the guide.
 - **frame 0:** the first frame. It is the thumbnail and the scroll-stopper, so it must show the hook.
 - **new-information rule:** every scene adds a new fact, visual or line; a scene that adds nothing is dead space and gets cut.
-- **project folder:** `<dir>` (default `./marketing-video/<slug>/`), which holds every file this skill writes.
+- **project folder:** `<dir>` (default `./marketing-video/<slug>/`, at the repo root inside a repo), which holds every file this skill writes.
 - **run it back:** same format, same structure, better execution, new angle.
 
 ## Rules that outrank everything else
@@ -55,7 +50,7 @@ Collect them from the conversation first. Then ask **one** combined question for
 | Length | 20–35 s vertical; landscape is the same cut |
 | Language and voice | The product's language; edge-tts `en-US-AndrewNeural` for English |
 | Audience | Inferred from the product's own pages; confirm it in the brief |
-| Results of earlier videos | Optional: views, likes, comments, watch time, shares, saves. They switch Step 3 to run-it-back mode |
+| Results of earlier videos | Optional: views, watch time, shares, saves; they switch Step 3 to run-it-back mode |
 
 ## Workflow
 
@@ -67,13 +62,14 @@ Run `python3 <skill>/scripts/mvideo.py preflight` and show the user what it find
 
 - **No Chrome starts:** run preflight once with `CHROME=/path/to/chrome`; later commands reuse the cached binary.
 - **`render: missing` or `voice: missing`:** show the listed `fixes` and offer to continue as plan only (Steps 2–4 plus the post copy). Never fall back to a paid service.
-- **`chrome_no_sandbox: true`:** this machine (a container) needs Chrome's sandbox off. The page is local and the renderer blocks all network access, so proceed and mention it in the report.
+- **`chrome_no_sandbox: true`:** proceed (the page is local and the renderer blocks the network) and mention it in the report.
+- **Inside a repo:** run `mvideo.py context` and follow `references/repo-context.md`, its safety rules first.
 
-Check: the preflight JSON is read, and the mode is decided as `full` or `plan-only`.
+Check: the preflight JSON is read, the mode is decided as `full` or `plan-only`, and inside a repo `context` is read.
 
 ### Step 2: Product facts
 
-Read the product's own sources: the product page first (store listing, else landing page), then README, latest release notes or CHANGELOG for a release, the user's words. Write `product-facts.md` in the project folder: one fact per line, each with its source, plus "who it is for" and "the pain it removes" in the product's own words, and the `## Page order` section (`references/product-page.md`).
+Read the product's own sources: the product page first (store listing, else landing page), then README, latest release notes or CHANGELOG for a release, the user's words; inside a repo, what `context` found (`references/repo-context.md` → Reading order). Write `product-facts.md` in the project folder: one fact per line, each with its source, plus "who it is for" and "the pain it removes" in the product's own words, and the `## Page order` section (`references/product-page.md`).
 
 Check: at least 5 sourced facts, the pain is stated, nothing is unsourced, and `## Page order` lists every page screenshot (or says there is no page).
 
@@ -83,7 +79,7 @@ Read `references/strategy.md` and write `brief.md`:
 
 1. **Viewer:** who scrolls past this, and what they are doing instead (the competition is the next video in the feed, not other products).
 2. **Why ladder:** 3–5 rungs down to the viewer's life, and 3 topics those viewers already watch.
-3. **Format steal:** `format · familiar part · break`, naming 2 existing videos in that format (link them when you have them, or describe them).
+3. **Format steal:** `format · familiar part · break`, naming 2 existing videos in that format (linked or described).
 4. **Intent mapping:** where the product enters (the table at the end of `strategy.md`). For a release, it is one change per video.
 5. **Five beats,** one line each: Before → Break → Climb → Turn → Land. Every beat must be filled.
 6. **Share sentence:** "what the sharer gets to say about themselves".
@@ -108,7 +104,7 @@ Check: hook ≠ product; 3–9 scenes; word count within ±15% of length × 2.5;
 Run `mvideo.py init <dir>` (it keeps existing files). Then rewrite `scenes.html`:
 
 - one `<section data-scene>` per scene, with the same ids in the same order;
-- the brand colour in `--accent` (none in the sources: keep the template's and say so);
+- the brand colour in `--accent`: from `## Brand` in `product-facts.md` (`references/repo-context.md`); none found: keep the template's and say so;
 - real product visuals: for a launch or promo, the page's own screenshots first (portrait phone screens in `section.phone-hero`, `references/product-page.md`), else `references/production.md` → Real product visuals;
 - frame 0 shows the hook text without any `data-in` delay;
 - one idea per scene, and hard cuts only.
@@ -118,7 +114,7 @@ Check: every storyboard id has a section, no remote URL in the file (`grep -c 'h
 ### Step 6: Voice, render, check (full mode)
 
 1. `uv run --with edge-tts python3 <skill>/scripts/mvideo.py voice <dir>` (or `--silent` when the user wants no voice; the captions then come from the on-screen text only).
-2. `python3 <skill>/scripts/mvideo.py render <dir> --format vertical`, and `--format landscape` when YouTube or X landscape is in scope. When X is in scope, run `python3 <skill>/scripts/mvideo.py x <dir>` for the 720p X cut.
+2. `python3 <skill>/scripts/mvideo.py render <dir> --format vertical`, plus `--format landscape` when YouTube is in scope; for X, then `python3 <skill>/scripts/mvideo.py x <dir>` (720p cuts).
 3. `python3 <skill>/scripts/mvideo.py check <dir>`, then the QA loop in `references/production.md`: look at each `out/qa/*-sheet.jpg`, fix the cause and re-render.
 
 Check: `check` exits 0 (no blockers), every warning is resolved or reported, frame 0 shows the hook in every format, and `timeline.json`'s `voice.name` is the voice you asked for (any fallback is printed as a warning; report it).
@@ -127,7 +123,7 @@ Check: `check` exits 0 (no blockers), every warning is resolved or reported, fra
 
 Write `PUBLISH.md` in the project folder using `references/platforms.md`:
 
-- **Which file goes where.** `out/vertical.mp4` goes to TikTok, Instagram and Facebook Reels and YouTube Shorts; `out/x.mp4` (or `out/x-landscape.mp4`) to X; `out/landscape.mp4` to YouTube.
+- **Which file goes where:** `out/vertical.mp4` to TikTok, Reels and Shorts; `out/x.mp4` (or `out/x-landscape.mp4`) to X; `out/landscape.mp4` to YouTube.
 - **Post copy per platform:** an X post (one post, not a thread), a TikTok caption, an Instagram/Facebook caption, and a YouTube title plus description. Copy follows the hook, uses only facts from `product-facts.md`, puts the link where the platform allows one, and gives each platform its hashtag rule.
 - **The AI-content label** to switch on per platform, and any paid-partnership disclosure.
 - **The cover frame:** frame 0, or the timestamp to pick.
@@ -187,14 +183,14 @@ A finished full-mode run has all of these, each verifiable from the project fold
 - `PUBLISH.md` with a file per platform, copy within each limit (counts written next to it), the AI-label line per platform, the metric table and 3 next angles;
 - no fact in any script, scene or copy that is missing from `product-facts.md`.
 
-Expected output for a 30 s release video: `out/vertical.mp4` (1080×1920, about 30 s, H.264/AAC, −14 LUFS), `out/x.mp4` (720×1280), `out/landscape.mp4` (1920×1080) when YouTube is in scope, and `PUBLISH.md`. A plan-only run ends with `brief.md`, `storyboard.json` and `PUBLISH.md`, and says no video was rendered.
+Expected output for a 30 s video: `out/vertical.mp4` 1080×1920, H.264/AAC, −14 LUFS; `out/x.mp4` 720×1280; `out/landscape.mp4` 1920×1080 when YouTube is in scope; `PUBLISH.md`. A plan-only run ends with `brief.md`, `storyboard.json` and `PUBLISH.md`, and says no video was rendered.
 
 ## Edge cases
 
 - **No product sources** (only a name): ask for a URL, repo or a few sentences; never write facts from memory.
 - **A release with several changes:** one change per video; list the rest as next videos.
 - **The user asks for a fake number, testimonial or competitor claim:** refuse that line, say it has no source, and continue with sourced facts.
-- **The user gives a platform token or asks to post:** don't use it, don't save it, and say the user posts.
+- **The user gives a platform token or asks to post:** don't use or save it; the user posts.
 - **A non-English video:** pick an edge-tts voice in that language and write the copy in it; keep the product's own name spelled as it is.
 - **The user wants a paid-ads cut:** say the product-timing rule differs for paid ads (`references/hooks-and-testing.md`), and still never use a paid tool.
 
@@ -231,6 +227,7 @@ Optional and propose-only. After the run's result is delivered, run this check:
 | File | Read it in |
 |---|---|
 | `references/strategy.md` | Steps 3–4 and 8: the method, hook rules, five beats, intents, metric → fix, run it back |
+| `references/repo-context.md` | Steps 1–5 inside a repo: `context`, safety, reading order, brand, project folder, earlier runs |
 | `references/product-page.md` | Steps 2, 4 and 5: the page leads; page order, features, screenshots, the phone-hero layout |
 | `references/hooks-and-testing.md` | Steps 4, 7 and 8: hook bank and gate, hook variants, view bands, X launch copy, tactics never to adopt |
 | `references/production.md` | Steps 4–6: kit commands, storyboard and scenes contract, real visuals, QA loop, failures |

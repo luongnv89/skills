@@ -2,7 +2,10 @@
 """marketing-video production kit: free tools only (edge-tts, headless Chrome, ffmpeg).
 
   python3 mvideo.py preflight                       # what this machine offers, as JSON; caches the Chrome that starts
-  python3 mvideo.py init <dir>                      # copy the scene template + a storyboard skeleton into <dir>
+  python3 mvideo.py context [<repo>]                # read-only: what the product repo holds (store text, screenshots,
+                                                    # page source, brand, release, links, earlier runs), as JSON
+  python3 mvideo.py init <dir>                      # copy the scene template + a storyboard skeleton into <dir>,
+                                                    # plus a .gitignore for the large files (audio/, out/, voice.wav, work/)
   uv run --with edge-tts python3 mvideo.py voice <dir> [--voice NAME] [--rate +8%]
                                                     # one voice-over per scene, word timings -> timeline.json + voice.wav
   python3 mvideo.py voice <dir> --silent            # no voice: scene lengths come from "min" only, no captions
@@ -875,22 +878,300 @@ def cmd_x(d: Path) -> dict:
     return {"ok": True, "outputs": made}
 
 
+GITIGNORE = "# marketing-video: large, regenerable files; the plan files stay committable\naudio/\nout/\nwork/\nvoice.wav\n"
+
+
 def cmd_init(d: Path) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     made = []
-    for name in ("scenes.html", "storyboard.json"):
+    for name in ("scenes.html", "storyboard.json", ".gitignore"):
         dest = d / name
         if dest.exists():
             continue
-        shutil.copyfile(TEMPLATE / name, dest)
+        if name == ".gitignore":
+            dest.write_text(GITIGNORE, encoding="utf-8")
+        else:
+            shutil.copyfile(TEMPLATE / name, dest)
         made.append(name)
-    return {"ok": True, "dir": str(d), "created": made, "kept": [n for n in ("scenes.html", "storyboard.json") if n not in made]}
+    kept = [n for n in ("scenes.html", "storyboard.json", ".gitignore") if n not in made]
+    return {"ok": True, "dir": str(d), "created": made, "kept": kept}
+
+
+# ---- context: what a product repo holds (read-only, deterministic, no network) ----
+
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".build", "Pods", "vendor",
+             ".next", ".dart_tool", "DerivedData", "target", ".gradle", "coverage", ".cache"}
+CONTEXT_MAX_FILES = 20000
+CONTEXT_LIST_CAP = 30
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
+FONT_EXT = {".woff2", ".woff", ".ttf", ".otf"}
+STORE_FILES = {"name.txt", "title.txt", "subtitle.txt", "description.txt", "full_description.txt",
+               "short_description.txt", "keywords.txt", "promotional_text.txt", "release_notes.txt"}
+STORE_LINK_FILES = {"marketing_url.txt", "support_url.txt", "privacy_url.txt"}
+SHOT_DIR_RE = re.compile(r"(?i)(^|/)(screenshots?|screens|store|fastlane|metadata|promo|marketing)(/|$)")
+PAGE_DIRS = ("website", "website-src", "site", "landing", "www", "web", "docs", "public", "page", "homepage")
+PAGE_FILES = ("index.html", "landing.html", "home.html")
+AGENT_RULES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md", "CONTRIBUTING.md")
+BRAND_DOC_RE = re.compile(r"(?i)(^|/)(brand[^/]*|design|style-?guide[^/]*)\.(md|html)$")
+ICON_RE = re.compile(r"(?i)(AppIcon[^/]*\.appiconset/|/mipmap-[^/]+/ic_launcher[^/]*\.png$|(^|/)favicon[^/]*\.(svg|png|ico)$"
+                     r"|(^|/)(logo|icon|mark)[^/]*\.(svg|png)$)")
+COLOR_NAME_RE = re.compile(r"(?i)(accent|primary|brand|secondary|bg|background|fg|foreground|surface|text|ink|tint)")
+CSS_VAR_RE = re.compile(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})\b")
+KV_HEX_RE = re.compile(r"""['"]?([\w-]+)['"]?\s*:\s*['"](#[0-9a-fA-F]{3,8})['"]""")
+XML_COLOR_RE = re.compile(r'<color\s+name="([^"]+)"\s*>\s*(#[0-9a-fA-F]{3,8})\s*<')
+FONT_DECL_RE = re.compile(r"(?i)(?:font-family|--[\w-]*(?:font|sans|serif|mono)[\w-]*)\s*:\s*([^;{}]+)")
+# a brand-kit table row: "| Accent | `#00ff41` | …" -> ("Accent", "#00ff41")
+MD_HEX_RE = re.compile(r"^\W*([A-Za-z][\w /-]{0,40}?)\s*[|:*`-]+\s*`?(#[0-9a-fA-F]{6})\b")
+DOC_RE = re.compile(r"(?i)^(readme|changelog|spec|values|architecture|history|features|faq)[^/]*\.(md|txt|rst)$")
+STORE_URL_RE = re.compile(r"https://(?:apps\.apple\.com/[^\s)\"'>]+|play\.google\.com/store/apps/details\?id=[\w.]+"
+                          r"|chromewebstore\.google\.com/[^\s)\"'>]+|marketplace\.visualstudio\.com/items\?itemName=[\w.-]+)")
+
+
+def _git(root: Path, *args: str) -> str | None:
+    git = tool("git")
+    if not git:
+        return None
+    try:
+        r = subprocess.run([git, "-C", str(root), *args], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _repo_files(root: Path, is_git: bool) -> tuple[list[str], bool]:
+    """Relative POSIX paths, sorted; tracked + untracked-but-not-ignored when git is there."""
+    files: list[str] = []
+    out = _git(root, "ls-files", "-co", "--exclude-standard") if is_git else None
+    if out is not None:
+        files = [f for f in out.splitlines() if f and not any(p in SKIP_DIRS for p in f.split("/")[:-1])]
+    else:
+        for dirpath, dirnames, names in os.walk(root):
+            dirnames[:] = sorted(n for n in dirnames if n not in SKIP_DIRS)
+            rel = Path(dirpath).relative_to(root)
+            files += [(rel / n).as_posix() for n in names]
+            if len(files) > CONTEXT_MAX_FILES:
+                break
+    files = sorted(set(files))
+    return files[:CONTEXT_MAX_FILES], len(files) > CONTEXT_MAX_FILES
+
+
+def _read(root: Path, rel: str, limit: int = 400_000) -> str:
+    try:
+        p = root / rel
+        if p.is_symlink() or not p.is_file() or p.stat().st_size > limit:
+            return ""
+        return p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _https(remote: str | None) -> str | None:
+    if not remote:
+        return None
+    m = re.match(r"^(?:git@|ssh://git@)([^:/]+)[:/](.+?)(?:\.git)?/?$", remote)
+    if m:
+        return f"https://{m.group(1)}/{m.group(2)}"
+    m = re.match(r"^https?://(?:[^@/]+@)?(.+?)(?:\.git)?/?$", remote)
+    return f"https://{m.group(1)}" if m else None
+
+
+def _hex(c: str) -> str:
+    c = c.lower()
+    return "#" + "".join(ch * 2 for ch in c[1:]) if len(c) == 4 else c
+
+
+def _colorset(text: str) -> str | None:
+    try:
+        comps = json.loads(text)["colors"][0]["color"]["components"]
+        rgb = []
+        for k in ("red", "green", "blue"):
+            v = str(comps[k])
+            n = int(v, 16) if v.lower().startswith("0x") else (round(float(v) * 255) if "." in v or float(v) <= 1 else int(v))
+            rgb.append(max(0, min(255, n)))
+        return "#{:02x}{:02x}{:02x}".format(*rgb)
+    except (ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
+def _version(root: Path, files: set[str]) -> dict | None:
+    probes = [("package.json", lambda t: json.loads(t).get("version")),
+              ("pyproject.toml", lambda t: (re.search(r'(?m)^version\s*=\s*"([^"]+)"', t) or [None, None])[1]),
+              ("Cargo.toml", lambda t: (re.search(r'(?m)^version\s*=\s*"([^"]+)"', t) or [None, None])[1]),
+              ("pubspec.yaml", lambda t: (re.search(r"(?m)^version:\s*([^\s#]+)", t) or [None, None])[1]),
+              ("VERSION", lambda t: t.strip().splitlines()[0] if t.strip() else None)]
+    for name, get in probes:
+        if name in files:
+            try:
+                v = get(_read(root, name))
+            except (ValueError, AttributeError, TypeError):
+                v = None
+            if v:
+                return {"value": str(v), "source": name}
+    for f in sorted(files):
+        if f.endswith("Info.plist"):
+            m = re.search(r"<key>CFBundleShortVersionString</key>\s*<string>([^<$]+)</string>", _read(root, f))
+            if m:
+                return {"value": m.group(1), "source": f}
+    return None
+
+
+def cmd_context(start: Path) -> dict:
+    start = start.resolve()
+    if not start.is_dir():
+        raise KitError(f"{start} is not a folder", "run `context` from the product's repo, or pass its path")
+    top = _git(start, "rev-parse", "--show-toplevel")
+    is_git = bool(top)
+    root = Path(top).resolve() if top else start
+    files, truncated = _repo_files(root, is_git)
+    fset = set(files)
+    markers = [f for f in files if "/" not in f and (DOC_RE.match(f) or f in (
+        "package.json", "pyproject.toml", "Cargo.toml", "pubspec.yaml", "go.mod", "Makefile", "index.html"))]
+    markers += [f for f in files if f.startswith(("fastlane/", "metadata/")) or f.endswith(".xcodeproj/project.pbxproj")][:1]
+    if not is_git and not markers:
+        return {"ok": True, "repo": None, "git": False, "note": "not a repo: no git and no project files here, so the "
+                "flow is unchanged (sources come from the user and the live page)", "files_scanned": len(files)}
+
+    # store listing text, per locale folder
+    store: dict[str, dict] = {}
+    links: list[dict] = []
+    for f in files:
+        parent, name = f.rsplit("/", 1) if "/" in f else ("", f)
+        if name in STORE_FILES:
+            entry = store.setdefault(parent, {"dir": parent, "locale": parent.rsplit("/", 1)[-1], "files": []})
+            entry["files"].append(name)
+        elif name in STORE_LINK_FILES and (url := _read(root, f, 2000).strip()).startswith("http"):
+            links.append({"kind": name[:-4], "url": url.split()[0], "source": f})
+    # screenshot folders (images grouped by folder); SVGs and "mock" paths flagged as possible mock-ups
+    shots: dict[str, dict] = {}
+    for f in files:
+        parent = f.rsplit("/", 1)[0] if "/" in f else ""
+        if Path(f).suffix.lower() in IMAGE_EXT and SHOT_DIR_RE.search(parent) and not ICON_RE.search(f):
+            s = shots.setdefault(parent, {"dir": parent, "images": 0, "svg": 0})
+            s["images"] += 1
+            s["svg"] += f.lower().endswith(".svg")
+    for s in shots.values():
+        s["possibly_mockup"] = bool(s["svg"]) or "mock" in s["dir"].lower()
+    # page source in the repo
+    page = [f for f in files if f in PAGE_FILES or (f.split("/")[0] in PAGE_DIRS and f.endswith(PAGE_FILES)
+                                                    and f.count("/") <= 2)]
+    brand_docs = [f for f in files if BRAND_DOC_RE.search(f) and f.count("/") <= 2]
+    # brand: icons, colour candidates, brand docs, fonts with their licence. The page source and brand files come
+    # first and give every hex custom property; elsewhere only names that read like a brand role count.
+    icons = sorted({re.sub(r"(AppIcon[^/]*\.appiconset)/.*", r"\1", f) for f in files if ICON_RE.search(f)})
+    first = page + [f for f in brand_docs if f not in page]
+    first_set = set(first)
+    page_dirs = {f.split("/")[0] + "/" for f in page if "/" in f}
+    near = [f for f in files if f not in first_set and f.startswith(tuple(page_dirs))] if page_dirs else []
+    near_set = set(near)
+    colors: list[dict] = []
+    families: list[dict] = []
+    for f in first + near + [f for f in files if f not in first_set and f not in near_set]:
+        low = f.lower()
+        if low.endswith(".colorset/contents.json"):
+            hexv = _colorset(_read(root, f, 50_000))
+            if hexv:
+                colors.append({"name": f.split("/")[-2][:-9], "value": hexv, "source": f})
+            continue
+        if low.endswith(("colors.xml",)):
+            pats = [XML_COLOR_RE]
+        elif re.search(r"(^|/)tailwind\.config\.(js|cjs|mjs|ts)$", low) or low.endswith(("theme.json", "tokens.json")):
+            pats = [KV_HEX_RE]
+        elif low.endswith((".css", ".scss", ".html")) and (f.count("/") <= 3 or f in first_set or f in near_set):
+            pats = [CSS_VAR_RE]
+        elif f in first_set and low.endswith(".md"):
+            pats = [MD_HEX_RE]
+        else:
+            continue
+        for ln, line in enumerate(_read(root, f).splitlines(), 1):
+            for pat in pats:
+                for name, val in pat.findall(line):
+                    if f in first_set or COLOR_NAME_RE.search(name):
+                        colors.append({"name": name, "value": _hex(val), "source": f"{f}:{ln}"})
+            if f in first_set:
+                for m in FONT_DECL_RE.finditer(line):
+                    fam = m.group(1).split(",")[0].strip().strip("'\"")
+                    if fam and not fam.startswith(("var(", "-", "inherit", "ui-")):
+                        families.append({"family": fam, "source": f"{f}:{ln}"})
+    seen, uniq = set(), []
+    for c in colors:
+        if (c["name"], c["value"]) not in seen:
+            seen.add((c["name"], c["value"]))
+            uniq.append(c)
+    fams, seen_f = [], set()
+    for x in families:
+        if x["family"].lower() not in seen_f:
+            seen_f.add(x["family"].lower())
+            fams.append(x)
+    fonts = []
+    for f in files:
+        if Path(f).suffix.lower() in FONT_EXT:
+            d = f.rsplit("/", 1)[0] if "/" in f else ""
+            lic = [g for g in files if (g.rsplit("/", 1)[0] if "/" in g else "") in (d, d.rsplit("/", 1)[0] if "/" in d else "")
+                   and re.search(r"(?i)(^|/)(ofl|license|licence)[^/]*$", g)]
+            fonts.append({"file": f, "license": lic[0] if lic else None})
+    # release context
+    tag = _git(root, "describe", "--tags", "--abbrev=0") if is_git else None
+    changelog = [f for f in files if "/" not in f and f.lower().startswith(("changelog", "history", "releases"))]
+    # links
+    remote = _git(root, "remote", "get-url", "origin") if is_git else None
+    if "package.json" in fset:
+        try:
+            pj = json.loads(_read(root, "package.json"))
+            if isinstance(pj.get("homepage"), str):
+                links.append({"kind": "homepage", "url": pj["homepage"], "source": "package.json"})
+        except ValueError:
+            pj = {}
+    else:
+        pj = {}
+    for name in ("pyproject.toml", "Cargo.toml"):
+        for m in re.finditer(r'(?mi)^(homepage|documentation|repository)\s*=\s*"(https?://[^"]+)"', _read(root, name)):
+            links.append({"kind": m.group(1).lower(), "url": m.group(2), "source": name})
+    for f in [f for f in files if "/" not in f and f.lower().startswith("readme")]:
+        for ln, line in enumerate(_read(root, f).splitlines(), 1):
+            for url in STORE_URL_RE.findall(line):
+                links.append({"kind": "store", "url": url, "source": f"{f}:{ln}"})
+    # docs, agent rules, how to run, earlier runs
+    docs = [f for f in files if "/" not in f and DOC_RE.match(f)]
+    docs += [f for f in files if f.startswith("docs/") and f.endswith(".md") and f.count("/") == 1]
+    rules = [f for f in AGENT_RULES if f in fset]
+    run_how = [f"npm run {k}" for k in sorted((pj.get("scripts") or {}))] if isinstance(pj.get("scripts"), dict) else []
+    if "Makefile" in fset:
+        run_how += [f"make {t}" for t in re.findall(r"(?m)^([A-Za-z][\w-]*):(?!=)", _read(root, "Makefile"))]
+    runs = []
+    for f in files:
+        m = re.match(r"^marketing-video/([^/]+)/brief\.md$", f)
+        if m:
+            brief = _read(root, f)
+            runs.append({"dir": f"marketing-video/{m.group(1)}", "approved": bool(re.search(r"(?m)^Approved:\s*\S", brief)
+                         and not re.search(r"(?mi)^Approved:\s*(pending|\(pending)", brief)),
+                         "has_publish": f"marketing-video/{m.group(1)}/PUBLISH.md" in fset,
+                         "has_facts": f"marketing-video/{m.group(1)}/product-facts.md" in fset})
+
+    def cap(xs: list) -> list:
+        return xs[:CONTEXT_LIST_CAP]
+
+    return {
+        "ok": True, "repo": str(root), "git": is_git, "files_scanned": len(files), "truncated": truncated,
+        "project_base": str(root / "marketing-video"),
+        "agent_rules": rules,
+        "store_text": cap(sorted(store.values(), key=lambda e: e["dir"])),
+        "screenshots": cap(sorted(shots.values(), key=lambda s: s["dir"])),
+        "page_source": cap(page),
+        "brand": {"icons": cap(icons), "colors": cap(uniq), "font_families": cap(fams), "docs": cap(brand_docs),
+                  "fonts": cap(fonts)},
+        "release": {"version": _version(root, fset), "latest_tag": tag, "changelog": changelog},
+        "links": {"remote": _https(remote), "found": cap(links)},
+        "docs": cap(docs),
+        "run": cap(run_how),
+        "earlier_runs": runs,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("preflight")
+    sub.add_parser("context").add_argument("dir", type=Path, nargs="?", default=Path("."))
     for name in ("init", "voice", "render", "x", "check"):
         sp = sub.add_parser(name)
         sp.add_argument("dir", type=Path)
@@ -907,6 +1188,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.cmd == "preflight":
             res = preflight()
+        elif a.cmd == "context":
+            res = cmd_context(a.dir)
         elif a.cmd == "init":
             res = cmd_init(a.dir)
         elif a.cmd == "voice":

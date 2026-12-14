@@ -133,8 +133,21 @@ class BoardTests(unittest.TestCase):
     def test_init_keeps_existing_files(self):
         (self.d / "scenes.html").write_text("mine", encoding="utf-8")
         res = mvideo.cmd_init(self.d)
-        self.assertEqual(res["created"], ["storyboard.json"])
+        self.assertEqual(res["created"], ["storyboard.json", ".gitignore"])
         self.assertEqual((self.d / "scenes.html").read_text(encoding="utf-8"), "mine")
+
+    def test_init_writes_a_gitignore_for_the_large_files_and_keeps_one_that_exists(self):
+        mvideo.cmd_init(self.d)
+        ignored = (self.d / ".gitignore").read_text(encoding="utf-8").split()
+        for name in ("audio/", "out/", "work/", "voice.wav"):
+            self.assertIn(name, ignored)
+        for plan in ("brief.md", "storyboard.json", "scenes.html", "PUBLISH.md", "product-facts.md"):
+            self.assertNotIn(plan, ignored)
+        other = Path(tempfile.mkdtemp(dir=self.d))
+        (other / ".gitignore").write_text("mine\n", encoding="utf-8")
+        res = mvideo.cmd_init(other)
+        self.assertIn(".gitignore", res["kept"])
+        self.assertEqual((other / ".gitignore").read_text(encoding="utf-8"), "mine\n")
 
     def test_template_board_matches_template_scenes(self):
         board = json.loads((mvideo.TEMPLATE / "storyboard.json").read_text(encoding="utf-8"))
@@ -894,6 +907,174 @@ class CheckGuardTests(unittest.TestCase):
         self.assertAlmostEqual(res["lead"], onset)
         self.assertAlmostEqual(res["words"][0]["start"], round(0.3 - onset, 3))
         self.assertLess(res["duration"], 0.9 - 0.2)
+
+
+GIT = shutil.which("git")
+
+
+def write(root: Path, files: dict) -> None:
+    for rel, body in files.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(body, bytes):
+            p.write_bytes(body)
+        else:
+            p.write_text(body, encoding="utf-8")
+
+
+def git(root: Path, *args: str) -> None:
+    subprocess.run([str(GIT), "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com",
+                    "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 16
+
+
+class ContextTest(unittest.TestCase):
+    """`context` on fixture repos: a fastlane iOS app, a web app with a site folder, a bare CLI, an empty folder."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="mv-ctx-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        # the temp folder may sit inside some other git repo: keep git's discovery inside the fixtures
+        env = mock.patch.dict(os.environ, {"GIT_CEILING_DIRECTORIES": str(self.tmp.resolve())})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def snapshot(self, root: Path) -> dict:
+        return {p.relative_to(root).as_posix(): p.stat().st_mtime_ns for p in sorted(root.rglob("*"))
+                if ".git" not in p.relative_to(root).parts}
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_fastlane_ios_app(self):
+        root = self.tmp / "tally"
+        write(root, {
+            "README.md": "# Tally\n\n[Download](https://apps.apple.com/app/tally/id123456789)\n",
+            "fastlane/metadata/en-US/name.txt": "Tally\n",
+            "fastlane/metadata/en-US/subtitle.txt": "Count anything\n",
+            "fastlane/metadata/en-US/description.txt": "Tap to count.\n",
+            "fastlane/metadata/en-US/release_notes.txt": "Widgets.\n",
+            "fastlane/metadata/en-US/marketing_url.txt": "https://tally.example.com\n",
+            "fastlane/metadata/fr-FR/name.txt": "Tally\n",
+            "fastlane/screenshots/en-US/1_iphone.png": PNG,
+            "fastlane/screenshots/en-US/2_iphone.png": PNG,
+            "Tally/Info.plist": "<plist><dict><key>CFBundleShortVersionString</key>\n<string>2.3.0</string></dict></plist>",
+            "Tally/Assets.xcassets/AppIcon.appiconset/Contents.json": "{}",
+            "Tally/Assets.xcassets/AppIcon.appiconset/icon-1024.png": PNG,
+            "Tally/Assets.xcassets/AccentColor.colorset/Contents.json": json.dumps(
+                {"colors": [{"color": {"components": {"red": "0x33", "green": "0.400", "blue": "1.000", "alpha": "1"}}}]}),
+        })
+        git(root, "init", "-q")
+        git(root, "remote", "add", "origin", "git@github.com:acme/tally.git")
+        git(root, "add", "-A")
+        git(root, "commit", "-qm", "init")
+        git(root, "tag", "v2.3.0")
+        before = self.snapshot(root)
+        ctx = mvideo.cmd_context(root / "Tally")  # from a subfolder: the repo root is found
+        self.assertEqual(self.snapshot(root), before, "context must not write")
+        self.assertEqual(ctx["repo"], str(root.resolve()))
+        self.assertTrue(ctx["git"])
+        self.assertEqual(ctx["project_base"], str(root.resolve() / "marketing-video"))
+        en = [s for s in ctx["store_text"] if s["locale"] == "en-US"][0]
+        self.assertEqual(en["dir"], "fastlane/metadata/en-US")
+        self.assertEqual(sorted(en["files"]), ["description.txt", "name.txt", "release_notes.txt", "subtitle.txt"])
+        self.assertIn("fr-FR", [s["locale"] for s in ctx["store_text"]])
+        self.assertEqual(ctx["screenshots"], [{"dir": "fastlane/screenshots/en-US", "images": 2, "svg": 0,
+                                               "possibly_mockup": False}])
+        self.assertIn("Tally/Assets.xcassets/AppIcon.appiconset", ctx["brand"]["icons"])
+        self.assertIn({"name": "AccentColor", "value": "#3366ff",
+                       "source": "Tally/Assets.xcassets/AccentColor.colorset/Contents.json"}, ctx["brand"]["colors"])
+        self.assertEqual(ctx["release"]["version"], {"value": "2.3.0", "source": "Tally/Info.plist"})
+        self.assertEqual(ctx["release"]["latest_tag"], "v2.3.0")
+        self.assertEqual(ctx["links"]["remote"], "https://github.com/acme/tally")
+        kinds = {(x["kind"], x["url"]) for x in ctx["links"]["found"]}
+        self.assertIn(("marketing_url", "https://tally.example.com"), kinds)
+        self.assertIn(("store", "https://apps.apple.com/app/tally/id123456789"), kinds)
+        self.assertEqual(ctx, mvideo.cmd_context(root), "same repo, same answer")
+
+    def test_web_app_with_site_folder_no_git(self):
+        root = self.tmp / "brewlog"
+        write(root, {
+            "package.json": json.dumps({"name": "brewlog", "version": "1.4.0", "homepage": "https://brewlog.example.com",
+                                        "scripts": {"dev": "vite", "build": "vite build"}}),
+            "README.md": "# Brewlog\n",
+            "CHANGELOG.md": "## 1.4.0\n",
+            "AGENTS.md": "rules\n",
+            "website/index.html": "<style>:root{\n  --ink: #222222;\n  --accent: #FF6600;\n  --sans: 'Inter', system-ui;\n}</style>",
+            "website/screenshots/recipes.png": PNG,
+            "website/screenshots/flow.svg": "<svg/>",
+            "website/fonts/Inter.woff2": b"wOF2",
+            "website/fonts/OFL.txt": "SIL Open Font License",
+            "tailwind.config.js": "module.exports = { theme: { colors: { primary: '#123456', gray: '#999999' } } }",
+            "docs/brand.md": "| Accent | `#ff6600` | CTAs |\n",
+            "public/favicon.svg": "<svg/>",
+            "node_modules/pkg/logo.png": PNG,
+            "marketing-video/launch/brief.md": "# brief\n\nApproved: 2026-12-01, \"go\"\n",
+            "marketing-video/launch/PUBLISH.md": "copy\n",
+            "marketing-video/draft/brief.md": "# brief\n\nApproved: pending\n",
+        })
+        ctx = mvideo.cmd_context(root)
+        self.assertFalse(ctx["git"])
+        self.assertEqual(ctx["page_source"], ["website/index.html"])
+        self.assertEqual(ctx["brand"]["colors"][:2], [
+            {"name": "--ink", "value": "#222222", "source": "website/index.html:2"},
+            {"name": "--accent", "value": "#ff6600", "source": "website/index.html:3"}])
+        values = {(c["name"], c["value"]) for c in ctx["brand"]["colors"]}
+        self.assertIn(("primary", "#123456"), values)
+        self.assertIn(("Accent", "#ff6600"), values)
+        self.assertNotIn(("gray", "#999999"), values, "outside the page and brand files, only brand-role names count")
+        self.assertEqual(ctx["brand"]["font_families"], [{"family": "Inter", "source": "website/index.html:4"}])
+        self.assertEqual(ctx["brand"]["fonts"], [{"file": "website/fonts/Inter.woff2", "license": "website/fonts/OFL.txt"}])
+        self.assertIn("docs/brand.md", ctx["brand"]["docs"])
+        self.assertEqual(ctx["screenshots"], [{"dir": "website/screenshots", "images": 2, "svg": 1, "possibly_mockup": True}])
+        self.assertIn("public/favicon.svg", ctx["brand"]["icons"])
+        self.assertFalse(any("node_modules" in i for i in ctx["brand"]["icons"]))
+        self.assertEqual(ctx["release"]["version"], {"value": "1.4.0", "source": "package.json"})
+        self.assertEqual(ctx["agent_rules"], ["AGENTS.md"])
+        self.assertEqual(ctx["run"], ["npm run build", "npm run dev"])
+        self.assertIn({"kind": "homepage", "url": "https://brewlog.example.com", "source": "package.json"},
+                      ctx["links"]["found"])
+        self.assertEqual(ctx["earlier_runs"], [
+            {"dir": "marketing-video/draft", "approved": False, "has_publish": False, "has_facts": False},
+            {"dir": "marketing-video/launch", "approved": True, "has_publish": True, "has_facts": False}])
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_cli_with_only_readme_and_changelog(self):
+        root = self.tmp / "logsnap"
+        write(root, {"README.md": "# logsnap\n", "CHANGELOG.md": "## 1.1.0\n"})
+        git(root, "init", "-q")
+        ctx = mvideo.cmd_context(root)
+        self.assertTrue(ctx["git"])
+        self.assertEqual(ctx["docs"], ["CHANGELOG.md", "README.md"])
+        self.assertEqual(ctx["release"], {"version": None, "latest_tag": None, "changelog": ["CHANGELOG.md"]})
+        for key in ("store_text", "screenshots", "page_source", "earlier_runs"):
+            self.assertEqual(ctx[key], [], key)
+        self.assertIsNone(ctx["links"]["remote"])
+
+    def test_empty_folder_is_not_a_repo(self):
+        empty = self.tmp / "empty"
+        empty.mkdir()
+        ctx = mvideo.cmd_context(empty)
+        self.assertIsNone(ctx["repo"])
+        self.assertIn("not a repo", ctx["note"])
+        self.assertEqual(list(empty.iterdir()), [])
+
+    def test_cli_entry_point(self):
+        write(self.tmp / "p", {"README.md": "# p\n"})
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out):
+            self.assertEqual(mvideo.main(["context", str(self.tmp / "p")]), 0)
+        self.assertEqual(json.loads(out.getvalue())["docs"], ["README.md"])
+        err = io.StringIO()
+        with mock.patch("sys.stderr", err):
+            self.assertEqual(mvideo.main(["context", str(self.tmp / "missing")]), 1)
+        self.assertIn("Fix:", err.getvalue())
+
+    def test_https_form_of_remotes(self):
+        self.assertEqual(mvideo._https("git@github.com:o/r.git"), "https://github.com/o/r")
+        self.assertEqual(mvideo._https("ssh://git@gitlab.com/g/s/r.git"), "https://gitlab.com/g/s/r")
+        self.assertEqual(mvideo._https("https://user:tok@github.com/o/r.git"), "https://github.com/o/r")
+        self.assertIsNone(mvideo._https(None))
 
 
 if __name__ == "__main__":
