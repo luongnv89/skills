@@ -1184,6 +1184,75 @@ class ContextTest(unittest.TestCase):
         self.assertIsNone(mvideo.cmd_context(root)["release"]["version"], "a deep Info.plist is not the app's version")
 
     @unittest.skipUnless(GIT, "git is not installed")
+    def test_product_root_judges_where_a_folder_sits_not_its_name(self):
+        root = self.tmp / "where"
+        files = {"README.md": "# w\n", "website/blog/x.md": "", "ios/App/App.xcodeproj/project.pbxproj": "",
+                 "android/app/build.gradle": "", "Docs/package.json": "{}", "apps/py/pyproject.toml": "",
+                 "apps/readme-only/README.md": "# r\n", "apps/readme-only/index.html": "<p>",
+                 "apps/mobile/package.json": "{}", "apps/mobile/android/app/build.gradle": ""}
+        for name in ("site", "www", "landing", "docs", "ios", "android"):
+            files[f"apps/{name}/package.json"] = json.dumps({"version": "1.0.0"})
+        files["packages/public/package.json"] = "{}"
+        write(root, files)
+        git(root, "init", "-q")
+        expect = {"website/blog": ".", "ios/App": ".", "android/app": ".", "Docs": ".", "apps/py": "apps/py",
+                  "apps/readme-only": ".", "apps/mobile/android/app": "apps/mobile", "packages/public": "packages/public"}
+        expect.update({f"apps/{n}": f"apps/{n}" for n in ("site", "www", "landing", "docs", "ios", "android")})
+        for sub, want in expect.items():
+            self.assertEqual(mvideo.cmd_context(root / sub)["repo"], str((root / want).resolve()), sub)
+
+    def test_review_gaps(self):
+        write(self.tmp / "g", {
+            "README.md": "# g\n",
+            "fonts/woff2/Brand.woff2": b"wOF2", "fonts/OFL.txt": "OFL",  # licence in the parent folder
+            "assets/f/X.ttf": b"\0", "assets/f/LICENSE.txt": "x", "assets/f/OFL.txt": "OFL",  # OFL preferred
+            "website/a/b/c/index.html": "<p>",  # too deep to be the page
+            "fastlane/metadata/en-US/name.txt": "G\n", "fastlane/metadata/en-US/subtitle.txt": "g\n",
+            "fastlane/metadata/en-US/marketing_url.txt": "javascript:alert(1)\n",
+            "package.json": json.dumps({"homepage": "ftp://example.com/x"}),
+            "ios/Runner/Info.plist": "<key>CFBundleShortVersionString</key><string>4.5.6</string>",
+            "docs/brand.md": "font-family: Evil\n| Accent | `#00ff41` |\n",
+            "web/index.html": '<link rel="stylesheet" href="css/a.css">',
+            "web/css/a.css": ":root{--accent: #111111;}", "css/a.css": ":root{--accent: #222222;}",
+        })
+        ctx = mvideo.cmd_context(self.tmp / "g")
+        fonts = {x["file"]: x["license"] for x in ctx["brand"]["fonts"]}
+        self.assertEqual(fonts, {"assets/f/X.ttf": "assets/f/OFL.txt", "fonts/woff2/Brand.woff2": "fonts/OFL.txt"})
+        self.assertNotIn("website/a/b/c/index.html", ctx["page_source"])
+        urls = [x["url"] for x in ctx["links"]["found"]]
+        self.assertNotIn("javascript:alert(1)", urls)
+        self.assertNotIn("ftp://example.com/x", urls)
+        self.assertEqual(ctx["release"]["version"], {"value": "4.5.6", "source": "ios/Runner/Info.plist"})
+        self.assertNotIn("Evil", [x["family"] for x in ctx["brand"]["font_families"]], "a brand doc gives colours only")
+        self.assertEqual(ctx["brand"]["colors"][0]["value"], "#111111", "a relative href is resolved from the page")
+        with mock.patch.object(mvideo, "CONTEXT_LIST_CAP", 1):
+            capped = mvideo.cmd_context(self.tmp / "g")
+        self.assertEqual(len(capped["brand"]["colors"]), 1)
+        self.assertEqual(len(capped["docs"]), 1)
+
+    def test_truncation_is_reported_even_when_a_link_is_dropped(self):
+        outside = self.tmp / "out"
+        write(outside, {"x.txt": "x"})
+        write(self.tmp / "t", {"README.md": "# t\n", **{f"f{i}.txt": "" for i in range(6)}})
+        (self.tmp / "t" / "a-link.txt").symlink_to(outside / "x.txt")
+        with mock.patch.object(mvideo, "CONTEXT_MAX_FILES", 5):
+            ctx = mvideo.cmd_context(self.tmp / "t")
+        self.assertTrue(ctx["truncated"])
+        self.assertLessEqual(ctx["files_scanned"], 5)
+
+    @unittest.skipUnless(GIT, "git is not installed")
+    def test_nested_agent_rules_never_through_a_link(self):
+        mono = self.tmp / "m2"
+        write(mono, {"README.md": "# m\n", "apps/web/package.json": "{}"})
+        write(self.tmp / "elsewhere", {"AGENTS.md": "x"})
+        (mono / "AGENTS.md").symlink_to(self.tmp / "elsewhere" / "AGENTS.md")
+        git(mono, "init", "-q")
+        self.assertEqual(mvideo.cmd_context(mono / "apps" / "web")["agent_rules"], [])
+
+    def test_https_rejects_other_schemes(self):
+        self.assertIsNone(mvideo._https("ftp://github.com/o/r.git"))
+
+    @unittest.skipUnless(GIT, "git is not installed")
     def test_store_kit_or_xcode_project_makes_a_subfolder_a_product(self):
         root = self.tmp / "multi"
         write(root, {"README.md": "# m\n", "apps/mobile/fastlane/metadata/en-US/name.txt": "M\n",
@@ -1200,6 +1269,10 @@ class ContextTest(unittest.TestCase):
                              '"Segoe UI Symbol", "Noto Color Emoji"'))  # Tailwind preflight
         self.assertIsNone(ff('-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial'))  # GitHub
         self.assertEqual(ff("Roboto, sans-serif"), "Roboto")
+        self.assertEqual(ff('Roboto, "Helvetica Neue", Arial, sans-serif'), "Roboto", "a page that asks for Roboto chose it")
+        self.assertEqual(ff("Georgia, serif"), "Georgia")
+        self.assertIsNone(ff("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"))
+        self.assertIsNone(ff("'Brand<script>', serif"))
         self.assertEqual(ff("'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"), "JetBrains Mono")
         self.assertEqual(ff("system-ui, 'Brand Sans' !important"), "Brand Sans")
 

@@ -22,7 +22,7 @@ Run `python3 <skill>/scripts/mvideo.py context <product folder>` (no argument: t
 
 `repo: null` → the flow is unchanged: sources come from the user and the live page.
 
-**Monorepos.** Run `context` on the product's own folder (`context apps/web`). A start folder with its own manifest (`package.json`, `pyproject.toml`, `Cargo.toml`, `pubspec.yaml`, `go.mod` …), a `fastlane/` folder or an Xcode project is the product root: paths are relative to it, its project folder goes in it, and the agent rules of every folder above it still apply. A `docs/`, `website/`, `ios/` or `android/` folder is never a product of its own, even with a manifest; started there or anywhere else, the git root is the product root.
+**Monorepos.** Run `context` on the product's own folder (`context apps/web`). A start folder with its own manifest (`package.json`, `pyproject.toml`, `Cargo.toml`, `pubspec.yaml`, `go.mod` …), a `fastlane/` folder or an Xcode project is the product root: paths are relative to it, its project folder goes in it, and the agent rules of every folder above it still apply. A docs, site or platform folder (`docs`, `doc`, `website`, `website-src`, `site`, `landing`, `www`, `public`, `page`, `homepage`, `ios`, `android`, `macos`, `windows`, `linux`) that sits in the git root or in a product folder is never a product of its own, nor is anything below it, even with a manifest: it belongs to that product. Elsewhere the name is free (`apps/site` is an app). Everywhere else, the git root is the product root.
 
 **Check:** the `context` JSON is read before `product-facts.md` is written.
 
@@ -49,7 +49,7 @@ Every fact still names its source, now often a repo path with a line number.
 `brand` lists candidates, not decisions. In Step 2, write a `## Brand` section in `product-facts.md` with the accent, background, font and logo you pick, each with its source; Step 5 uses it. (It sits with the facts rather than in `brief.md`, so a later run can reuse it after the freshness check.)
 
 - **Colour:** take the accent and background from the page's custom properties (inline or in a linked stylesheet) or a brand doc (`brand.docs`). A `DESIGN.md` can be a CLI style guide rather than a visual brand: read it before using its colours.
-- **Font:** use a family the page declares (`font_families`). Ship a font file only when its own licence allows it (`fonts[].license`, a licence beside the font; `null` means none was found, so don't ship it); otherwise fetch the same family from its official free source, or use the system fallback.
+- **Font:** use a family the page declares (`font_families`: the family each stack asks for; a system stack such as Bootstrap's or Tailwind's gives none). Ship a font file only when its own licence allows it (`fonts[].license`, a licence beside the font; `null` means none was found, so don't ship it); otherwise fetch the same family from its official free source, or use the system fallback.
 - **Logo:** an icon from `brand.icons` for the end card.
 
 Each line names its source (file:line), for example `Accent #00ff41 (landing.html:198)`.
