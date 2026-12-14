@@ -917,7 +917,7 @@ PROJECT_MARKERS = ("package.json", "pyproject.toml", "Cargo.toml", "pubspec.yaml
 # what makes a subfolder a product of its own (an app in a monorepo): a manifest or a store kit, never a README,
 # an index.html or a Makefile, which docs/ and website/ folders carry too
 PRODUCT_MANIFESTS = ("package.json", "pyproject.toml", "Cargo.toml", "pubspec.yaml", "go.mod", "Package.swift",
-                     "build.gradle", "build.gradle.kts", "setup.py", "composer.json", "Gemfile")
+                     "setup.py", "composer.json", "Gemfile")
 PAGE_DIRS = ("website", "website-src", "site", "landing", "www", "web", "docs", "public", "page", "homepage")
 PAGE_FILES = ("index.html", "landing.html", "home.html")
 AGENT_RULE_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md",
@@ -943,7 +943,7 @@ FONT_SYSTEM = {"segoe ui", "helvetica neue", "helvetica", "arial", "noto sans", 
 # folders that are never a product of their own when they sit in the git root or in a product folder (a docs
 # site's package.json, a Jekyll Gemfile, the platform halves of one app); elsewhere (apps/site) the name is free
 NEVER_PRODUCT_DIRS = {"docs", "doc", "website", "website-src", "site", "landing", "www", "public", "page", "homepage",
-                      "ios", "android", "macos", "windows", "linux", "iosapp", "androidapp"}
+                      "ios", "android", "macos", "windows", "linux", "iosapp", "androidapp", "buildsrc", "build-logic"}
 # a brand-kit table row: "| Accent | `#00ff41` | …" -> ("Accent", "#00ff41")
 MD_HEX_RE = re.compile(r"^\W{0,10}([A-Za-z][\w /-]{0,40}?)\s{0,20}[|:*`-]{1,10}\s{0,20}`?(#[0-9a-fA-F]{6})\b")
 LINK_CSS_RE = re.compile(r"""<link\b[^>]{0,300}?href=["']([^"'#?]{1,200}\.css)(?:[?#][^"']{0,100})?["']""", re.I)
@@ -1151,7 +1151,7 @@ def _has_product_marker(d: Path) -> bool:
     """A manifest, a store kit or an Xcode project. For Gradle the settings file marks the build (a bare
     app/build.gradle is a module of the Android project above it, not a product)."""
     try:
-        if any((d / m).is_file() for m in PRODUCT_MANIFESTS if not m.startswith("build.gradle")):
+        if any((d / m).is_file() for m in PRODUCT_MANIFESTS):
             return True
         if any((d / s).is_file() for s in ("settings.gradle", "settings.gradle.kts")):
             return True

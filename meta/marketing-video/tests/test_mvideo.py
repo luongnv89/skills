@@ -1215,9 +1215,10 @@ class ContextTest(unittest.TestCase):
                      "tools/legacy/build.gradle": "", "tools/legacy/settings.gradle": "",
                      "tools/settings-only/settings.gradle.kts": "",
                      "iosApp/iosApp.xcodeproj/project.pbxproj": "", "androidApp/build.gradle.kts": "",
-                     "androidApp/fastlane/Fastfile": ""})
+                     "androidApp/fastlane/Fastfile": "", "build-logic/settings.gradle.kts": "",
+                     "buildSrc/build.gradle.kts": "", "buildSrc/settings.gradle.kts": ""})
         git(root, "init", "-q")
-        for sub in ("app", "app/src/main", "iosApp", "androidApp"):
+        for sub in ("app", "app/src/main", "iosApp", "androidApp", "build-logic", "buildSrc"):
             ctx = mvideo.cmd_context(root / sub)
             self.assertEqual(ctx["repo"], str(root.resolve()), sub)
             self.assertTrue(ctx["store_text"], sub)
