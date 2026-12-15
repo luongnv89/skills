@@ -1138,7 +1138,7 @@ class ContextTest(unittest.TestCase):
                                                       " --font-base: 16px;\n --font-text: 400;\n --font-heading: bold;\n"
                                                       " --font-stretch: ultra-condensed;\n}\n"),
             "scripts/website_templates/site.css": ":root{--muted: #777777}",
-            "scripts/website_templates/brand.scss": ":root{--surface: #111111}",
+            "scripts/website_templates/brand.scss": ":root{--zz-shade: #111111}",  # not a role name: counts as linked
             "scripts/tools/x.css": ":root{--bg: #333333}",  # same top folder, not the template's: not near
             "website/templates/index.html": "<h1>built</h1>",  # a built page and a template path: listed once
             "scripts/website_templates/page.html.j2": "{{ body }}",  # not an index/landing/home page
@@ -1153,13 +1153,15 @@ class ContextTest(unittest.TestCase):
         self.assertEqual(ctx["brand"]["colors"][0],
                          {"name": "--bg", "value": "#0a0a0a", "source": "scripts/website_templates/landing.css:2"})
         srcs = [c["source"].split(":")[0] for c in ctx["brand"]["colors"]]
+        self.assertIn(("--zz-shade", "#111111"), {(c["name"], c["value"]) for c in ctx["brand"]["colors"]})
         for beside in ("scripts/website_templates/site.css", "scripts/website_templates/brand.scss"):
             self.assertLess(srcs.index(beside), srcs.index("local-progress/index.html"))
         self.assertLess(srcs.index("local-progress/index.html"), srcs.index("scripts/tools/x.css"))
         self.assertEqual([x["family"] for x in ctx["brand"]["font_families"]], ["Fraunces", "Manrope"])
         for f in ("scripts/website_templates/page.html.j2", "src/components/Home.vue", "a/b/c/templates/index.njk",
                   "web/src/components/Home.vue", "web/components/Button/index.vue", "tests/fixtures/templates/index.html",
-                  ".github/ISSUE_TEMPLATE/index.html", "app/templates/emails/index.html", "contemplates/index.html"):
+                  ".github/ISSUE_TEMPLATE/index.html", "app/templates/emails/index.html", "contemplates/index.html",
+                  "templates-old/index.html", "Tests/templates/index.html"):
             self.assertFalse(mvideo._template_page(f), f)
         for f in ("src/pages/index.astro", "templates/home.hbs", "website/index.njk", "index.njk", "app/templates/index.html"):
             self.assertTrue(mvideo._template_page(f), f)
@@ -1168,6 +1170,14 @@ class ContextTest(unittest.TestCase):
                                "pages/fr/index.astro": "x", "pages/index.astro": "x"})
         self.assertEqual(mvideo.cmd_context(self.tmp / "u")["page_source"],
                          ["index.html", "pages/index.astro", "templates/index.njk", "pages/fr/index.astro"])
+        # stylesheets beside templates: the leading template's first, at most 8 in all
+        many = {f"app/templates/s{i}.css": f":root{{--k{i}: #00000{i}}}" for i in range(9)}
+        write(self.tmp / "v", {"README.md": "# v\n", "pages/index.astro": "x", "pages/site.css": ':root{--zz: #abcdef; --font: "Brand Sans"}',
+                               "app/templates/index.html": "x", **many})
+        v = mvideo.cmd_context(self.tmp / "v")["brand"]
+        self.assertEqual(v["font_families"][0]["family"], "Brand Sans")
+        self.assertEqual(v["colors"][0]["value"], "#abcdef")
+        self.assertEqual(sum(c["source"].startswith("app/templates/") for c in v["colors"]), 7)
 
     def test_linked_stylesheet_counts_like_the_page_and_font_noise_is_dropped(self):
         write(self.tmp / "s", {

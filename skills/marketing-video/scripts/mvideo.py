@@ -1277,9 +1277,13 @@ def cmd_context(start: Path) -> dict:
                 if css in fset and css not in linked:
                     linked.append(css)
                     break
-    # a stylesheet beside a page template counts like a linked one (the build copies it elsewhere); at most 8
-    linked += sorted(f for f in files if f not in linked and f.lower().endswith((".css", ".scss"))
-                     and any(_dir(f) == _dir(t) for t in templates))[:8]
+    # a stylesheet beside a page template counts like a linked one (the build copies it elsewhere): template by
+    # template in page order, so the leading page's own stylesheets come first; at most 8 in all
+    beside: list[str] = []
+    for t in templates:
+        beside += sorted(f for f in files if f not in linked and f not in beside and f.lower().endswith((".css", ".scss"))
+                         and _dir(f) == _dir(t))
+    linked += beside[:8]
     brand_docs = [f for f in files if BRAND_DOC_RE.search(f) and f.count("/") <= 2]
     # brand: the page, its stylesheets and the brand docs come first and give every hex custom property and the
     # font families; elsewhere only names that read like a brand role count
