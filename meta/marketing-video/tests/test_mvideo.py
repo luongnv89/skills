@@ -1135,8 +1135,12 @@ class ContextTest(unittest.TestCase):
             "scripts/website_templates/landing.css": (":root{\n --bg: #0a0a0a;\n --accent: #22c55e;\n"
                                                       ' --font-display: "Fraunces", Georgia, serif;\n'
                                                       ' --font-body: "Manrope", system-ui, sans-serif;\n'
-                                                      " --font-base: 16px;\n --font-text: 400;\n}\n"),
+                                                      " --font-base: 16px;\n --font-text: 400;\n --font-heading: bold;\n"
+                                                      " --font-stretch: ultra-condensed;\n}\n"),
             "scripts/website_templates/site.css": ":root{--muted: #777777}",
+            "scripts/website_templates/brand.scss": ":root{--surface: #111111}",
+            "scripts/tools/x.css": ":root{--bg: #333333}",  # same top folder, not the template's: not near
+            "website/templates/index.html": "<h1>built</h1>",  # a built page and a template path: listed once
             "scripts/website_templates/page.html.j2": "{{ body }}",  # not an index/landing/home page
             "scripts/build_website.py": "print('build')\n",
             "src/components/Home.vue": "<template/>",  # a component, not a page
@@ -1144,16 +1148,26 @@ class ContextTest(unittest.TestCase):
             "a/b/c/templates/index.njk": "too deep",
         })
         ctx = mvideo.cmd_context(self.tmp / "t")
-        self.assertEqual(ctx["page_source"], ["layouts/index.html", "scripts/website_templates/landing.html.j2"])
+        self.assertEqual(ctx["page_source"], ["website/templates/index.html", "layouts/index.html",
+                                              "scripts/website_templates/landing.html.j2"])
         self.assertEqual(ctx["brand"]["colors"][0],
                          {"name": "--bg", "value": "#0a0a0a", "source": "scripts/website_templates/landing.css:2"})
         srcs = [c["source"].split(":")[0] for c in ctx["brand"]["colors"]]
-        self.assertLess(srcs.index("scripts/website_templates/site.css"), srcs.index("local-progress/index.html"))
+        for beside in ("scripts/website_templates/site.css", "scripts/website_templates/brand.scss"):
+            self.assertLess(srcs.index(beside), srcs.index("local-progress/index.html"))
+        self.assertLess(srcs.index("local-progress/index.html"), srcs.index("scripts/tools/x.css"))
         self.assertEqual([x["family"] for x in ctx["brand"]["font_families"]], ["Fraunces", "Manrope"])
-        for f in ("scripts/website_templates/page.html.j2", "src/components/Home.vue", "a/b/c/templates/index.njk"):
+        for f in ("scripts/website_templates/page.html.j2", "src/components/Home.vue", "a/b/c/templates/index.njk",
+                  "web/src/components/Home.vue", "web/components/Button/index.vue", "tests/fixtures/templates/index.html",
+                  ".github/ISSUE_TEMPLATE/index.html", "app/templates/emails/index.html", "contemplates/index.html"):
             self.assertFalse(mvideo._template_page(f), f)
         for f in ("src/pages/index.astro", "templates/home.hbs", "website/index.njk", "index.njk", "app/templates/index.html"):
             self.assertTrue(mvideo._template_page(f), f)
+        # a built page leads; templates follow, shallowest first
+        write(self.tmp / "u", {"index.html": "<style>:root{--accent: #010101}</style>", "templates/index.njk": "x",
+                               "pages/fr/index.astro": "x", "pages/index.astro": "x"})
+        self.assertEqual(mvideo.cmd_context(self.tmp / "u")["page_source"],
+                         ["index.html", "pages/index.astro", "templates/index.njk", "pages/fr/index.astro"])
 
     def test_linked_stylesheet_counts_like_the_page_and_font_noise_is_dropped(self):
         write(self.tmp / "s", {

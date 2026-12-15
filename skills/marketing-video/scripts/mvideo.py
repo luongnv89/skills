@@ -925,6 +925,14 @@ PAGE_FILES = ("index.html", "landing.html", "home.html")
 TEMPLATE_EXT = (".j2", ".jinja", ".jinja2", ".njk", ".hbs", ".handlebars", ".liquid", ".mustache", ".ejs", ".pug",
                 ".astro", ".vue", ".svelte")
 TEMPLATE_DIR_RE = re.compile(r"(?i)(^|[-_.])(templates?|layouts?|pages)$")
+# folders whose index/landing/home template is never the product's page: components, tests and fixtures,
+# examples, e-mail templates, vendored code, GitHub issue and PR templates
+NOT_PAGE_DIRS = {"components", "component", "tests", "test", "__tests__", "fixtures", "fixture", "spec", "specs", "e2e",
+                 "examples", "example", "emails", "email", "mail", "mails", "third_party", "third-party", ".github"}
+# CSS keyword values a `--font-<role>` property can hold that are not a family (`--font-heading: bold`)
+FONT_KEYWORDS = {"normal", "bold", "bolder", "lighter", "italic", "oblique", "auto", "none", "swap", "block",
+                 "fallback", "optional", "small-caps", "all-small-caps", "condensed", "expanded", "medium", "small",
+                 "large", "smaller", "larger", "x-small", "x-large", "xx-small", "xx-large", "revert", "revert-layer"}
 AGENT_RULE_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md",
                     "CONTRIBUTING.md")
 BRAND_DOC_RE = re.compile(r"(?i)(^|/)(brand[^/]*|design|style-?guide[^/]*)\.(md|html)$")
@@ -1121,6 +1129,8 @@ def _template_page(f: str) -> bool:
     name = f.rsplit("/", 1)[-1].lower()
     parts = f.split("/")[:-1]
     in_tpl = any(TEMPLATE_DIR_RE.search(p) for p in parts)
+    if any(p.lower() in NOT_PAGE_DIRS for p in parts):
+        return False
     if not (name.endswith(TEMPLATE_EXT) or (in_tpl and name.endswith(".html"))) or len(parts) > 3 \
             or name.split(".", 1)[0] not in ("index", "landing", "home"):
         return False
@@ -1151,7 +1161,8 @@ def _font_family(value: str) -> str | None:
     system_stack = bool(named) and named[0].lower() in FONT_GENERIC
     for fam in parts:
         low = fam.lower()
-        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or low in FONT_GENERIC:
+        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or low in FONT_GENERIC \
+                or low in FONT_KEYWORDS:
             continue
         if system_stack and low in FONT_SYSTEM:
             continue
@@ -1248,7 +1259,7 @@ def cmd_context(start: Path) -> dict:
     # page source in the repo (built pages first, then page templates), and the local stylesheets it links
     page = [f for f in files if f in PAGE_FILES or (f.split("/")[0] in PAGE_DIRS and f.endswith(PAGE_FILES)
                                                     and f.count("/") <= 2)]
-    templates = [f for f in files if f not in page and _template_page(f)]
+    templates = sorted((f for f in files if f not in page and _template_page(f)), key=lambda f: (f.count("/"), f))
     page += templates
     linked: list[str] = []
     for f in page:
@@ -1259,16 +1270,16 @@ def cmd_context(start: Path) -> dict:
             top = f.split("/")[0] if "/" in f else ""
             path = href.lstrip("/")
             cands = ([f"{top}/{path}", path] if top else [path]) if href.startswith("/") else [f"{_dir(f)}/{href}"]
-            if f in templates:  # the build copies it elsewhere (assets/landing.css): look beside the template too
+            if f in templates:  # the build copies it elsewhere (assets/landing.css): the one beside the template leads
                 cands.append(f"{_dir(f)}/{href.rsplit('/', 1)[-1]}")
             for cand in cands:
                 css = os.path.normpath(cand).replace(os.sep, "/").lstrip("/")
                 if css in fset and css not in linked:
                     linked.append(css)
                     break
-    # a stylesheet beside a page template counts like a linked one
+    # a stylesheet beside a page template counts like a linked one (the build copies it elsewhere); at most 8
     linked += sorted(f for f in files if f not in linked and f.lower().endswith((".css", ".scss"))
-                     and any(_dir(f) == _dir(t) for t in templates))
+                     and any(_dir(f) == _dir(t) for t in templates))[:8]
     brand_docs = [f for f in files if BRAND_DOC_RE.search(f) and f.count("/") <= 2]
     # brand: the page, its stylesheets and the brand docs come first and give every hex custom property and the
     # font families; elsewhere only names that read like a brand role count
