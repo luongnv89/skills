@@ -920,6 +920,19 @@ PRODUCT_MANIFESTS = ("package.json", "pyproject.toml", "Cargo.toml", "pubspec.ya
                      "setup.py", "composer.json", "Gemfile")
 PAGE_DIRS = ("website", "website-src", "site", "landing", "www", "web", "docs", "public", "page", "homepage")
 PAGE_FILES = ("index.html", "landing.html", "home.html")
+# a page built from a template (Jinja, Nunjucks, Handlebars, Liquid, Astro, Vue, Svelte …): an index/landing/home
+# template in a site folder or a templates/layouts/pages folder, at most 3 folders deep
+TEMPLATE_EXT = (".j2", ".jinja", ".jinja2", ".njk", ".hbs", ".handlebars", ".liquid", ".mustache", ".ejs", ".pug",
+                ".astro", ".vue", ".svelte")
+TEMPLATE_DIR_RE = re.compile(r"(?i)(^|[-_.])(templates?|layouts?|pages)$")
+# folders whose index/landing/home template is never the product's page: components, tests and fixtures,
+# examples, e-mail templates, vendored code, GitHub issue and PR templates
+NOT_PAGE_DIRS = {"components", "component", "tests", "test", "__tests__", "fixtures", "fixture", "spec", "specs", "e2e",
+                 "examples", "example", "emails", "email", "mail", "mails", "third_party", "third-party", ".github"}
+# CSS keyword values a `--font-<role>` property can hold that are not a family (`--font-heading: bold`)
+FONT_KEYWORDS = {"normal", "bold", "bolder", "lighter", "italic", "oblique", "auto", "none", "swap", "block",
+                 "fallback", "optional", "small-caps", "all-small-caps", "condensed", "expanded", "medium", "small",
+                 "large", "smaller", "larger", "x-small", "x-large", "xx-small", "xx-large", "revert", "revert-layer"}
 AGENT_RULE_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md",
                     "CONTRIBUTING.md")
 BRAND_DOC_RE = re.compile(r"(?i)(^|/)(brand[^/]*|design|style-?guide[^/]*)\.(md|html)$")
@@ -930,7 +943,9 @@ COLOR_NAME_RE = re.compile(r"(?i)(accent|primary|brand|secondary|bg|background|f
 CSS_VAR_RE = re.compile(r"(--[\w-]{1,64})\s{0,8}:\s{0,8}(#[0-9a-fA-F]{3,8})\b")
 KV_HEX_RE = re.compile(r"""['"]?([A-Za-z][\w-]{0,63})['"]?\s{0,8}:\s{0,8}['"](#[0-9a-fA-F]{3,8})['"]""")
 XML_COLOR_RE = re.compile(r'<color\s{1,8}name="([^"]{1,64})"\s{0,8}>\s{0,8}(#[0-9a-fA-F]{3,8})\s{0,8}<')
-FONT_DECL_RE = re.compile(r"(?i)(?:font-family|--[\w-]{0,40}?(?:font|sans|serif|mono)(?:-family)?)\s{0,8}:\s{0,8}([^;{}]{1,200})")
+FONT_DECL_RE = re.compile(r"(?i)(?:font-family|--[\w-]{0,40}?(?:font|sans|serif|mono)"
+                          r"(?:-(?:family|display|body|heading|headings|title|text|ui|base|primary|secondary|sans|serif|mono"
+                          r"|code|brand|accent))?)\s{0,8}:\s{0,8}([^;{}]{1,200})")
 FONT_GENERIC = {"serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy", "inherit", "initial", "unset",
                 "emoji", "math", "fangsong", "ui-monospace", "ui-sans-serif", "ui-serif", "-apple-system",
                 "blinkmacsystemfont", "sfmono-regular"}
@@ -1109,6 +1124,19 @@ def _dir(f: str) -> str:
     return f.rsplit("/", 1)[0] if "/" in f else ""
 
 
+def _template_page(f: str) -> bool:
+    """An index/landing/home page template (`landing.html.j2`, `pages/index.astro`) in a site or templates folder."""
+    name = f.rsplit("/", 1)[-1].lower()
+    parts = f.split("/")[:-1]
+    in_tpl = any(TEMPLATE_DIR_RE.search(p) for p in parts)
+    if any(p.lower() in NOT_PAGE_DIRS for p in parts):
+        return False
+    if not (name.endswith(TEMPLATE_EXT) or (in_tpl and name.endswith(".html"))) or len(parts) > 3 \
+            or name.split(".", 1)[0] not in ("index", "landing", "home"):
+        return False
+    return not parts or parts[0] in PAGE_DIRS or in_tpl
+
+
 def _font_license(font: str, files: list[str]) -> str | None:
     """A licence next to the font, else in its parent folder; the repo's own root licence never counts for a font
     that lives in a subfolder."""
@@ -1133,7 +1161,8 @@ def _font_family(value: str) -> str | None:
     system_stack = bool(named) and named[0].lower() in FONT_GENERIC
     for fam in parts:
         low = fam.lower()
-        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or low in FONT_GENERIC:
+        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or low in FONT_GENERIC \
+                or low in FONT_KEYWORDS:
             continue
         if system_stack and low in FONT_SYSTEM:
             continue
@@ -1227,9 +1256,11 @@ def cmd_context(start: Path) -> dict:
             s["svg"] += f.lower().endswith(".svg")
     for s in shots.values():
         s["possibly_mockup"] = bool(s["svg"]) or bool(MOCK_DIR_RE.search(s["dir"]))
-    # page source in the repo, and the local stylesheets it links
+    # page source in the repo (built pages first, then page templates), and the local stylesheets it links
     page = [f for f in files if f in PAGE_FILES or (f.split("/")[0] in PAGE_DIRS and f.endswith(PAGE_FILES)
                                                     and f.count("/") <= 2)]
+    templates = sorted((f for f in files if f not in page and _template_page(f)), key=lambda f: (f.count("/"), f))
+    page += templates
     linked: list[str] = []
     for f in page:
         for href in LINK_CSS_RE.findall(_read(root, f)):
@@ -1239,18 +1270,28 @@ def cmd_context(start: Path) -> dict:
             top = f.split("/")[0] if "/" in f else ""
             path = href.lstrip("/")
             cands = ([f"{top}/{path}", path] if top else [path]) if href.startswith("/") else [f"{_dir(f)}/{href}"]
+            if f in templates:  # the build copies it elsewhere (assets/landing.css): the one beside the template leads
+                cands.append(f"{_dir(f)}/{href.rsplit('/', 1)[-1]}")
             for cand in cands:
                 css = os.path.normpath(cand).replace(os.sep, "/").lstrip("/")
                 if css in fset and css not in linked:
                     linked.append(css)
                     break
+    # a stylesheet beside a page template counts like a linked one (the build copies it elsewhere): template by
+    # template in page order, so the leading page's own stylesheets come first; at most 8 in all
+    beside: list[str] = []
+    for t in templates:
+        beside += sorted(f for f in files if f not in linked and f not in beside and f.lower().endswith((".css", ".scss"))
+                         and _dir(f) == _dir(t))
+    linked += beside[:8]
     brand_docs = [f for f in files if BRAND_DOC_RE.search(f) and f.count("/") <= 2]
     # brand: the page, its stylesheets and the brand docs come first and give every hex custom property and the
     # font families; elsewhere only names that read like a brand role count
     icons = sorted({re.sub(r"(AppIcon[^/]*\.appiconset)/.*", r"\1", f) for f in files if ICON_RE.search(f)})
     first = page + [f for f in linked if f not in page] + [f for f in brand_docs if f not in page and f not in linked]
     first_set = set(first)
-    page_dirs = tuple({f.split("/")[0] + "/" for f in page if "/" in f})
+    # files near a page: its site folder (website/…); for a template, only its own folder (not all of scripts/)
+    page_dirs = tuple({(_dir(f) if f in templates else f.split("/")[0]) + "/" for f in page if "/" in f})
     near = [f for f in files if f not in first_set and page_dirs and f.startswith(page_dirs)]
     near_set = set(near)
     colors: list[dict] = []

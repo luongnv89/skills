@@ -1126,6 +1126,59 @@ class ContextTest(unittest.TestCase):
         fonts = {x["file"]: x["license"] for x in mvideo.cmd_context(self.tmp / "f")["brand"]["fonts"]}
         self.assertEqual(fonts, {"fonts/Inter.woff2": "fonts/OFL.txt", "assets/Brand.ttf": None})
 
+    def test_template_built_page_leads_the_brand_over_a_local_tool_page(self):
+        # claude-howto's shape: the live page is built from a Jinja template; the build copies landing.css to assets/
+        write(self.tmp / "t", {
+            "README.md": "# Guide\n",
+            "local-progress/index.html": "<style>:root{--bg: #0f1117; --text: #eeeeee}</style>",
+            "scripts/website_templates/landing.html.j2": '<link rel="stylesheet" href="assets/landing.css">{{ body }}',
+            "scripts/website_templates/landing.css": (":root{\n --bg: #0a0a0a;\n --accent: #22c55e;\n"
+                                                      ' --font-display: "Fraunces", Georgia, serif;\n'
+                                                      ' --font-body: "Manrope", system-ui, sans-serif;\n'
+                                                      " --font-base: 16px;\n --font-text: 400;\n --font-heading: bold;\n"
+                                                      " --font-stretch: ultra-condensed;\n}\n"),
+            "scripts/website_templates/site.css": ":root{--muted: #777777}",
+            "scripts/website_templates/brand.scss": ":root{--zz-shade: #111111}",  # not a role name: counts as linked
+            "scripts/tools/x.css": ":root{--bg: #333333}",  # same top folder, not the template's: not near
+            "website/templates/index.html": "<h1>built</h1>",  # a built page and a template path: listed once
+            "scripts/website_templates/page.html.j2": "{{ body }}",  # not an index/landing/home page
+            "scripts/build_website.py": "print('build')\n",
+            "src/components/Home.vue": "<template/>",  # a component, not a page
+            "layouts/index.html": "<h1>hugo home</h1>",
+            "a/b/c/templates/index.njk": "too deep",
+        })
+        ctx = mvideo.cmd_context(self.tmp / "t")
+        self.assertEqual(ctx["page_source"], ["website/templates/index.html", "layouts/index.html",
+                                              "scripts/website_templates/landing.html.j2"])
+        self.assertEqual(ctx["brand"]["colors"][0],
+                         {"name": "--bg", "value": "#0a0a0a", "source": "scripts/website_templates/landing.css:2"})
+        srcs = [c["source"].split(":")[0] for c in ctx["brand"]["colors"]]
+        self.assertIn(("--zz-shade", "#111111"), {(c["name"], c["value"]) for c in ctx["brand"]["colors"]})
+        for beside in ("scripts/website_templates/site.css", "scripts/website_templates/brand.scss"):
+            self.assertLess(srcs.index(beside), srcs.index("local-progress/index.html"))
+        self.assertLess(srcs.index("local-progress/index.html"), srcs.index("scripts/tools/x.css"))
+        self.assertEqual([x["family"] for x in ctx["brand"]["font_families"]], ["Fraunces", "Manrope"])
+        for f in ("scripts/website_templates/page.html.j2", "src/components/Home.vue", "a/b/c/templates/index.njk",
+                  "web/src/components/Home.vue", "web/components/Button/index.vue", "tests/fixtures/templates/index.html",
+                  ".github/ISSUE_TEMPLATE/index.html", "app/templates/emails/index.html", "contemplates/index.html",
+                  "templates-old/index.html", "Tests/templates/index.html"):
+            self.assertFalse(mvideo._template_page(f), f)
+        for f in ("src/pages/index.astro", "templates/home.hbs", "website/index.njk", "index.njk", "app/templates/index.html"):
+            self.assertTrue(mvideo._template_page(f), f)
+        # a built page leads; templates follow, shallowest first
+        write(self.tmp / "u", {"index.html": "<style>:root{--accent: #010101}</style>", "templates/index.njk": "x",
+                               "pages/fr/index.astro": "x", "pages/index.astro": "x"})
+        self.assertEqual(mvideo.cmd_context(self.tmp / "u")["page_source"],
+                         ["index.html", "pages/index.astro", "templates/index.njk", "pages/fr/index.astro"])
+        # stylesheets beside templates: the leading template's first, at most 8 in all
+        many = {f"app/templates/s{i}.css": f":root{{--k{i}: #00000{i}}}" for i in range(9)}
+        write(self.tmp / "v", {"README.md": "# v\n", "pages/index.astro": "x", "pages/site.css": ':root{--zz: #abcdef; --font: "Brand Sans"}',
+                               "app/templates/index.html": "x", **many})
+        v = mvideo.cmd_context(self.tmp / "v")["brand"]
+        self.assertEqual(v["font_families"][0]["family"], "Brand Sans")
+        self.assertEqual(v["colors"][0]["value"], "#abcdef")
+        self.assertEqual(sum(c["source"].startswith("app/templates/") for c in v["colors"]), 7)
+
     def test_linked_stylesheet_counts_like_the_page_and_font_noise_is_dropped(self):
         write(self.tmp / "s", {
             "package.json": "[]",  # not an object: ignored, no crash

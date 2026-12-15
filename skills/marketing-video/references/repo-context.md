@@ -13,8 +13,8 @@ Run `python3 <skill>/scripts/mvideo.py context <product folder>` (no argument: t
 | `agent_rules` | `AGENTS.md`, `CLAUDE.md` and similar, in the product root and every folder up to the git root | Step 1 |
 | `store_text` | store-listing folders per locale (fastlane `metadata/<locale>/name.txt` …) | Step 2 |
 | `screenshots` | image folders with counts; `possibly_mockup` when SVG, "mock" or "illustration" | Steps 2, 5 |
-| `page_source` | the landing page's source files (`index.html`, `website/`, `landing.html` …) | Step 2 |
-| `brand` | icons, colour candidates (the page, its linked stylesheets and brand docs first), font families, font files with their licence, brand docs | Steps 2, 5 |
+| `page_source` | the landing page's source files (`index.html`, `website/`, `landing.html` …), then page templates (`landing.html.j2`, `pages/index.astro`, `templates/index.html` …) | Step 2 |
+| `brand` | icons, colour candidates (the page, its linked stylesheets, the stylesheets beside a page template, and brand docs first), font families, font files with their licence, brand docs | Steps 2, 5 |
 | `release` | version and its file, latest tag, changelog; in a subfolder product, the enclosing repo's tag is `git_root_tag`, never `latest_tag` | Steps 2–3 |
 | `links` | the remote as https (no credentials), homepage, store and marketing URLs, each with its source; in a subfolder product, the enclosing repo's remote is `git_root_remote` | Steps 2, 7 |
 | `docs`, `run` | root docs and `docs/*.md`; the product's own commands (`npm run …`, `make …`) | Steps 2, 5 |
