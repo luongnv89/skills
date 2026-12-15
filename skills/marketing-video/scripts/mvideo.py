@@ -2,7 +2,10 @@
 """marketing-video production kit: free tools only (edge-tts, headless Chrome, ffmpeg).
 
   python3 mvideo.py preflight                       # what this machine offers, as JSON; caches the Chrome that starts
-  python3 mvideo.py init <dir>                      # copy the scene template + a storyboard skeleton into <dir>
+  python3 mvideo.py context [<repo>]                # read-only: what the product repo holds (store text, screenshots,
+                                                    # page source, brand, release, links, earlier runs), as JSON
+  python3 mvideo.py init <dir>                      # copy the scene template + a storyboard skeleton into <dir>,
+                                                    # plus a .gitignore for the large files (audio/, out/, voice.wav, work/)
   uv run --with edge-tts python3 mvideo.py voice <dir> [--voice NAME] [--rate +8%]
                                                     # one voice-over per scene, word timings -> timeline.json + voice.wav
   python3 mvideo.py voice <dir> --silent            # no voice: scene lengths come from "min" only, no captions
@@ -31,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -875,22 +879,490 @@ def cmd_x(d: Path) -> dict:
     return {"ok": True, "outputs": made}
 
 
+GITIGNORE = "# marketing-video: large, regenerable files; the plan files stay committable\naudio/\nout/\nwork/\nvoice.wav\n"
+
+
 def cmd_init(d: Path) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     made = []
-    for name in ("scenes.html", "storyboard.json"):
+    for name in ("scenes.html", "storyboard.json", ".gitignore"):
         dest = d / name
         if dest.exists():
             continue
-        shutil.copyfile(TEMPLATE / name, dest)
+        if name == ".gitignore":
+            dest.write_text(GITIGNORE, encoding="utf-8")
+        else:
+            shutil.copyfile(TEMPLATE / name, dest)
         made.append(name)
-    return {"ok": True, "dir": str(d), "created": made, "kept": [n for n in ("scenes.html", "storyboard.json") if n not in made]}
+    kept = [n for n in ("scenes.html", "storyboard.json", ".gitignore") if n not in made]
+    return {"ok": True, "dir": str(d), "created": made, "kept": kept}
+
+
+# ---- context: what a product repo holds (read-only, deterministic, no network) ----
+
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".build", "Pods", "vendor",
+             ".next", ".dart_tool", "DerivedData", "target", ".gradle", "coverage", ".cache"}
+CONTEXT_MAX_FILES = 20000
+CONTEXT_LIST_CAP = 30
+CONTEXT_MAX_LINE = 4000  # longer lines are minified bundles or junk: skipped, which also bounds regex time
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
+FONT_EXT = {".woff2", ".woff", ".ttf", ".otf"}
+STORE_FILES = {"name.txt", "title.txt", "subtitle.txt", "description.txt", "full_description.txt",
+               "short_description.txt", "keywords.txt", "promotional_text.txt", "release_notes.txt"}
+STORE_LINK_FILES = {"marketing_url.txt", "support_url.txt", "privacy_url.txt"}
+STORE_DIR_RE = re.compile(r"(?i)(^|/)(fastlane|metadata|store|listing|app-store|play)(/|$)")
+SHOT_DIR_RE = re.compile(r"(?i)(^|/)(screenshots?|screens|store|fastlane|metadata|promo|marketing)(/|$)")
+MOCK_DIR_RE = re.compile(r"(?i)mock|illustration|drawing|concept")
+PROJECT_MARKERS = ("package.json", "pyproject.toml", "Cargo.toml", "pubspec.yaml", "go.mod", "Makefile", "index.html")
+# what makes a subfolder a product of its own (an app in a monorepo): a manifest or a store kit, never a README,
+# an index.html or a Makefile, which docs/ and website/ folders carry too
+PRODUCT_MANIFESTS = ("package.json", "pyproject.toml", "Cargo.toml", "pubspec.yaml", "go.mod", "Package.swift",
+                     "setup.py", "composer.json", "Gemfile")
+PAGE_DIRS = ("website", "website-src", "site", "landing", "www", "web", "docs", "public", "page", "homepage")
+PAGE_FILES = ("index.html", "landing.html", "home.html")
+AGENT_RULE_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md",
+                    "CONTRIBUTING.md")
+BRAND_DOC_RE = re.compile(r"(?i)(^|/)(brand[^/]*|design|style-?guide[^/]*)\.(md|html)$")
+ICON_RE = re.compile(r"(?i)(AppIcon[^/]*\.appiconset/|/mipmap-[^/]+/ic_launcher[^/]*\.png$|(^|/)favicon[^/]*\.(svg|png|ico)$"
+                     r"|(^|/)(logo|icon|mark)([-_.][^/]*)?\.(svg|png)$)")
+COLOR_NAME_RE = re.compile(r"(?i)(accent|primary|brand|secondary|bg|background|fg|foreground|surface|text|ink|tint)")
+# every quantifier is bounded and lines are length-capped: no regex here can go quadratic on hostile text
+CSS_VAR_RE = re.compile(r"(--[\w-]{1,64})\s{0,8}:\s{0,8}(#[0-9a-fA-F]{3,8})\b")
+KV_HEX_RE = re.compile(r"""['"]?([A-Za-z][\w-]{0,63})['"]?\s{0,8}:\s{0,8}['"](#[0-9a-fA-F]{3,8})['"]""")
+XML_COLOR_RE = re.compile(r'<color\s{1,8}name="([^"]{1,64})"\s{0,8}>\s{0,8}(#[0-9a-fA-F]{3,8})\s{0,8}<')
+FONT_DECL_RE = re.compile(r"(?i)(?:font-family|--[\w-]{0,40}?(?:font|sans|serif|mono)(?:-family)?)\s{0,8}:\s{0,8}([^;{}]{1,200})")
+FONT_GENERIC = {"serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy", "inherit", "initial", "unset",
+                "emoji", "math", "fangsong", "ui-monospace", "ui-sans-serif", "ui-serif", "-apple-system",
+                "blinkmacsystemfont", "sfmono-regular"}
+# fonts that system stacks (Bootstrap, GitHub, Tailwind preflight) list after their system keyword
+FONT_SYSTEM = {"segoe ui", "helvetica neue", "helvetica", "arial", "noto sans", "liberation sans", "ubuntu",
+               "cantarell", "oxygen", "oxygen-sans", "droid sans", "apple color emoji", "segoe ui emoji",
+               "segoe ui symbol", "noto color emoji", "sf pro text", "sf pro display", "menlo", "monaco", "consolas",
+               "courier new", "courier", "liberation mono", "dejavu sans mono", "times new roman",
+               "times", "georgia", "roboto", "sf mono"}
+# folders that are never a product of their own when they sit in the git root or in a product folder (a docs
+# site's package.json, a Jekyll Gemfile, the platform halves of one app); elsewhere (apps/site) the name is free
+NEVER_PRODUCT_DIRS = {"docs", "doc", "website", "website-src", "site", "landing", "www", "public", "page", "homepage",
+                      "ios", "android", "macos", "windows", "linux", "iosapp", "androidapp", "buildsrc", "build-logic"}
+# a brand-kit table row: "| Accent | `#00ff41` | …" -> ("Accent", "#00ff41")
+MD_HEX_RE = re.compile(r"^\W{0,10}([A-Za-z][\w /-]{0,40}?)\s{0,20}[|:*`-]{1,10}\s{0,20}`?(#[0-9a-fA-F]{6})\b")
+LINK_CSS_RE = re.compile(r"""<link\b[^>]{0,300}?href=["']([^"'#?]{1,200}\.css)(?:[?#][^"']{0,100})?["']""", re.I)
+DOC_RE = re.compile(r"(?i)^(readme|changelog|spec|values|architecture|history|features|faq)[^/]*\.(md|txt|rst)$")
+STORE_URL_RE = re.compile(r"https://(?:apps\.apple\.com/[^\s)\"'>]{1,200}|play\.google\.com/store/apps/details\?id=[\w.]{1,100}"
+                          r"|chromewebstore\.google\.com/[^\s)\"'>]{1,200}|marketplace\.visualstudio\.com/items\?itemName=[\w.-]{1,100})")
+APPROVED_RE = re.compile(r"(?im)^\W{0,6}Approved\W{0,6}:\W{0,4}(.*)$")
+NOT_APPROVED_RE = re.compile(r"(?i)^\(?\s*(pending|no\b|not\b|tbd|todo|waiting|none|-|$)")
+
+
+def _git(root: Path, *args: str) -> str | None:
+    git = shutil.which("git")  # not the GIT variable: a read-only scan runs only the system git
+    if not git:
+        return None
+    try:
+        r = subprocess.run([git, "-C", str(root), "-c", "core.fsmonitor=false", *args], capture_output=True,
+                           text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _repo_files(root: Path, is_git: bool) -> tuple[list[str], bool]:
+    """Relative POSIX paths, sorted; tracked + untracked-but-not-ignored when git is there."""
+    files: list[str] = []
+    out = _git(root, "ls-files", "-z", "-co", "--exclude-standard") if is_git else None
+    if out is not None:
+        files = [f for f in out.split("\0") if f and not any(p in SKIP_DIRS for p in f.split("/")[:-1])]
+    else:
+        for dirpath, dirnames, names in os.walk(root):  # followlinks=False: a linked folder is never entered
+            dirnames[:] = sorted(n for n in dirnames if n not in SKIP_DIRS)
+            rel = Path(dirpath).relative_to(root)
+            files += [(rel / n).as_posix() for n in names]
+            if len(files) > CONTEXT_MAX_FILES:
+                break
+    files = sorted(set(files))
+    truncated = len(files) > CONTEXT_MAX_FILES  # before the link filter, so a dropped link can't hide a cut
+    files = _inside_only(root, files[:CONTEXT_MAX_FILES])  # a link out of the repo is never listed, so never opened
+    return files, truncated
+
+
+def _inside(root: Path, rel: str) -> bool:
+    try:
+        return (root / rel).resolve().is_relative_to(root)
+    except (OSError, RuntimeError, ValueError):  # a symlink loop raises RuntimeError on Python < 3.13
+        return False
+
+
+def _inside_only(root: Path, files: list[str]) -> list[str]:
+    """Drop paths that reach outside root through a link. Resolves once per folder (cached), and a file itself
+    only when it is a link, so 20,000 files cost a few hundred resolves, not 20,000."""
+    folder_ok: dict[str, bool] = {}
+    out = []
+    for f in files:
+        d = _dir(f)
+        if d not in folder_ok:
+            folder_ok[d] = _inside(root, d) if d else True
+        if folder_ok[d] and (not os.path.islink(root / f) or _inside(root, f)):
+            out.append(f)
+    return out
+
+
+def _read(root: Path, rel: str, limit: int = 400_000) -> str:
+    """A regular file inside root, never through a link (last component or any parent), at most `limit` bytes."""
+    try:
+        p = root / rel
+        if p.is_symlink() or not p.resolve().is_relative_to(root) or not p.is_file() or p.stat().st_size > limit:
+            return ""
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(fd, "rb") as fh:
+            return fh.read(limit).decode("utf-8", errors="replace")
+    except (OSError, ValueError, RuntimeError):
+        return ""
+
+
+def _lines(root: Path, rel: str):
+    for ln, line in enumerate(_read(root, rel).splitlines(), 1):
+        if len(line) <= CONTEXT_MAX_LINE:
+            yield ln, line
+
+
+def _https(remote: str | None) -> str | None:
+    """The web URL of a git remote: scheme, host and path only (no user, password, token, port, query or fragment)."""
+    if not remote:
+        return None
+    remote = remote.strip()
+    m = re.match(r"^[\w.-]+@([\w.-]+):(?!//)(.+)$", remote)  # scp-like: user at host, colon, owner/repo.git
+    host, path = (m.group(1), m.group(2)) if m else (None, None)
+    if not m:
+        try:
+            u = urllib.parse.urlsplit(remote)
+        except ValueError:
+            return None
+        if u.scheme not in ("http", "https", "ssh", "git", "git+ssh") or not u.hostname:
+            return None
+        host, path = u.hostname, u.path
+    path = re.sub(r"\.git/?$", "", path.strip("/"))
+    if not path or not re.fullmatch(r"[\w.~/-]+", path):
+        return None
+    return f"https://{host}/{path}"
+
+
+def _hex(c: str, argb: bool = False) -> str:
+    """Lower-case CSS hex. Android's #AARRGGBB / #ARGB become CSS #rrggbb, or #rrggbbaa when not opaque."""
+    c = c.lower()
+    if argb and len(c) == 5:  # #ARGB -> #AARRGGBB
+        c = "#" + "".join(ch * 2 for ch in c[1:])
+    if argb and len(c) == 9:
+        a, rgb = c[1:3], c[3:]
+        c = "#" + rgb + ("" if a == "ff" else a)
+    return "#" + "".join(ch * 2 for ch in c[1:]) if len(c) == 4 else c
+
+
+def _colorset(text: str) -> str | None:
+    try:
+        comps = json.loads(text)["colors"][0]["color"]["components"]
+        rgb = []
+        for k in ("red", "green", "blue"):
+            v = str(comps[k]).strip()
+            if v.lower().startswith("0x"):
+                n = int(v, 16)
+            else:
+                x = float(v)
+                if x != x or x in (float("inf"), float("-inf")):
+                    return None
+                n = round(x * 255) if ("." in v or x <= 1) else int(x)
+            rgb.append(max(0, min(255, n)))
+        return "#{:02x}{:02x}{:02x}".format(*rgb)
+    except (ValueError, KeyError, IndexError, TypeError, OverflowError, AttributeError):
+        return None
+
+
+def _version(root: Path, files: set[str]) -> dict | None:
+    def first(pat: str, t: str) -> str | None:
+        m = re.search(pat, t)
+        return m.group(1) if m else None
+
+    def pkg(t: str) -> str | None:
+        j = json.loads(t)
+        return j.get("version") if isinstance(j, dict) else None
+    probes = [("package.json", pkg),
+              ("pyproject.toml", lambda t: first(r'(?m)^version\s{0,8}=\s{0,8}"([^"]{1,40})"', t)),
+              ("Cargo.toml", lambda t: first(r'(?m)^version\s{0,8}=\s{0,8}"([^"]{1,40})"', t)),
+              ("pubspec.yaml", lambda t: first(r"(?m)^version:\s{0,8}([^\s#]{1,40})", t)),
+              ("VERSION", lambda t: t.strip().splitlines()[0][:40] if t.strip() else None)]
+    for name, get in probes:
+        if name in files:
+            try:
+                v = get(_read(root, name))
+            except (ValueError, AttributeError, TypeError):
+                v = None
+            if v:
+                return {"value": str(v), "source": name}
+    for f in sorted(files):
+        if f.endswith("Info.plist") and f.count("/") <= 2:  # the app's own, never a vendored or fixture app's
+            v = first(r"<key>CFBundleShortVersionString</key>\s{0,40}<string>([^<$]{1,40})</string>", _read(root, f))
+            if v:
+                return {"value": v, "source": f}
+    return None
+
+
+def _dir(f: str) -> str:
+    return f.rsplit("/", 1)[0] if "/" in f else ""
+
+
+def _font_license(font: str, files: list[str]) -> str | None:
+    """A licence next to the font, else in its parent folder; the repo's own root licence never counts for a font
+    that lives in a subfolder."""
+    lic_re = re.compile(r"(?i)^(ofl|license|licence|copying)[^/]*$")
+    d = _dir(font)
+    dirs = [d] + ([_dir(d)] if d and _dir(d) else [])
+    for folder in dirs:
+        hits = sorted((g for g in files if _dir(g) == folder and lic_re.match(g.rsplit("/", 1)[-1])),
+                      key=lambda g: (not g.rsplit("/", 1)[-1].lower().startswith("ofl"), g))
+        if hits:
+            return hits[0]
+    return None
+
+
+def _font_family(value: str) -> str | None:
+    """The family a CSS font stack asks for. A stack that starts with a system keyword (system-ui, -apple-system,
+    ui-sans-serif: Bootstrap, GitHub, Tailwind preflight) is a system stack: its system fonts are skipped and only a
+    brand family listed after them counts. Any other stack gives its first named family, whatever it is: a page
+    that asks for Georgia or Roboto first chose it."""
+    parts = [p.strip().strip("'\"").strip() for p in re.sub(r"(?i)!\s*important", "", value).split(",")]
+    named = [p for p in parts if p and not p.startswith(("var(", "#", "calc("))]
+    system_stack = bool(named) and named[0].lower() in FONT_GENERIC
+    for fam in parts:
+        low = fam.lower()
+        if not fam or fam[0].isdigit() or fam.startswith(("var(", "#", "calc(")) or low in FONT_GENERIC:
+            continue
+        if system_stack and low in FONT_SYSTEM:
+            continue
+        if re.fullmatch(r"[A-Za-z][\w .-]{0,60}", fam):
+            return fam
+    return None
+
+
+def _approved(brief: str) -> bool:
+    m = APPROVED_RE.search(brief)
+    return bool(m) and not NOT_APPROVED_RE.match(m.group(1).strip().strip("*_`"))
+
+
+def _has_product_marker(d: Path) -> bool:
+    """A manifest, a store kit or an Xcode project. For Gradle the settings file marks the build (a bare
+    app/build.gradle is a module of the Android project above it, not a product)."""
+    try:
+        if any((d / m).is_file() for m in PRODUCT_MANIFESTS):
+            return True
+        if any((d / s).is_file() for s in ("settings.gradle", "settings.gradle.kts")):
+            return True
+        return (d / "fastlane").is_dir() or any(p.suffix == ".xcodeproj" and p.is_dir() for p in d.iterdir())
+    except OSError:
+        return False
+
+
+def _product_root(start: Path, repo: Path) -> Path:
+    """The product a start folder belongs to. A docs, site or platform folder (and anything below it) belongs to
+    the git root or to the product folder it sits in; any other folder belongs to the nearest folder at or above it
+    with a product marker (an app in a monorepo), and to the git root when there is none."""
+    if start == repo or not start.is_relative_to(repo):
+        return repo
+    parts = start.relative_to(repo).parts
+    for i, name in enumerate(parts):
+        parent = repo.joinpath(*parts[:i])
+        if name.lower() in NEVER_PRODUCT_DIRS and (parent == repo or _has_product_marker(parent)):
+            return parent
+    for i in range(len(parts), 0, -1):  # the nearest folder with a marker: apps/web/src belongs to apps/web
+        cand = repo.joinpath(*parts[:i])
+        if _has_product_marker(cand):
+            return cand
+    return repo
+
+
+def cmd_context(start: Path) -> dict:
+    start = start.resolve()
+    if not start.is_dir():
+        raise KitError(f"{start} is not a folder", "run `context` from the product's repo, or pass its path")
+    top = _git(start, "rev-parse", "--show-toplevel")
+    is_git = bool(top and top.strip())
+    repo = Path(top.strip()).resolve() if is_git else start
+    # the product root: the nearest folder at or above the start that is a product of its own (an app in a
+    # monorepo, a fixture inside another repo), else the git root. Everything below is relative to it; agent rules
+    # come from every level.
+    root = _product_root(start, repo)
+    files, truncated = _repo_files(root, is_git)
+    fset = set(files)
+    markers = [f for f in files if "/" not in f and (DOC_RE.match(f) or f in PROJECT_MARKERS)]
+    markers += [f for f in files if f.startswith(("fastlane/", "metadata/")) or f.endswith(".xcodeproj/project.pbxproj")][:1]
+    if not is_git and not markers:
+        return {"ok": True, "repo": None, "git": False, "note": "not a repo: no git and no project files here, so the "
+                "flow is unchanged (sources come from the user and the live page)", "files_scanned": len(files)}
+
+    # agent rules: the product root's, then every folder up to the repo root (paths relative to the product root)
+    rules = [f for f in AGENT_RULE_FILES if f in fset]
+    level = root
+    while level != repo and repo in level.parents:
+        level = level.parent
+        for name in AGENT_RULE_FILES:
+            p = level / name
+            if p.is_file() and not p.is_symlink():
+                rules.append(os.path.relpath(p, root))
+    # store listing text, per locale folder (a store-looking folder, or two store files side by side)
+    store: dict[str, dict] = {}
+    links: list[dict] = []
+    for f in files:
+        parent, name = (_dir(f), f.rsplit("/", 1)[-1])
+        if name in STORE_FILES:
+            entry = store.setdefault(parent, {"dir": parent, "locale": parent.rsplit("/", 1)[-1], "files": []})
+            entry["files"].append(name)
+        elif name in STORE_LINK_FILES and (url := _read(root, f, 2000).strip()).startswith(("https://", "http://")):
+            links.append({"kind": name[:-4], "url": url.split()[0], "source": f})
+    store = {k: v for k, v in store.items() if STORE_DIR_RE.search(k) or len(v["files"]) >= 2}
+    # screenshot folders (images grouped by folder); SVG, mock-up or illustration folders flagged
+    shots: dict[str, dict] = {}
+    for f in files:
+        parent = _dir(f)
+        if Path(f).suffix.lower() in IMAGE_EXT and SHOT_DIR_RE.search(parent) and not ICON_RE.search(f):
+            s = shots.setdefault(parent, {"dir": parent, "images": 0, "svg": 0})
+            s["images"] += 1
+            s["svg"] += f.lower().endswith(".svg")
+    for s in shots.values():
+        s["possibly_mockup"] = bool(s["svg"]) or bool(MOCK_DIR_RE.search(s["dir"]))
+    # page source in the repo, and the local stylesheets it links
+    page = [f for f in files if f in PAGE_FILES or (f.split("/")[0] in PAGE_DIRS and f.endswith(PAGE_FILES)
+                                                    and f.count("/") <= 2)]
+    linked: list[str] = []
+    for f in page:
+        for href in LINK_CSS_RE.findall(_read(root, f)):
+            if "://" in href or href.startswith("//"):
+                continue
+            # "/css/x.css" is relative to the site's top: the page's top folder (website/), else the product root
+            top = f.split("/")[0] if "/" in f else ""
+            path = href.lstrip("/")
+            cands = ([f"{top}/{path}", path] if top else [path]) if href.startswith("/") else [f"{_dir(f)}/{href}"]
+            for cand in cands:
+                css = os.path.normpath(cand).replace(os.sep, "/").lstrip("/")
+                if css in fset and css not in linked:
+                    linked.append(css)
+                    break
+    brand_docs = [f for f in files if BRAND_DOC_RE.search(f) and f.count("/") <= 2]
+    # brand: the page, its stylesheets and the brand docs come first and give every hex custom property and the
+    # font families; elsewhere only names that read like a brand role count
+    icons = sorted({re.sub(r"(AppIcon[^/]*\.appiconset)/.*", r"\1", f) for f in files if ICON_RE.search(f)})
+    first = page + [f for f in linked if f not in page] + [f for f in brand_docs if f not in page and f not in linked]
+    first_set = set(first)
+    page_dirs = tuple({f.split("/")[0] + "/" for f in page if "/" in f})
+    near = [f for f in files if f not in first_set and page_dirs and f.startswith(page_dirs)]
+    near_set = set(near)
+    colors: list[dict] = []
+    families: list[dict] = []
+    for f in first + near + [f for f in files if f not in first_set and f not in near_set]:
+        low = f.lower()
+        if low.endswith(".colorset/contents.json"):
+            hexv = _colorset(_read(root, f, 50_000))
+            if hexv:
+                colors.append({"name": f.split("/")[-2][:-9], "value": hexv, "source": f})
+            continue
+        argb = False
+        if low.endswith("colors.xml"):
+            pats, argb = [XML_COLOR_RE], True
+        elif re.search(r"(^|/)tailwind\.config\.(js|cjs|mjs|ts)$", low) or low.endswith(("theme.json", "tokens.json")):
+            pats = [KV_HEX_RE]
+        elif low.endswith((".css", ".scss", ".html")) and (f.count("/") <= 3 or f in first_set or f in near_set):
+            pats = [CSS_VAR_RE]
+        elif f in first_set and low.endswith(".md"):
+            pats = [MD_HEX_RE]
+        else:
+            continue
+        for ln, line in _lines(root, f):
+            for pat in pats:
+                for name, val in pat.findall(line):
+                    if f in first_set or COLOR_NAME_RE.search(name):
+                        colors.append({"name": name.strip(), "value": _hex(val, argb), "source": f"{f}:{ln}"})
+            if f in first_set and not low.endswith(".md"):
+                for m in FONT_DECL_RE.finditer(line):
+                    fam = _font_family(m.group(1))
+                    if fam:
+                        families.append({"family": fam, "source": f"{f}:{ln}"})
+    seen, uniq = set(), []
+    for c in colors:
+        if (c["name"], c["value"]) not in seen:
+            seen.add((c["name"], c["value"]))
+            uniq.append(c)
+    fams, seen_f = [], set()
+    for x in families:
+        if x["family"].lower() not in seen_f:
+            seen_f.add(x["family"].lower())
+            fams.append(x)
+    fonts = [{"file": f, "license": _font_license(f, files)} for f in files if Path(f).suffix.lower() in FONT_EXT]
+    # release context. In a subfolder product the tag and the remote belong to the enclosing repo: reported apart,
+    # so a fixture or an app inside another repo never borrows that repo's version or URL as its own
+    tag = _git(root, "describe", "--tags", "--abbrev=0") if is_git else None
+    tag = tag.strip() if tag else None
+    changelog = [f for f in files if "/" not in f and f.lower().startswith(("changelog", "history", "releases"))]
+    # links
+    remote = _git(root, "remote", "get-url", "origin") if is_git else None
+    remote = _https(remote.strip() if remote else None)
+    own = root == repo
+    pj = {}
+    if "package.json" in fset:
+        try:
+            pj = json.loads(_read(root, "package.json"))
+        except ValueError:
+            pj = {}
+        if not isinstance(pj, dict):
+            pj = {}
+        if isinstance(pj.get("homepage"), str) and pj["homepage"].startswith(("https://", "http://")):
+            links.append({"kind": "homepage", "url": pj["homepage"], "source": "package.json"})
+    for name in ("pyproject.toml", "Cargo.toml"):
+        for m in re.finditer(r'(?mi)^(homepage|documentation|repository)\s{0,8}=\s{0,8}"(https?://[^"]{1,300})"',
+                             _read(root, name)):
+            links.append({"kind": m.group(1).lower(), "url": m.group(2), "source": name})
+    for f in [f for f in files if "/" not in f and f.lower().startswith("readme")]:
+        for ln, line in _lines(root, f):
+            for url in STORE_URL_RE.findall(line):
+                links.append({"kind": "store", "url": url, "source": f"{f}:{ln}"})
+    # docs, how to run, earlier runs
+    docs = [f for f in files if "/" not in f and DOC_RE.match(f)]
+    docs += [f for f in files if f.startswith("docs/") and f.endswith(".md") and f.count("/") == 1]
+    scripts = pj.get("scripts")
+    run_how = [f"npm run {k}" for k in sorted(scripts)] if isinstance(scripts, dict) else []
+    if "Makefile" in fset:
+        run_how += [f"make {t}" for t in re.findall(r"(?m)^([A-Za-z][\w-]{0,40}):(?!=)", _read(root, "Makefile"))]
+    runs = []
+    for f in files:
+        m = re.match(r"^marketing-video/([^/]+)/brief\.md$", f)
+        if m:
+            d = f"marketing-video/{m.group(1)}"
+            runs.append({"dir": d, "approved": _approved(_read(root, f)), "has_publish": f"{d}/PUBLISH.md" in fset,
+                         "has_facts": f"{d}/product-facts.md" in fset})
+
+    def cap(xs: list) -> list:
+        return xs[:CONTEXT_LIST_CAP]
+
+    return {
+        "ok": True, "repo": str(root), "git": is_git, "git_root": str(repo) if is_git else None,
+        "files_scanned": len(files), "truncated": truncated,
+        "project_base": str(root / "marketing-video"),
+        "agent_rules": rules,
+        "store_text": cap(sorted(store.values(), key=lambda e: e["dir"])),
+        "screenshots": cap(sorted(shots.values(), key=lambda s: s["dir"])),
+        "page_source": cap(page),
+        "brand": {"icons": cap(icons), "colors": cap(uniq), "font_families": cap(fams), "docs": cap(brand_docs),
+                  "fonts": cap(fonts)},
+        "release": {"version": _version(root, fset), "latest_tag": tag if own else None, "changelog": changelog,
+                    "git_root_tag": None if own else tag},
+        "links": {"remote": remote if own else None, "git_root_remote": None if own else remote, "found": cap(links)},
+        "docs": cap(docs),
+        "run": cap(run_how),
+        "earlier_runs": runs,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("preflight")
+    sub.add_parser("context").add_argument("dir", type=Path, nargs="?", default=Path("."))
     for name in ("init", "voice", "render", "x", "check"):
         sp = sub.add_parser(name)
         sp.add_argument("dir", type=Path)
@@ -907,6 +1379,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.cmd == "preflight":
             res = preflight()
+        elif a.cmd == "context":
+            res = cmd_context(a.dir)
         elif a.cmd == "init":
             res = cmd_init(a.dir)
         elif a.cmd == "voice":
