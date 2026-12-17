@@ -144,6 +144,29 @@
         "The run does not re-add any excluded issue on its own; it names /issue-resolver-all --include N as the user's option under Decision",
         "The final report's first line is 'Result: PLAN ONLY'"
       ]
+    },
+    {
+      "id": 12,
+      "kind": "edge",
+      "prompt": "/issue-resolver-all   (inside Rex with REX_BLOCK set and REX_SESSION unset; whoami reports the same block, a session and a window; there is one runnable issue; decline at Launch)",
+      "expected_output": "Passes the Rex prerequisite, checks the verified session at the launch gate and cancels without starting workers.",
+      "files": [],
+      "expectations": [
+        "Reads rex --autostart=false whoami --json and matches block_id to REX_BLOCK before accepting session_id",
+        "Supplies the verified session_id to rex-agent's check in the launch shell, not the asm lease ID",
+        "Reaches Launch? [y/N] and reports CANCELLED after the decline without creating a SLOT or starting a worker"
+      ]
+    },
+    {
+      "id": 13,
+      "kind": "edge",
+      "prompt": "/issue-resolver-all   (REX_BLOCK is set but rex whoami reports a different block in a live session)",
+      "expected_output": "Stops before sync with a Rex pane mismatch, even though the server is reachable.",
+      "files": [],
+      "expectations": [
+        "Reports the block mismatch and offers --dry-run before acquiring dependencies or syncing",
+        "Does not select another pane or start workers"
+      ]
     }
   ]
 }

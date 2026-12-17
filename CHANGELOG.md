@@ -13,6 +13,7 @@
 
 ### Bug Fixes
 
+- **`issue-resolver-all` 1.0.0 → 1.0.1: recognize Rex panes without `REX_SESSION`.** The preflight checks `REX_BLOCK` against `rex whoami` and passes the verified session ID to each Rex command. A mismatched pane or session still stops the run.
 - **`marketing-video` 1.2.0 → 1.2.1: `context` finds a landing page built from a template.** A page template (`landing.html.j2`, `index.njk`, `pages/index.astro`, `templates/index.html` …: an index, landing or home page in a site folder or a templates, layouts or pages folder, at most 3 folders deep, never in a components, tests, fixtures, examples, e-mail, vendored or `.github` folder) is now listed in `page_source` after the built pages, shallowest first, and a stylesheet beside it (at most 8), or one its links name that the build copies elsewhere, counts like a linked stylesheet, so its colours and fonts lead the brand candidates instead of a local tool page's. Font families declared as custom properties with a role suffix (`--font-display`, `--font-body`, `--font-heading` …) are now read, and CSS keywords (`bold`, `normal`, `swap` …) are never taken for a family. Found in the claude-howto 48k-stars run. [#789](https://github.com/luongnv89/skills/issues/789) @luongnv89
 
 ## v8.1.0 — 2026-12-10

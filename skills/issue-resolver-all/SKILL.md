@@ -3,7 +3,7 @@ name: issue-resolver-all
 description: "Run parallel auto-pilot sessions in a Rex agent fleet to clear all open GitHub issues: triage, dependency waves, merge on local tests. Use to resolve a whole backlog. Don't use for one issue (issue-resolver), one loop (auto-pilot), or triage only."
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   compatibility: "Requires git, gh with auth and merge permission, python3, asm, and for a run a Rex terminal (rex CLI and a running server). Requires the rex-agent, issue-triage and auto-pilot skills."
@@ -50,7 +50,11 @@ Run these read-only checks first. On a failure, print what failed and the fix, t
 2. `gh auth status` exits 0.
 3. `gh repo view --json nameWithOwner,defaultBranchRef` succeeds. Record `owner_repo` and `base`.
 4. `python3 --version` exits 0.
-5. RUN only: `$REX_SESSION` and `$REX_BLOCK` are both set. If either is empty, stop with the *Rex terminal* block in `references/edge-cases.md`. PLAN needs no Rex.
+5. **RUN only** (PLAN skips Rex):
+   - Require a nonempty `$REX_BLOCK`. Rex can identify this pane without setting `$REX_SESSION`.
+   - Run `rex --autostart=false whoami --json`. Require exit 0 and a JSON object whose `block_id` matches `$REX_BLOCK` exactly and whose `session_id` and `window_id` are nonempty strings. If `$REX_SESSION` is nonempty, it must match `session_id`.
+   - On failure, stop with the *Rex terminal* block in `references/edge-cases.md`. Never substitute the focused pane or pick a session from a list.
+   - Record `session_id` as `rex_session`. In **every shell call** that uses Rex or rex-agent, restore that recorded value and run `export REX_SESSION="$rex_session"` first. This includes the launch check, worker starts, waits, fleet reads and teardown. Leave `$REX_BLOCK` untouched.
 
 Then record five values: `skill_dir`, the directory holding this SKILL.md; `run_start`, from `date -u +%Y-%m-%dT%H:%M:%SZ`; `max_sessions`, the `--max-sessions` value or 3; `include`, the `--include` value or empty; and `sessions_dir`, `<parent of repo_root>/<repo name>-sessions`.
 
@@ -115,7 +119,7 @@ The script keeps issues that share an affected file in one SESSION, because two 
 ## Step 3 — Launch Gate (RUN)
 
 1. Run the two *Launch-gate config checks* in `references/edge-cases.md` on the config of `origin/$base`. The merge mode must be `balanced`: on any other answer, stop with the *Merge mode* block. Note whether the *CI is reviewed* warning applies. Never edit `.idd.yml`.
-2. Read `rex_md`. Run its prerequisite check and record its root context.
+2. Read `rex_md`. Run its prerequisite check with the verified session: `REX_SESSION="$rex_session" python3 "$here/agent.py" check`. Stop on failure. Record its root context.
 3. Set `run_dir` to `$sessions_dir/runs/$ira_session`. It will hold the plan, the prompts, the worker result files, `state.json` and the LEDGER, outside every checkout.
 4. Print the launch banner from `references/output-format.md`: the plan totals, the merge policy in force, the SLOT directory, and the teardown rule.
 5. Ask once: `Launch? [y/N]`. With `--yes`, skip the question. On any answer but yes, release the lease and report `Result: CANCELLED`.
