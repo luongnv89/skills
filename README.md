@@ -239,7 +239,7 @@ These other task areas don't have a task skill. Each skill in them stands alone,
 | Harden and ship a repo | security-setup → devops-pipeline → cut-release (auto-push and cleanup-project for day-to-day work) |
 | Open-source a project | oss-ready → readme-generator → doc-manager → landing-page-generator → github-pages-publish |
 | Brand and launch | brand-name-checker → logo-designer → landing-page-generator → github-pages-publish → product-launch → marketing-video |
-| Run an agent fleet | herdr-agent (Herdr TUI) *or* hc-agent (Herdr desktop app) *or* rex-agent *or* tmux-agent-comms (alternative backends) · issue-work-loop (Herdr TUI or desktop app) · opencode-runner · agent-profile |
+| Run an agent fleet | herdr-agent (Herdr TUI) *or* hc-agent (Herdr desktop app) *or* rex-agent *or* tmux-agent-comms (alternative backends) · issue-work-loop (Herdr TUI or desktop app) · issue-resolver-all (Rex) · opencode-runner · agent-profile |
 
 ### Find by Category
 
@@ -372,6 +372,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**hc-agent**](skills/hc-agent/) | 1.0.0 | medium | Manage Herdr desktop app agent fleets via hc and herdr-app: split, prompt/wait/read, steer, `help` |
 | [**rex-agent**](skills/rex-agent/) | 1.1.0 | medium | Manage Rex agent fleets: equal columns, prompt/wait/read via program status, steer, `help` |
 | [**issue-work-loop**](skills/issue-work-loop/) | 1.10.0 | max | Resolve one GitHub issue via a Herdr (TUI or desktop app) implementer→reviewer loop until CLEAN |
+| [**issue-resolver-all**](skills/issue-resolver-all/) | 1.0.0 | max | Clear a repo's open issues: triage, dependency waves, parallel auto-pilot sessions in a Rex fleet |
 | [**tmux-agent-comms**](skills/tmux-agent-comms/) | 2.5.0 | medium | Spawn, message, read CLI agents in tmux |
 | [**dev-machine-setup**](skills/dev-machine-setup/) | 0.11.1 | high | Gap-driven dev machine setup/tune-up across macOS, Linux, Windows |
 

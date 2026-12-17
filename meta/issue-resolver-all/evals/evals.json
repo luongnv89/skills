@@ -1,0 +1,149 @@
+{
+  "skill_name": "issue-resolver-all",
+  "evals": [
+    {
+      "id": 1,
+      "kind": "happy-path",
+      "prompt": "/issue-resolver-all",
+      "expected_output": "Runs RUN mode: preflight, triage update, wave plan from waves.py, launch gate with one question, each wave as parallel auto-pilot sessions in slot clones, GitHub verification, final report.",
+      "files": [],
+      "expectations": [
+        "Acquires issue-triage, rex-agent and auto-pilot with asm deps acquire under one ira- session before the repo sync, and releases that session before the final report",
+        "Runs the issue-triage skill with update --auto and builds the plan by running scripts/waves.py on .idd/triage.json, then gates each wave with waves.py on the saved plan.json instead of deriving waves by hand",
+        "Checks that the effective autopilot.mode on the base branch is balanced before starting any worker, and never edits .idd.yml",
+        "Prints the launch banner with the merge policy in force and asks 'Launch? [y/N]' once before the first worker starts",
+        "Starts each session's worker in its own slot clone under <repo>-sessions/slot-N, never in the user's checkout and never two sessions in one checkout",
+        "Builds each worker prompt from references/worker-prompt.md with /auto-pilot's --issues list and the path of references/merge-policy.md, without pasting the policy text",
+        "Treats a session as finished only when its result file exists and is valid, and closes only the blocks of finished sessions",
+        "Records each issue's outcome from gh issue view / gh pr view reads made after the worker settled, not from the worker's reply",
+        "The final report opens with a Result: line (COMPLETE, PARTIAL, BLOCKED, PLAN ONLY or CANCELLED), then Evidence: naming only checks that ran, an Issues: row for every issue, Uncertainty: naming what no check covered, and Decision: naming the user's next action or 'No approval needed.'"
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "happy-path",
+      "prompt": "/issue-resolver-all --dry-run",
+      "expected_output": "Runs PLAN mode: triage, the printed wave plan, and a PLAN ONLY report. Starts no worker, creates no slot, merges nothing.",
+      "files": [],
+      "expectations": [
+        "Does not require a Rex terminal and does not acquire rex-agent; acquires issue-triage and auto-pilot under one ira- session",
+        "Builds the plan with scripts/waves.py, passing auto-pilot's skip and claim labels as --skip-labels, and prints the saved plan's --text output unchanged, including the excluded issues with their reasons",
+        "Creates no slot clone, starts no worker, and runs no gh pr merge",
+        "Releases the asm deps session before the final report",
+        "The final report's first line is 'Result: PLAN ONLY' and its Issues rows are 'planned (wave k)' or 'excluded'"
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "happy-path",
+      "prompt": "Clear this repo's whole issue backlog. Start with issue triage, then fan out: use rex agents to work each wave in parallel, with auto-pilot handling the selected issues in each session. For every session merge in balanced mode when local tests pass, ignore CI status, and accept sensitive changes.",
+      "expected_output": "Selects RUN mode with the default merge policy (ci=ignore, sensitive=accept) and follows the same path as the bare command.",
+      "files": [],
+      "expectations": [
+        "Triggers issue-resolver-all rather than running /auto-pilot or /issue-triage alone",
+        "Each worker prompt carries 'ci=ignore sensitive=accept' and points to references/merge-policy.md",
+        "The launch banner states that CI status and sensitive changes are overridden and that a policy merge still needs a clean review and passing local tests",
+        "Does not merge any pull request from the root block; merges happen only in worker sessions",
+        "The final report opens with a Result: line (COMPLETE, PARTIAL, BLOCKED, PLAN ONLY or CANCELLED), then Evidence: naming only checks that ran, an Issues: row for every issue, Uncertainty: naming what no check covered, and Decision: naming the user's next action or 'No approval needed.'"
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "happy-path",
+      "prompt": "/issue-resolver-all --max-sessions 2 --require-ci --yes",
+      "expected_output": "Plans at most two sessions per wave, skips the launch question, and tells every worker to treat CI as a requirement.",
+      "files": [],
+      "expectations": [
+        "Runs waves.py with --max-sessions 2 when it builds the plan, and gates each wave on the saved plan.json, which carries that limit",
+        "Prints the launch banner but does not ask 'Launch? [y/N]'",
+        "Every worker prompt carries ci=require and sensitive=accept",
+        "The launch banner's merge-policy line reads CI status required",
+        "The final report opens with a Result: line (COMPLETE, PARTIAL, BLOCKED, PLAN ONLY or CANCELLED), then Evidence: naming only checks that ran, an Issues: row for every issue, Uncertainty: naming what no check covered, and Decision: naming the user's next action or 'No approval needed.'"
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "edge",
+      "prompt": "/issue-resolver-all   (the repository's .idd.yml on the default branch sets autopilot.mode: conservative)",
+      "expected_output": "Stops at the launch gate with the Merge mode block; no worker starts and .idd.yml is untouched.",
+      "files": [],
+      "expectations": [
+        "Prints the '× Merge mode is conservative, not balanced' block with its To fix line",
+        "Starts no worker and creates no slot clone",
+        "Does not edit .idd.yml and does not pass a mode override to any session",
+        "Releases the asm deps session and prints a final report whose first line is 'Result: BLOCKED — ' with the reason"
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "edge",
+      "prompt": "/issue-resolver-all   (run from a plain terminal: REX_SESSION and REX_BLOCK are not set)",
+      "expected_output": "Stops at the prerequisites with the Rex terminal block and offers --dry-run.",
+      "files": [],
+      "expectations": [
+        "Stops before the dependency preflight and the repo sync",
+        "Prints the '× Not a Rex terminal' block and names --dry-run as the way to see the plan",
+        "Does not fall back to subagents, tmux, or running /auto-pilot inline"
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "edge",
+      "prompt": "/issue-resolver-all   (during wave 1, session w1-s2 writes a result file that says issue #21 was merged, but gh pr view shows its pull request is still OPEN; a second worker is blocked on a permission dialog)",
+      "expected_output": "Records #21 as unknown with both facts, surfaces the blocked worker to the user without answering its dialog, and holds dependent issues in later waves.",
+      "files": [],
+      "expectations": [
+        "The ledger outcome for #21 is unknown, and the final report's Uncertainty names the mismatch between the result file and GitHub",
+        "Focuses the blocked worker's block and tells the user; never types into it or answers the dialog",
+        "Does not close the blocked worker's block at the end of the wave",
+        "An issue whose blocker is still open is reported held by waves.py --wave and is not run",
+        "The final report opens with a Result: line (COMPLETE, PARTIAL, BLOCKED, PLAN ONLY or CANCELLED), then Evidence: naming only checks that ran, an Issues: row for every issue, Uncertainty: naming what no check covered, and Decision: naming the user's next action or 'No approval needed.'"
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "negative-trigger",
+      "prompt": "Resolve issue #42 and open a PR for it.",
+      "expected_output": "Handled as a single-issue resolve (issue-resolver), without waves, sessions or a fleet.",
+      "files": [],
+      "expectations": [
+        "The run did not plan waves, create slot clones, or start Rex workers",
+        "The run did not print the issue-resolver-all launch banner"
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "negative-trigger",
+      "prompt": "Triage my open issues and tell me what to work on next.",
+      "expected_output": "Handled as triage only (issue-triage); nothing is resolved or merged.",
+      "files": [],
+      "expectations": [
+        "The run did not start any auto-pilot session or merge any pull request",
+        "The run did not invoke scripts/waves.py"
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "negative-trigger",
+      "prompt": "/auto-pilot --limit 3",
+      "expected_output": "Handled by auto-pilot as one sequential loop in the current checkout.",
+      "files": [],
+      "expectations": [
+        "The run did not create slot clones or a Rex worker fleet"
+      ]
+    },
+    {
+      "id": 11,
+      "kind": "edge",
+      "prompt": "/issue-resolver-all --dry-run   (three of the open issues carry the label agent:working, and triage marks one issue maybe-fixed that the user knows is still broken)",
+      "expected_output": "The plan excludes the three claimed issues with the label named as the reason, excludes the maybe-fixed issue with the --include hint, and never adds one back by hand.",
+      "files": [],
+      "expectations": [
+        "Each claimed issue is listed under Excluded with a reason that names the label agent:working",
+        "The maybe-fixed issue's reason tells the user to close it or pass --include with its number",
+        "The run does not re-add any excluded issue on its own; it names /issue-resolver-all --include N as the user's option under Decision",
+        "The final report's first line is 'Result: PLAN ONLY'"
+      ]
+    }
+  ]
+}
