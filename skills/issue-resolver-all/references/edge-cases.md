@@ -7,7 +7,7 @@ Read the row for the situation you are in. A stop always releases the lease and 
 | Merge mode is not `balanced`, or only the legacy `autopilot.auto_merge` key is set | Stop with the *Merge mode* block below. Never edit `.idd.yml` |
 | `review.check_ci` is `true` and CI is red or never finishes | auto-pilot's review reports CI as a finding, so those pull requests stay `left_open` and no POLICY MERGE applies. Print the banner warning; the user sets `review.check_ci: false` on `base` to have CI ignored. Never change the config yourself |
 | HEAD is detached, or the current branch is not on `origin` | The repo sync cannot pull. Stop and ask the user to switch to `base` |
-| Not a Rex terminal in RUN mode | Stop with the *Rex terminal* block below. Offer `--dry-run`, which needs no Rex |
+| RUN cannot verify the Rex pane | Stop with the *Rex terminal* block below. Offer `--dry-run`, which needs no Rex |
 | Triage finds no open issue, or the plan has no WAVE | `Result: COMPLETE — no runnable issue`; list the excluded issues and their reasons |
 | Every issue is excluded | The same, and `Decision:` names what unblocks each group (clarify, close, break the cycle) |
 | `waves.py` exits 3 | Print its message and stop `BLOCKED`; the fix is a fresh triage update |
@@ -71,11 +71,20 @@ Step 3 runs both on the config of `origin/$base`, with auto-pilot's own config s
 ```text
 × Not a Rex terminal
 
-  REX_SESSION or REX_BLOCK is not set, so there is no window to tile
-  worker sessions in.
+  REX_BLOCK is empty, so this agent cannot identify its pane.
 
   To fix:  start this agent inside a Rex terminal and re-run, or run
            /issue-resolver-all --dry-run to see the plan here.
+```
+
+If `REX_BLOCK` is set but the live check fails, use this instead:
+
+```text
+× Cannot verify the Rex pane
+
+  Reason:  {CLI error, invalid response, missing ID or mismatched ID}
+  To fix:  check the Rex server and run rex --autostart=false whoami --json
+           in the intended pane. Retry there or use /issue-resolver-all --dry-run.
 ```
 
 ### No usable SLOT

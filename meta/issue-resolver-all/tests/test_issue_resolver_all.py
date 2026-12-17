@@ -390,6 +390,16 @@ class SkillContracts(unittest.TestCase):
         self.assertIn('asm deps release --session "$ira_session" --json', self.skill)
         self.assertIn('[ "$mode" = plan ] && [ "$s" = rex-agent ] && continue', self.skill)
 
+    def test_rex_uses_the_live_session_of_this_block(self):
+        prerequisites = self.skill.split('## Prerequisites')[1].split('## Dependency Preflight')[0]
+        self.assertIn('rex --autostart=false whoami --json', prerequisites)
+        self.assertIn('`block_id` matches `$REX_BLOCK`', prerequisites)
+        self.assertIn('`session_id`', prerequisites)
+        self.assertIn('`window_id`', prerequisites)
+        self.assertIn('export REX_SESSION="$rex_session"', prerequisites)
+        self.assertNotIn('`$REX_SESSION` and `$REX_BLOCK` are both set', prerequisites)
+        self.assertNotIn('REX_SESSION or REX_BLOCK is not set', self.refs['edge-cases.md'])
+
     def test_merge_rule_has_one_home(self):
         # SKILL.md and the worker prompt point at merge-policy.md; neither carries
         # a merge command of its own, so no shortened copy of the rule can drift.

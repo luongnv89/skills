@@ -1,6 +1,6 @@
 # The WAVE loop
 
-Read this at Step 4 and follow it for WAVE `k` = 1, 2, … until the plan's last WAVE or `--waves K`. It uses values recorded earlier: `skill_dir`, `here`, `rex_md`, `run_dir`, `sessions_dir`, `base`, `max_sessions`, `ira_session`.
+Read this at Step 4 and follow it for WAVE `k` = 1, 2, … until the plan's last WAVE or `--waves K`. It uses values recorded earlier: `skill_dir`, `here`, `rex_md`, `run_dir`, `sessions_dir`, `base`, `max_sessions`, `ira_session`, `rex_session`. Apply the *Prerequisites* export in every Rex shell call, including those in `rex_md`. The dependency lease `ira_session` is not the Rex session.
 
 Two definitions hold through the loop:
 
@@ -47,6 +47,7 @@ Follow rex-agent's spawn phase in `rex_md`:
 Repeat one wait cycle until every SESSION of the WAVE is finished, lost or timed out; a blocked worker keeps the loop going. Run the cycle as one shell call with a timeout of at least 600 seconds, with one `wait` line per SESSION that is not finished, lost or timed out:
 
 ```bash
+export REX_SESSION="$rex_session"
 t0=$(date +%s)
 python3 "$here/agent.py" wait "$block_1" --timeout 540 >"$run_dir/wait-1.json" 2>&1 &
 python3 "$here/agent.py" wait "$block_2" --timeout 540 >"$run_dir/wait-2.json" 2>&1 &
@@ -87,7 +88,7 @@ For each issue the WAVE started:
 ## 4.7 Close the WAVE
 
 1. List the fleet with `python3 "$here/agent.py" fleet`.
-2. Close only blocks that this run started, whose role is `worker`, and whose SESSION is finished: `rex block close -s "$REX_SESSION" <block_ids...>`. Leave the block of an open SESSION for the user.
+2. Close only blocks that this run started, whose role is `worker`, and whose SESSION is finished: `rex block close -s "$rex_session" <block_ids...>`. Leave the block of an open SESSION for the user.
 3. Remove a SLOT's marker (`rm -f "$slot/.git/ira-in-use"`) when its SESSION is finished, or is `lost` with a block that shows `exited` or `no-agent`. Keep every other marker: that worker may still use the SLOT.
 4. If `$run_dir/merge.lock` exists, read `$run_dir/merge.lock/owner`. The lock serves the whole run, so the owner can be a worker of an earlier WAVE. Remove the lock (`rm -f "$run_dir/merge.lock/owner"; rmdir "$run_dir/merge.lock"`) only when the owner's SESSION is finished, or is `lost` with a block that shows `exited` or `no-agent`, and name the owner in the WAVE report. Remove it too when no SESSION of this run is open. In every other case leave it: that worker may be merging.
 5. Run the repo sync.
