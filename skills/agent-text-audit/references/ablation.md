@@ -51,12 +51,18 @@ instructions from `$WORK` and loads no other instruction file there.
    - `tasks/<id>.md`: the request as a user would write it, never the solution.
    - A rubric: criteria a reader can decide from a diff, each with points.
    - At least 2 probes: shell commands that exit 0 on a correct result. Include the tests of the
-     change and stress cases for its edges (empty input, largest input, the error path). Keep
+     change and stress cases for its edges (empty input, largest input, the error path). A probe
+     test copied from the fix must compile against the **before** state as well as the after
+     state. Drop assertions on API the fix itself changed (visibility, new helpers, renamed
+     members) and keep the ones that read behaviour through the public surface. Confirm both
+     directions before registering: the probe exits non-zero on an untouched before-state copy
+     **for an assertion, not a compiler error**, and exits zero on the fix's own tree. Keep
      probe scripts under `$WORK/probes/` and call them by absolute path, so no run can read them.
      Scope each probe to the files the task changes. A repo-wide check, such as a link checker,
      fails in B and C whatever the agent does when those conditions remove a doc that other files
      link to. Narrow it to the task's files, or replace that doc with a stub in `replace` instead
-     of removing it. Run item 1 reports any probe that fails on an untouched condition copy.
+     of removing it. Run item 1 reports any probe that fails on an untouched condition copy,
+     with the reason when it fails on all of them.
 3. Define the three conditions and show them as one table (path → A / B / C):
    - **A, full**: all current agent text.
    - **B, domain-only**: A without the text on how to work in general (process, style, workflow,
@@ -126,6 +132,11 @@ instructions from `$WORK` and loads no other instruction file there.
    the agent. No agent has run yet, so rescope it now (Register item 2) by registering again in a
    new `$WORK`. Otherwise the scorecard lists it under *Condition-induced probe failures* and
    leaves those failures out of *Recurring failures*; run totals still count it, as registered.
+   A probe that fails on every condition's copy is expected for a task not yet done, so it is a
+   note, not a warning: it names the first output line that mentions an error, else the last line,
+   and `baseline.json` keeps it under `fails_everywhere`. If that line is a compiler, import or
+   setup error and not a failed assertion, no run can pass the probe for the task's reason, so
+   rescope it the same way.
 2. Launch every row of `runs.tsv` as a fresh process with its `repo` as the working directory, at
    most 3 at a time. For Claude Code:
 

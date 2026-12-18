@@ -1122,6 +1122,52 @@ class GradeTest(Fixture):
         self.assertIn("docs/style.md", edits)
         self.assertTrue(any(e.startswith("STYLE_NOTES.md") for e in edits), edits)
 
+    def test_probe_failing_on_every_condition_names_its_reason(self):
+        noise = sys.executable + " -c \"print('x' * 3000)\""
+        self.prereg["tasks"][0]["probes"].append(
+            {
+                "id": "speech-tests",
+                "cmd": "echo 'Tests.swift:320:32: error: isStarting is inaccessible' >&2; "
+                + noise
+                + "; echo '** TEST FAILED **'; exit 65",
+            }
+        )
+        built = self.build()
+        line = next(
+            (
+                ln
+                for ln in built.stderr.splitlines()
+                if "probe 'speech-tests' of task t1 fails on the untouched copy of every condition"
+                in ln
+            ),
+            "",
+        )
+        self.assertIn(
+            "Tests.swift:320:32: error: isStarting is inaccessible",
+            line,
+            "the compile error is named, though only the output's last 2000 characters are kept",
+        )
+        self.assertNotIn("TEST FAILED", line)
+        self.assertIn("probe 'has-sub' of task t1", built.stderr)
+        self.assertIn("exit 1, no output", built.stderr)
+        baseline = json.loads((self.work / "baseline.json").read_text())
+        self.assertEqual(baseline["induced"], [])
+        self.assertEqual(
+            baseline["fails_everywhere"],
+            [
+                {"task": "t1", "probe": "has-sub", "reason": "exit 1, no output"},
+                {
+                    "task": "t1",
+                    "probe": "speech-tests",
+                    "reason": "Tests.swift:320:32: error: isStarting is inaccessible",
+                },
+            ],
+        )
+        self.assertEqual(
+            baseline["tasks"]["t1"]["A"],
+            {"has-sub": False, "compiles": True, "speech-tests": False},
+        )
+
     def test_changed_prereg_voids_the_rule(self):
         self.grade({"A": self.FULL, "B": self.FULL, "C": self.FULL})
         self.prereg["margin"] = 0.5
@@ -1238,6 +1284,12 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Scope each probe to the files the task changes", ablation)
         self.assertIn("replace that doc with a stub", ablation)
         self.assertIn("`$WORK/baseline.json`", ablation)
+        self.assertIn(
+            "A probe test copied from the fix must compile against the **before** state",
+            ablation,
+        )
+        self.assertIn("**for an assertion, not a compiler error**", ablation)
+        self.assertIn("under `fails_everywhere`", ablation)
 
 
 if __name__ == "__main__":
