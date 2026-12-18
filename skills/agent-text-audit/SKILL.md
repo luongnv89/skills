@@ -3,7 +3,7 @@ name: agent-text-audit
 description: "Audit a repo's agent instructions (AGENTS.md, CLAUDE.md, rules, skills, docs): turn rules into lints and tests, delete restated prose, measure by blinded ablation which text helps. Don't use for one-file edits, code comments, or evaluating one skill."
 license: MIT
 metadata:
-  version: 1.2.0
+  version: 1.2.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---

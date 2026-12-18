@@ -5,6 +5,7 @@ Each test builds a throwaway git repository and work directory, and writes the r
 transcripts itself, so no agent CLI, model or network is used.
 """
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -1265,6 +1266,70 @@ class GradeTest(Fixture):
             "must score exactly the rubric criteria",
             run("score", "--work", str(self.work)).stderr,
         )
+
+
+class FailureReasonTest(unittest.TestCase):
+    """failure_reason names the line that explains a probe's failure (#816)."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("agent_text_audit", SCRIPT)
+        cls.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.mod)
+
+    def reason(self, *lines):
+        return self.mod.failure_reason(1, "\n".join(lines) + "\n")
+
+    def test_failed_assertion_beats_a_passing_test_named_after_an_error_path(self):
+        self.assertEqual(
+            self.reason(
+                "PASS test_rejects-error-path",
+                "FAIL test_adds",
+                "AssertionError: 3 != 4",
+                "1 failed, 1 passed",
+            ),
+            "AssertionError: 3 != 4",
+        )
+
+    def test_compile_error_beats_an_echoed_no_error_flag(self):
+        self.assertEqual(
+            self.reason(
+                "gcc -Wall -Wno-error=unused-variable -o main main.c",
+                "main.c:3:5: error: use of undeclared identifier 'x'",
+                "make: *** [main] Error 1",
+            ),
+            "main.c:3:5: error: use of undeclared identifier 'x'",
+        )
+        self.assertEqual(
+            self.reason("rustc -D no-error x.rs", "error[E0425]: cannot find value", "exit"),
+            "error[E0425]: cannot find value",
+        )
+
+    def test_pytest_node_ids_and_except_lines_are_not_diagnostics(self):
+        self.assertEqual(
+            self.reason(
+                "tests/test_parse.py::TestParseError::test_rejects PASSED",
+                "tests/test_parse.py::test_adds FAILED",
+                "E       AssertionError: assert 3 == 4",
+                "1 failed, 1 passed",
+            ),
+            "E       AssertionError: assert 3 == 4",
+        )
+        self.assertEqual(
+            self.reason("except ValueError:", "E   ValueError: bad input", "1 failed"),
+            "E   ValueError: bad input",
+        )
+
+    def test_word_error_then_last_line_are_the_fallbacks(self):
+        self.assertEqual(
+            self.reason("PASS test_rejects-error-path", "make: *** [all] Error 2", "done"),
+            "make: *** [all] Error 2",
+        )
+        self.assertEqual(
+            self.reason("gcc -Wno-error=foo main.c", "** TEST FAILED **"),
+            "** TEST FAILED **",
+        )
+        self.assertEqual(self.mod.failure_reason(3, "  \n"), "exit 3, no output")
 
 
 class DocsTest(unittest.TestCase):

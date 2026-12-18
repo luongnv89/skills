@@ -9,7 +9,7 @@
 
 > Find out which of your agent instructions earn their place: turn the rules a machine can check into lints and tests, delete the prose that only restates code, and let a blinded ablation decide what happens to the rest.
 
-Version: 1.2.0
+Version: 1.2.1
 
 ## Installation
 
