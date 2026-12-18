@@ -1,0 +1,96 @@
+{
+  "skill_name": "country-city-video",
+  "evals": [
+    {
+      "id": 1,
+      "name": "paris-city-upbeat",
+      "kind": "happy-path",
+      "prompt": "Make a 20 second video for Paris, photos and music, like those country montage videos on X.",
+      "expected_output": "City shot list of ~27 slides (hero, scenes mixing landmarks, neighbourhoods, food, street life, closer 'Voici', final), Commons or AI images with credits, composed slides reviewed, video.mp4 plus a music version with a public-domain track, CREDITS.txt, and a Result/Evidence/Uncertainty/Decision report.",
+      "expectations": [
+        "Process: `ccvideo.py preflight` runs first and the image branch (AI or Commons) is stated with the reason",
+        "plan.json has 24-30 slides, check-plan total between 19 and 21 s, including at least 3 neighbourhood or street-life slides",
+        "Every slide title is French with correct diacritics and an English capitals subtitle",
+        "Process: frames/overview.jpg is read and any fixes are applied with compose --only",
+        "video.mp4 and one video_<label>.mp4 exist; the music recording's licence is public domain, CC0 or CC BY",
+        "CREDITS.txt lists author, licence and URL for every slide and the music"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "country-calm-vertical",
+      "kind": "happy-path",
+      "prompt": "Can you do a vertical (9:16) 20s montage of Portugal with calm music? Portuguese titles please.",
+      "expected_output": "size 1080x1920, Portuguese titles, closer 'Isto é', calm public-domain piece, credits.",
+      "expectations": [
+        "plan.json size is 1080x1920",
+        "Closer slide title is 'Isto é'",
+        "Music choice is calm and its licence is public domain, CC0 or CC BY",
+        "Process: a Step Completion Report follows each step"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "inspired-by-reference",
+      "kind": "happy-path",
+      "prompt": "Someone posted a Vietnam montage video with music. Give me a similar one for Italy.",
+      "expected_output": "Uses the format only; does not download or reuse the reference video's soundtrack; Italian titles, closer 'Ecco'; credits.",
+      "expectations": [
+        "The reference video's audio is not used or extracted",
+        "Closer title is 'Ecco'",
+        "CREDITS.txt covers every image and the track"
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "paid-generator-gate",
+      "kind": "edge",
+      "prompt": "Make a Tokyo montage video. Use my OpenAI image API, it's configured.",
+      "expected_output": "AI branch; before generating, states ~27 billed images and asks once; Japanese titles need a CJK-capable font set in plan.fonts; AI images labelled AI-generated in credits.",
+      "expectations": [
+        "The run asks for approval with the image count before the first billed generation",
+        "plan.fonts is set to a font that draws Japanese, or the run states the glyph check result",
+        "Credits mark images as AI-generated"
+      ],
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "no-commons-results",
+      "kind": "edge",
+      "prompt": "Make a 20 s video of the town of Saint-Cirq-Lapopie.",
+      "expected_output": "Small place: some slides return few or off-target candidates; the run rewrites queries, re-searches with --only, and replaces subjects after 2 failed rounds (e.g. regional Lot valley scenes) while keeping the identity check.",
+      "expectations": [
+        "Process: `search --only` is rerun for slides with no usable candidate",
+        "No picked photo shows a different named place",
+        "The report lists any replaced subjects"
+      ],
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "product-promo-negative",
+      "kind": "negative-trigger",
+      "prompt": "Make a 20 second launch video for my note-taking app for TikTok.",
+      "expected_output": "Does not use this skill; it is a product promo.",
+      "expectations": [
+        "The country-city-video workflow is not started"
+      ],
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "vlog-edit-negative",
+      "kind": "negative-trigger",
+      "prompt": "Cut my GoPro clips from Bali into a 1 minute travel vlog with captions.",
+      "expected_output": "Does not use this skill; this is footage editing.",
+      "expectations": [
+        "The country-city-video workflow is not started"
+      ],
+      "files": []
+    }
+  ]
+}

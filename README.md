@@ -308,6 +308,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**viral-product-evaluator**](skills/viral-product-evaluator/) | 1.9.0 | high | Score codebase + landing page vs 32 viral principles |
 | [**product-launch**](skills/product-launch/) | 1.7.1 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
 | [**marketing-video**](skills/marketing-video/) | 1.5.1 | high | Strategy-first launch, release, promo and product videos for X, TikTok, Reels and YouTube: brief, hook, script gate, the product page's features and screenshots first, then free AI voice and HTML scenes rendered to per-platform cuts with captions; never posts |
+| [**country-city-video**](skills/country-city-video/) | 1.0.0 | high | 20-second montage (or vertical reel) of a country, region or city: shot list, AI or Wikimedia Commons images, local-language title cards, accelerating cuts, public-domain music and full credits |
 | [**brand-name-checker**](skills/brand-name-checker/) | 1.9.0 | max | Trademark, domain, social, registry conflicts |
 | [**prd-generator**](skills/prd-generator/) | 1.7.0 | max | Structured PRD from idea or validate notes |
 | [**tad-generator**](skills/tad-generator/) | 1.8.2 | max | Technical architecture document from PRD |
