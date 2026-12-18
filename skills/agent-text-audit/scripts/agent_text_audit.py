@@ -1494,13 +1494,27 @@ def run_probes(probes, repo, timeout):
     return results
 
 
+# A compiler diagnostic ("main.c:3:5: error: ...", "error[E0425]: ...") or a raised
+# exception ("AssertionError: 3 != 4"): the line that says why a probe failed. Not a pytest
+# node id ("TestParseError::test_x PASSED") or an "except ValueError:" line of a shown test.
+DIAGNOSTIC = re.compile(
+    r"^(?!except\b).*?(?<![\w-])\w*(?:error|exception)(?:\[[^\]]*\])?:(?=\s|$)", re.IGNORECASE
+)
+# "error" as a word of its own, not inside a name or flag ("test_rejects-error-path", "-Wno-error=x").
+ERROR_WORD = re.compile(r"(?<![\w-])error(?![\w=-])", re.IGNORECASE)
+
+
 def failure_reason(code, output):
-    """One line on why a probe failed: the first line naming an error, else the last line.
-    Read from the whole output, since a build prints its compile error long before its last line."""
+    """One line on why a probe failed: the first diagnostic line, else the first line with the
+    word error, else the last line. Read from the whole output, since a build prints its compile
+    error long before its last line, and a passing test or an echoed flag may mention error first."""
     lines = [line.strip() for line in output.splitlines() if line.strip()]
-    named = [line for line in lines if re.search(r"\berror\b", line, re.IGNORECASE)]
-    if named or lines:
-        return (named or lines[-1:])[0][:200]
+    for pattern in (DIAGNOSTIC, ERROR_WORD):
+        named = next((line for line in lines if pattern.search(line)), None)
+        if named:
+            return named[:200]
+    if lines:
+        return lines[-1][:200]
     return "exit %d, no output" % code
 
 
