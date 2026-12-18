@@ -16,13 +16,13 @@ Run them from the skill folder, or give the full path to `scripts/mvideo.py`. `<
 |---|---|---|
 | Discover | `python3 scripts/mvideo.py preflight` | JSON: ffmpeg/ffprobe, the first Chrome that **really starts** (and whether it needs `--no-sandbox`, as in containers), uv, edge-tts, plus `fixes`. The Chrome that starts is cached (`chrome_cache`, under `$XDG_CACHE_HOME` or `~/.cache/marketing-video/`), so `render` reuses it without searching. `--chrome` is used alone (nothing else is tried if it doesn't start); `CHROME` is tried first and the search goes on if it doesn't start; with either set, the cache isn't read. A cached binary that fails gets one try in its other sandbox mode before the search. The cache is trusted only when this user owns it and nobody else can write it |
 | Repo | `python3 scripts/mvideo.py context <product folder>` | Read-only JSON of what the product repo holds: store text, screenshot folders, page source, brand candidates, release, links, docs, earlier runs (`repo-context.md`). `repo: null` outside a repo |
-| Scaffold | `python3 scripts/mvideo.py init <dir>` | `scenes.html`, `storyboard.json` and a `.gitignore` for `audio/`, `out/`, `work/` and `voice.wav` (an existing file is kept, never overwritten) |
-| Voice | `uv run --with edge-tts python3 scripts/mvideo.py voice <dir>` (or `python3 …` when `edge_tts` is importable) | `audio/<scene>.mp3`, `voice.wav`, `timeline.json` (scene times, word times, caption chunks, and per voiced scene the silence threshold its onset trim used, `onset_db`) |
-| Voice, none | `python3 scripts/mvideo.py voice <dir> --silent` | `timeline.json` from each scene's `min`; no captions |
+| Scaffold | `python3 scripts/mvideo.py init <dir> [--example]` | `scenes.html`, `storyboard.json` and a `.gitignore` for `audio/`, `out/`, `work/` and `voice.wav` (an existing file is kept, never overwritten). By default a skeleton: the five beats as scenes `before`, `break`, `climb`, `turn`, `land` with an empty `vo` and a TODO title and intent, and the template's style and runtime with one empty TODO section per `storyboard.json` scene (a storyboard written first gives its own ids; delete `scenes.html` and re-run `init` to regenerate them). `--example` copies the fictional Acme Logs sample from `assets/template/` instead |
+| Voice | `uv run --with edge-tts python3 scripts/mvideo.py voice <dir>` (or `python3 …` when `edge_tts` is importable) | `audio/<scene>.mp3`, `voice.wav`, `timeline.json` (scene times, word times, caption chunks, and per voiced scene the silence threshold its onset trim used, `onset_db`). It stops with `Error:` while the storyboard holds a `TODO` (title, intent, a scene's `vo` or `beat`) or an empty `vo`; leave `vo` out of a scene meant to be silent |
+| Voice, none | `python3 scripts/mvideo.py voice <dir> --silent` | `timeline.json` from each scene's `min`; no captions. An empty `vo` passes, a `TODO` doesn't |
 | Preview | `python3 scripts/mvideo.py preview <dir> [--format vertical\|landscape\|square\|all] [--no-guides] [--chrome PATH]` | `out/preview/<format>-sheet.jpg`: one frame per `check` sheet tile, tiled the same way, without a render (a few seconds per format). It uses `timeline.json` when there is one, else each scene's `min` with no captions, so it needs no voice. The safe-zone margins (the page's `--pad-*`) are tinted, with a dashed line at their edge; `--no-guides` leaves them out. It never writes `out/*.mp4` |
 | Render | `python3 scripts/mvideo.py render <dir> --format vertical\|landscape\|square\|all [--music FILE] [--chrome PATH]` | `out/<format>.mp4` |
 | X cut | `python3 scripts/mvideo.py x <dir>` | `out/x.mp4` (720×1280) and `out/x-landscape.mp4` (1280×720), downscaled from the rendered cuts |
-| Check | `python3 scripts/mvideo.py check <dir>` | `out/report.json` and `out/qa/<format>-sheet.jpg`; exit 2 on a blocker |
+| Check | `python3 scripts/mvideo.py check <dir>` | `out/report.json` and `out/qa/<format>-sheet.jpg`; exit 2 on a blocker. A `TODO` or `Acme` left in `scenes.html` is a `warning:` (the report's top-level `warnings`), never a blocker |
 
 Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-class CPU is about 3 s per second of video per format (a 13.5 s cut took ~40 s).
 
@@ -48,7 +48,7 @@ Every error prints `Error:` plus `Fix:` and exits 1. Render time on a laptop-cla
 
 ## scenes.html
 
-Start from `assets/template/scenes.html` (copied by `init`). The contract:
+Start from the `scenes.html` that `init` writes (the template's style and runtime, one TODO section per scene; `init --example` gives the worked Acme sample). The contract:
 
 - One `<section data-scene="ID">` per storyboard scene. Classes `light` and `brand` switch the background.
 - Any element can carry:

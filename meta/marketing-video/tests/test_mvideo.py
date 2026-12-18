@@ -1,9 +1,11 @@
 """Tests for skills/marketing-video/scripts/mvideo.py (stdlib unittest; run from meta/marketing-video:
 python3 -m unittest discover -s tests -p 'test_*.py'). The render test runs only where ffmpeg and a
 Chrome that starts are present, and needs no network (silent voice)."""
+import filecmp
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -154,6 +156,60 @@ class BoardTests(unittest.TestCase):
         res = mvideo.cmd_init(other)
         self.assertIn(".gitignore", res["kept"])
         self.assertEqual((other / ".gitignore").read_text(encoding="utf-8"), "mine\n")
+
+    def test_init_writes_a_five_beat_todo_skeleton(self):
+        res = mvideo.cmd_init(self.d)
+        self.assertEqual(res["created"], ["scenes.html", "storyboard.json", ".gitignore"])
+        board = mvideo.load_board(self.d)
+        beats = ["before", "break", "climb", "turn", "land"]  # the skill's five beats (SKILL.md Step 3)
+        self.assertEqual([s["id"] for s in board["scenes"]], beats)
+        self.assertEqual([s["beat"] for s in board["scenes"]], beats)
+        self.assertEqual([s["vo"] for s in board["scenes"]], [""] * 5)
+        self.assertIn("TODO", board["title"])
+        self.assertNotIn("pronounce", board)
+        html = (self.d / "scenes.html").read_text(encoding="utf-8")
+        template = (mvideo.TEMPLATE / "scenes.html").read_text(encoding="utf-8")
+        self.assertNotIn("Acme", html)
+        self.assertEqual(re.findall(r'data-scene="([a-z0-9-]+)"', html), beats)  # one section per scene, in order
+        for b in beats:
+            self.assertIn(f"TODO: scene {b}", html)
+        # the template's style and runtime, unchanged: everything outside its <main id="stage"> block
+        self.assertTrue(html.startswith(template[:template.index('<main id="stage">')]))
+        self.assertTrue(html.endswith(template[template.index("</main>"):]))
+        self.assertIn("window.__seek", html)
+
+    def test_init_sections_follow_a_storyboard_written_first(self):
+        (self.d / "storyboard.json").write_text(json.dumps({"scenes": [{"id": "pager"}, {"id": "one-line"}]}), encoding="utf-8")
+        res = mvideo.cmd_init(self.d)
+        self.assertEqual(res["kept"], ["storyboard.json"])
+        html = (self.d / "scenes.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'data-scene="([a-z0-9-]+)"', html), ["pager", "one-line"])
+        other = Path(tempfile.mkdtemp(dir=self.d))
+        (other / "storyboard.json").write_text("{", encoding="utf-8")
+        with self.assertRaises(mvideo.KitError) as cm:
+            mvideo.cmd_init(other)
+        self.assertIn("not valid JSON", str(cm.exception))
+        self.assertFalse((other / "scenes.html").exists())
+
+    def test_init_example_copies_the_acme_sample_byte_for_byte(self):
+        with mock.patch.object(sys, "stdout", io.StringIO()):
+            self.assertEqual(mvideo.main(["init", str(self.d), "--example"]), 0)
+        for name in ("scenes.html", "storyboard.json"):
+            self.assertTrue(filecmp.cmp(self.d / name, mvideo.TEMPLATE / name, shallow=False), name)
+        self.assertEqual(mvideo.placeholders(mvideo.load_board(self.d), silent=False), [])  # the sample is never refused
+        plain = Path(tempfile.mkdtemp(dir=self.d))
+        with mock.patch.object(sys, "stdout", io.StringIO()):
+            self.assertEqual(mvideo.main(["init", str(plain)]), 0)
+        self.assertFalse(filecmp.cmp(plain / "storyboard.json", mvideo.TEMPLATE / "storyboard.json", shallow=False))
+
+    def test_skeleton_needs_the_template_stage(self):
+        tpl = Path(tempfile.mkdtemp(dir=self.d))
+        (tpl / "scenes.html").write_text("<!doctype html><body><div id=\"stage\"></div></body>", encoding="utf-8")
+        with mock.patch.object(mvideo, "TEMPLATE", tpl):
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.cmd_init(self.d)
+        self.assertIn('<main id="stage">', str(cm.exception))
+        self.assertIn("--example", cm.exception.fix)
 
     def test_template_board_matches_template_scenes(self):
         board = json.loads((mvideo.TEMPLATE / "storyboard.json").read_text(encoding="utf-8"))
@@ -597,7 +653,7 @@ class RenderTests(unittest.TestCase):
     def test_preview_writes_one_sheet_per_format_without_timeline_or_render(self):
         d = Path(tempfile.mkdtemp())
         try:
-            mvideo.cmd_init(d)  # the init template as is, and no voice step: there is no timeline.json
+            mvideo.cmd_init(d, example=True)  # the init --example sample as is, and no voice step: no timeline.json
             self.assertFalse((d / "timeline.json").exists())
             n = min(16, len(mvideo.sheet_times(mvideo.build_timeline(mvideo.load_board(d), {}))))
             cols, rows = min(4, n), -(-n // min(4, n))
@@ -625,7 +681,7 @@ class RenderTests(unittest.TestCase):
     def test_preview_guides_tint_the_margins_and_no_guides_drops_them(self):
         d = Path(tempfile.mkdtemp())
         try:
-            mvideo.cmd_init(d)
+            mvideo.cmd_init(d, example=True)  # the sample's dark "hook" opens the sheet
             mvideo.cmd_voice(d, None, None, silent=True)  # with a timeline.json, preview follows it
             sheet = d / "out" / "preview" / "vertical-sheet.jpg"
             res = mvideo.cmd_preview(d, "vertical", None)
@@ -644,7 +700,7 @@ class RenderTests(unittest.TestCase):
     def test_scene_cuts_land_on_the_exact_frame(self):
         d = Path(tempfile.mkdtemp())
         try:
-            mvideo.cmd_init(d)  # template: "hook" is dark, "problem" is light
+            mvideo.cmd_init(d, example=True)  # the sample: "hook" is dark, "problem" is light
             (d / "storyboard.json").write_text(json.dumps({"scenes": [{"id": "hook", "min": 0.6667}, {"id": "problem", "min": 0.3}]}),
                                                encoding="utf-8")
             mvideo.cmd_voice(d, None, None, silent=True)
@@ -881,6 +937,58 @@ class HardeningTests(unittest.TestCase):
         meta.write_text('{"vertical": {"music": true}}', encoding="utf-8")
         self.assertEqual(mvideo.render_meta(self.d), {"vertical": {"music": True}})
 
+    def test_voice_refuses_each_placeholder_before_any_tool(self):
+        for board, needle, silent_too in [
+                ({"title": "TODO: name it", "scenes": [{"id": "a", "vo": "Hi."}]}, "title has TODO", True),
+                ({"intent": "TODO", "scenes": [{"id": "a", "vo": "Hi."}]}, "intent has TODO", True),
+                ({"scenes": [{"id": "a", "vo": "Hi."}, {"id": "b", "vo": "TODO: the turn"}]}, "scene b: vo has TODO", True),
+                ({"scenes": [{"id": "a", "beat": "TODO", "vo": "Hi."}]}, "scene a: beat has TODO", True),
+                ({"scenes": [{"id": "a", "vo": "Hi."}, {"id": "b", "vo": "  "}]}, "scene b: vo is empty", False)]:
+            self.write(board)
+            with mock.patch.object(mvideo, "tool", side_effect=AssertionError("must stop before looking for ffmpeg")):
+                for silent in ((False, True) if silent_too else (False,)):
+                    with self.subTest(needle=needle, silent=silent):
+                        with self.assertRaises(mvideo.KitError) as cm:
+                            mvideo.cmd_voice(self.d, None, None, silent=silent)
+                        self.assertIn("still holds placeholders", str(cm.exception))
+                        self.assertIn(needle, str(cm.exception))
+                        self.assertIn("no TODO", cm.exception.fix)
+
+    def test_voice_lets_silent_scenes_through(self):
+        # a blank vo passes under --silent, a scene with no vo key passes always, and lowercase "todo" is a word
+        for board, silent in [({"scenes": [{"id": "a", "vo": ""}]}, True),
+                              ({"scenes": [{"id": "a", "vo": "Hi."}, {"id": "b"}]}, False),
+                              ({"title": "a todo app", "scenes": [{"id": "a", "vo": "Try the todo list."}]}, False)]:
+            self.write(board)
+            with self.subTest(board=board), mock.patch.object(mvideo, "tool", return_value=None):
+                with self.assertRaises(mvideo.KitError) as cm:  # past the placeholder check: the next stop is ffmpeg
+                    mvideo.cmd_voice(self.d, None, None, silent=silent)
+                self.assertIn("ffmpeg/ffprobe not found", str(cm.exception))
+
+    def test_voice_refuses_the_init_skeleton(self):
+        mvideo.cmd_init(self.d)
+        with mock.patch.object(mvideo, "tool", side_effect=AssertionError("must stop before looking for ffmpeg")):
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.cmd_voice(self.d, None, None, silent=False)
+            for needle in ("title has TODO", "scene before: vo is empty", "scene land: vo is empty"):
+                self.assertIn(needle, str(cm.exception))
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.cmd_voice(self.d, None, None, silent=True)
+            self.assertNotIn("vo is empty", str(cm.exception))
+
+    @unittest.skipUnless(mvideo.tool("ffmpeg") and mvideo.tool("ffprobe"), "needs ffmpeg")
+    def test_init_example_is_voiced_silent_and_spoken(self):
+        mvideo.cmd_init(self.d, example=True)
+        self.assertEqual(mvideo.cmd_voice(self.d, None, None, silent=True)["scenes"], 4)
+
+        def line(text, voice, rate, mp3, pron, ffmpeg, ffprobe):
+            mvideo.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "0.5", str(mp3)], "t")
+            return {"duration": 0.5, "words": [], "lead": 0.0, "voice": voice}
+        with mock.patch.object(mvideo, "edge_tts_available", return_value=True), \
+                mock.patch.object(mvideo, "voice_line", side_effect=line):
+            res = mvideo.cmd_voice(self.d, None, None, silent=False)
+        self.assertEqual(len(res["voice"]["per_scene"]), 4)
+
     def test_main_turns_os_errors_into_error_and_fix(self):
         blocker = self.d / "file"
         blocker.write_text("x", encoding="utf-8")
@@ -954,7 +1062,7 @@ class CheckGuardTests(unittest.TestCase):
         chrome = mvideo.find_chrome()[0]
         if not chrome:
             self.skipTest("no Chrome/Chromium starts on this machine")
-        mvideo.cmd_init(self.d)
+        mvideo.cmd_init(self.d, example=True)  # the sample's "hook" section
         (self.d / "storyboard.json").write_text(json.dumps({"scenes": [{"id": "hook", "min": 0.5}]}), encoding="utf-8")
         mvideo.cmd_voice(self.d, None, None, silent=True)
         (self.d / "out" / "vertical.mp4").unlink(missing_ok=True)
@@ -964,6 +1072,27 @@ class CheckGuardTests(unittest.TestCase):
         self.assertIn("ffmpeg failed", str(cm.exception))
         self.assertIn("Unknown encoder", str(cm.exception))
         self.assertEqual([p.name for p in (self.d / "out").iterdir() if "vertical" in p.name], [])
+
+    def test_leftover_todo_or_acme_in_scenes_warns_without_blocking(self):
+        self.mk("vertical.mp4", "1080x1920")
+        report, code = mvideo.cmd_check(self.d)  # no scenes.html at all: nothing to warn about
+        self.assertEqual((code, report["warnings"]), (0, []))
+        for html, needle in [("<p>\n<p>Acme Logs</p>", "'Acme'"), ("<p>\n<div>TODO: scene hook</div>", "'TODO'"),
+                             ("<p>\n<p>acme, todo app</p>", None), ("<p>Logsnap</p>", None)]:
+            (self.d / "scenes.html").write_text(html, encoding="utf-8")
+            with self.subTest(html=html), mock.patch.object(sys, "stderr", io.StringIO()) as err:
+                report, code = mvideo.cmd_check(self.d)
+                self.assertEqual((code, report["blocking"]), (0, 0), report)
+                saved = json.loads((self.d / "out" / "report.json").read_text(encoding="utf-8"))
+                if needle is None:
+                    self.assertEqual(report["warnings"], [])
+                    self.assertNotIn("scenes.html", err.getvalue())
+                else:
+                    self.assertEqual(len(report["warnings"]), 1, report["warnings"])
+                    self.assertIn(needle, report["warnings"][0])
+                    self.assertIn("line 2", report["warnings"][0])
+                    self.assertIn(f"warning: {report['warnings'][0]}", err.getvalue())
+                self.assertEqual(saved["warnings"], report["warnings"])
 
     def test_no_outputs_and_music_warning(self):
         with self.assertRaises(mvideo.KitError) as cm:

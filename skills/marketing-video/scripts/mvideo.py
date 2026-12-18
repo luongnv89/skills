@@ -4,7 +4,8 @@
   python3 mvideo.py preflight                       # what this machine offers, as JSON; caches the Chrome that starts
   python3 mvideo.py context [<repo>]                # read-only: what the product repo holds (store text, screenshots,
                                                     # page source, brand, release, links, earlier runs), as JSON
-  python3 mvideo.py init <dir>                      # copy the scene template + a storyboard skeleton into <dir>,
+  python3 mvideo.py init <dir> [--example]          # write a TODO skeleton (five empty beats, one empty section per
+                                                    # scene) into <dir>, or with --example the fictional Acme sample,
                                                     # plus a .gitignore for the large files (audio/, out/, voice.wav, work/)
   uv run --with edge-tts python3 mvideo.py voice <dir> [--voice NAME] [--rate +8%]
                                                     # one voice-over per scene, word timings -> timeline.json + voice.wav
@@ -16,7 +17,8 @@
                                                     # seek scenes.html frame by frame, encode out/<format>.mp4
   python3 mvideo.py x <dir>                         # downscale the cuts to X's 720p limits -> out/x.mp4, out/x-landscape.mp4
   python3 mvideo.py check <dir>                     # probe every out/*.mp4 against the platform presets -> out/report.json
-                                                    # and write out/qa/<format>-sheet.jpg (first frame + each scene) for a visual check
+                                                    # and write out/qa/<format>-sheet.jpg (first frame + each scene) for a visual check;
+                                                    # warns when scenes.html still holds TODO or the example's Acme
 
 <dir> holds storyboard.json (the agent writes it) and scenes.html (from assets/template). Nothing is
 uploaded or posted: the kit only writes files under <dir>. Exit codes: 0 ok, 1 error (message + "Fix:"),
@@ -535,8 +537,24 @@ def voice_line(text: str, voice: str, rate: str, mp3: Path, pron: dict | None, f
     return {"duration": dur - lead, "words": words, "lead": lead, "onset_db": onset_db, "voice": voice}
 
 
+def placeholders(board: dict, silent: bool) -> list[str]:
+    """What still looks like the init skeleton: a TODO in the title, intent or a scene's vo or beat, and, unless
+    silent, a scene whose vo is present but blank. A scene with no vo at all stays a deliberate silent scene."""
+    found = [f"{k} has TODO" for k in ("title", "intent") if "TODO" in str(board.get(k) or "")]
+    for s in board["scenes"]:
+        found += [f"scene {s['id']}: {k} has TODO" for k in ("vo", "beat") if "TODO" in str(s.get(k) or "")]
+        if not silent and "vo" in s and not s["vo"].strip():
+            found.append(f"scene {s['id']}: vo is empty")
+    return found
+
+
 def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dict:
     board = load_board(d)
+    left = placeholders(board, silent)
+    if left:
+        raise KitError("storyboard.json still holds placeholders: " + "; ".join(left),
+                       "write the approved script into storyboard.json (a real title and every vo line, no TODO); "
+                       "remove vo from a scene that is meant to be silent")
     cfg = board.get("voice") or {}
     voice = voice or cfg.get("name") or DEFAULT_VOICE
     if not re.fullmatch(VOICE_RE, voice):
@@ -975,8 +993,27 @@ def cmd_check(d: Path) -> tuple[dict, int]:
         report["files"].append({"file": str(o), "format": o.stem, **p, "lufs": lufs, "platforms": fits,
                                 "blockers": blockers, "warnings": warnings, "sheet": contact_sheet(d, o.stem, tl)})
         report["blocking"] += len(blockers)
+    report["warnings"] = leftovers(d)
+    for w in report["warnings"]:
+        print(f"warning: {w}", file=sys.stderr)
     (d / "out" / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report, (2 if report["blocking"] else 0)
+
+
+def leftovers(d: Path) -> list[str]:
+    """Non-blocking: scenes.html still holds the skeleton's TODO or the example's fictional Acme (case-sensitive)."""
+    p = d / "scenes.html"
+    if not p.exists():
+        return []
+    lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    why = {"TODO": "a placeholder from the init skeleton", "Acme": "the fictional product of the init --example sample"}
+    out = []
+    for word, what in why.items():
+        hits = [i + 1 for i, line in enumerate(lines) if word in line]
+        if hits:
+            out.append(f"scenes.html still contains {word!r} ({what}) on line {', '.join(map(str, hits[:5]))}"
+                       f"{' …' if len(hits) > 5 else ''}: replace it with the real scene")
+    return out
 
 
 def cmd_x(d: Path) -> dict:
@@ -1007,18 +1044,59 @@ def cmd_x(d: Path) -> dict:
 GITIGNORE = "# marketing-video: large, regenerable files; the plan files stay committable\naudio/\nout/\nwork/\nvoice.wav\n"
 
 
-def cmd_init(d: Path) -> dict:
+# The skill's five beats (references/strategy.md), empty: `voice` refuses the TODOs and blank vo lines until the
+# script is written, and `check` warns while scenes.html still holds a TODO.
+SKELETON_BOARD = {
+    "title": "TODO: the video's working title",
+    "intent": "TODO: launch | release | promo | evergreen",
+    "voice": {"name": DEFAULT_VOICE, "rate": "+8%"},
+    "scenes": [{"id": b, "beat": b, "vo": "", "min": 2.0} for b in ("before", "break", "climb", "turn", "land")],
+}
+STAGE_OPEN, STAGE_CLOSE = '<main id="stage">', "</main>"
+
+
+def skeleton_board_text() -> str:
+    head = {k: v for k, v in SKELETON_BOARD.items() if k != "scenes"}
+    lines = [f"  {json.dumps(k)}: {json.dumps(v)}," for k, v in head.items()]
+    scenes = ",\n".join(f"    {json.dumps(s)}" for s in SKELETON_BOARD["scenes"])
+    return "{\n" + "\n".join(lines) + '\n  "scenes": [\n' + scenes + "\n  ]\n}\n"
+
+
+def skeleton_scenes(board: dict) -> str:
+    """The template's head, style and runtime around one empty TODO section per storyboard scene. The example's
+    stage (its Acme sections and comment) is dropped, so the CSS and runtime have one source: the template."""
+    text = (TEMPLATE / "scenes.html").read_text(encoding="utf-8")
+    start, end = text.find(STAGE_OPEN), text.find(STAGE_CLOSE)
+    if start < 0 or end < start:
+        raise KitError(f"assets/template/scenes.html has no {STAGE_OPEN} … {STAGE_CLOSE} block",
+                       "restore the template from the skill, or run `mvideo.py init <dir> --example`")
+    sections = "".join(f'  <section data-scene="{s["id"]}">\n    <div class="big">TODO: scene {s["id"]}</div>\n  </section>\n'
+                       for s in board["scenes"])
+    note = ("  <!-- TODO: one <section data-scene=\"ID\"> per storyboard.json scene, same ids in the same order\n"
+            "       (SKILL.md Step 5 rewrites these from the final storyboard). -->\n")
+    return text[:start] + STAGE_OPEN + "\n" + note + sections + text[end:]
+
+
+def cmd_init(d: Path, example: bool = False) -> dict:
+    """Write scenes.html, storyboard.json and .gitignore into d, keeping any that exist. By default a TODO skeleton:
+    the five beats, and one section per storyboard.json scene, so a storyboard written before init (Step 4) gives
+    its own ids. --example copies the fictional Acme sample byte for byte."""
     d.mkdir(parents=True, exist_ok=True)
     made = []
-    for name in ("scenes.html", "storyboard.json", ".gitignore"):
+    for name in ("storyboard.json", "scenes.html", ".gitignore"):
         dest = d / name
         if dest.exists():
             continue
         if name == ".gitignore":
             dest.write_text(GITIGNORE, encoding="utf-8")
-        else:
+        elif example:
             shutil.copyfile(TEMPLATE / name, dest)
+        elif name == "storyboard.json":
+            dest.write_text(skeleton_board_text(), encoding="utf-8")
+        else:
+            dest.write_text(skeleton_scenes(load_board(d)), encoding="utf-8")
         made.append(name)
+    made.sort(key=("scenes.html", "storyboard.json", ".gitignore").index)
     kept = [n for n in ("scenes.html", "storyboard.json", ".gitignore") if n not in made]
     return {"ok": True, "dir": str(d), "created": made, "kept": kept}
 
@@ -1532,6 +1610,8 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("init", "voice", "preview", "render", "x", "check"):
         sp = sub.add_parser(name)
         sp.add_argument("dir", type=Path)
+        if name == "init":
+            sp.add_argument("--example", action="store_true", help="copy the fictional Acme sample instead of the skeleton")
         if name == "voice":
             sp.add_argument("--voice")
             sp.add_argument("--rate")
@@ -1551,7 +1631,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "context":
             res = cmd_context(a.dir)
         elif a.cmd == "init":
-            res = cmd_init(a.dir)
+            res = cmd_init(a.dir, a.example)
         elif a.cmd == "voice":
             res = cmd_voice(a.dir, a.voice, a.rate, a.silent)
         elif a.cmd == "preview":
