@@ -107,6 +107,10 @@ class TimelineTests(unittest.TestCase):
                         for v in (sc["start"], sc["end"], sc["speech"], first["start"], first["end"], last["end"]):
                             self.assertEqual(v, round(v, 4))
                 self.assertEqual(tl["frames"], tl["scenes"][-1]["end_frame"])
+        # a word timed past the measured duration still ends inside its scene, which grows to hold it
+        tl = mvideo.build_timeline({"scenes": [{"id": "a", "min": 0.5, "pad": 0}]},
+                                   {"a": {"duration": 1.2345, "words": words(("x", 0.0, 1.2545))}})
+        self.assertEqual((tl["scenes"][0]["end_frame"], tl["words"][0]["end"]), (38, 1.2545))
 
     def test_onset_threshold_follows_the_floor(self):
         cases = [(None, -60.0), ((float("-inf"), float("-inf")), -60.0), ((-80.0, -75.0), -60.0),
