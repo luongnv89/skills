@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import math
 import os
 import random
 import re
@@ -454,15 +455,55 @@ def attach_punctuation(text: str, words: list[dict], pron: dict | None = None) -
     return out
 
 
-def audible_onset(ffmpeg: str, mp3: Path) -> float:
-    """Seconds of silence at the start of the file, at most 0.6 s. Measured at -60 dB so a soft first consonant
-    ("Th") counts as sound, minus 20 ms of margin."""
-    res = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(mp3), "-af", "silencedetect=noise=-60dB:d=0.02",
+def leading_silence(ffmpeg: str, mp3: Path, db: float = -60.0) -> float | None:
+    """Where the silence at the very start of the file ends, with silence meaning every sample below `db` dBFS for
+    at least 20 ms. None when the file does not start with silence at that threshold."""
+    res = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(mp3), "-af", f"silencedetect=noise={db:g}dB:d=0.02",
                           "-f", "null", "-"], capture_output=True, text=True)
     m = re.search(r"silence_start: (-?[\d.]+)\s.*?silence_end: ([\d.]+)", res.stderr, re.S)
-    if m and float(m.group(1)) <= 0.01:
-        return round(max(0.0, min(0.6, float(m.group(2))) - 0.02), 3)
-    return 0.0
+    return float(m.group(2)) if m and float(m.group(1)) <= 0.01 else None
+
+
+def trim_lead(end: float | None) -> float:
+    """The lead to cut for a leading silence ending at `end`: at most 0.6 s, minus 20 ms of margin."""
+    return 0.0 if end is None else round(max(0.0, min(0.6, end) - 0.02), 3)
+
+
+def audible_onset(ffmpeg: str, mp3: Path, db: float = -60.0) -> float:
+    """Seconds of silence at the start of the file, at most 0.6 s, minus 20 ms of margin. Measured at -60 dB by
+    default so a soft first consonant ("Th") counts as sound."""
+    return trim_lead(leading_silence(ffmpeg, mp3, db))
+
+
+def noise_floor_db(ffmpeg: str, mp3: Path, window: float = 0.3) -> tuple[float, float] | None:
+    """(RMS level, peak level) in dBFS of the first `window` seconds, from astats' Overall block; -inf is digital
+    silence. None when ffmpeg prints no level."""
+    res = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(mp3), "-af", f"atrim=end={window},astats=metadata=0",
+                          "-f", "null", "-"], capture_output=True, text=True)
+    overall = res.stderr.rpartition("Overall")[2]
+    rms = re.search(r"RMS level dB: (-?inf|-?[\d.]+)", overall)
+    peak = re.search(r"Peak level dB: (-?inf|-?[\d.]+)", overall)
+    return (float(rms.group(1)), float(peak.group(1))) if rms and peak else None
+
+
+def onset_threshold(floor: tuple[float, float] | None) -> float:
+    """Silence threshold for a clip with this (RMS, peak) floor: 10 dB over the RMS level and 3 dB over the peak
+    (silencedetect tests every sample, so a noise peak must stay under it), clamped to -60..-35 dB."""
+    if floor is None or not all(math.isfinite(v) for v in floor):
+        return -60.0
+    rms, peak = floor
+    return round(min(-35.0, max(-60.0, rms + 10.0, peak + 3.0)), 1)
+
+
+def measure_onset(ffmpeg: str, mp3: Path) -> tuple[float, float]:
+    """(lead to trim, threshold used in dB). A clip that starts below -60 dB keeps that threshold, so clean
+    edge-tts output trims as before. Only a clip with no silence at -60 dB, such as a recorded voice-over with a
+    noise floor, gets a threshold set from the level of its first 0.3 s."""
+    end, db = leading_silence(ffmpeg, mp3), -60.0
+    if end is None:
+        db = onset_threshold(noise_floor_db(ffmpeg, mp3))
+        end = leading_silence(ffmpeg, mp3, db) if db > -60.0 else None
+    return trim_lead(end), db
 
 
 def voice_line(text: str, voice: str, rate: str, mp3: Path, pron: dict | None, ffmpeg: str, ffprobe: str) -> dict:
@@ -482,10 +523,10 @@ def voice_line(text: str, voice: str, rate: str, mp3: Path, pron: dict | None, f
         raise KitError(f"no audio for {text[:40]!r}: {last}", "retry later")
     dur = float(run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)],
                     "ffprobe").stdout.strip())
-    lead = audible_onset(ffmpeg, mp3)
+    lead, onset_db = measure_onset(ffmpeg, mp3)
     for w in words:
         w["start"], w["end"] = round(max(0.0, w["start"] - lead), 3), round(max(0.0, w["end"] - lead), 3)
-    return {"duration": dur - lead, "words": words, "lead": lead, "voice": voice}
+    return {"duration": dur - lead, "words": words, "lead": lead, "onset_db": onset_db, "voice": voice}
 
 
 def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dict:
@@ -533,6 +574,9 @@ def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dic
         if used != voice:
             print(f"warning: the requested voice {voice} failed; the whole video uses {used}", file=sys.stderr)
     tl = build_timeline(board, speech)
+    for sc in tl["scenes"]:  # the silence threshold each trim used, so a bad trim can be diagnosed
+        if "onset_db" in speech.get(sc["id"], {}):
+            sc["onset_db"] = speech[sc["id"]]["onset_db"]
     tl["voice"] = None if silent else {"name": used, "requested": voice, "rate": rate, "engine": "edge-tts (free)",
                                        "per_scene": {sid: sp["voice"] for sid, sp in speech.items()}}
     # one voice track the exact length of the video: each scene's speech, then silence to the scene end
