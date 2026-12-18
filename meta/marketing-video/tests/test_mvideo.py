@@ -86,6 +86,12 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(tl["frames"], sum(round((s["end"] - s["start"]) * 30) for s in tl["scenes"]))
         self.assertEqual(round(tl["scenes"][-1]["end"] * 30), tl["frames"])
 
+    def test_onset_threshold_follows_the_floor(self):
+        cases = [(None, -60.0), ((float("-inf"), float("-inf")), -60.0), ((-80.0, -75.0), -60.0),
+                 ((-45.0, -40.2), -35.0), ((-55.0, -45.0), -42.0), ((-20.0, -10.0), -35.0)]
+        for floor, want in cases:
+            self.assertEqual(mvideo.onset_threshold(floor), want, floor)
+
 
 class SheetTimesTests(unittest.TestCase):
     def test_second_tile_is_the_end_of_the_first_scene(self):
@@ -718,6 +724,22 @@ class HardeningTests(unittest.TestCase):
         self.assertEqual(set(res["voice"]["per_scene"].values()), {"en-US-AvaNeural"})
         self.assertIn(("a", "en-US-AvaNeural"), calls)
 
+    @unittest.skipUnless(mvideo.tool("ffmpeg") and mvideo.tool("ffprobe"), "needs ffmpeg")
+    def test_timeline_records_onset_db(self):
+        self.write({"voice": {"name": "en-US-AndrewNeural"},
+                    "scenes": [{"id": "a", "vo": "One."}, {"id": "b", "vo": "Two."}]})
+
+        def line(text, voice, rate, mp3, pron, ffmpeg, ffprobe):
+            mvideo.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "0.5", str(mp3)], "t")
+            out = {"duration": 0.5, "words": [], "lead": 0.0, "voice": voice}
+            return {**out, "onset_db": -42.0} if mp3.stem == "a" else out  # "b": a voice_line without the key
+        with mock.patch.object(mvideo, "edge_tts_available", return_value=True), \
+                mock.patch.object(mvideo, "voice_line", side_effect=line):
+            mvideo.cmd_voice(self.d, None, None, silent=False)
+        scenes = {s["id"]: s for s in json.loads((self.d / "timeline.json").read_text(encoding="utf-8"))["scenes"]}
+        self.assertEqual(scenes["a"]["onset_db"], -42.0)
+        self.assertNotIn("onset_db", scenes["b"])
+
     def test_timeline_scene_frames(self):
         tl = mvideo.build_timeline({"scenes": [{"id": "a", "min": 0.6667}, {"id": "b", "min": 0.3}]}, {})
         self.assertEqual([(s["start_frame"], s["end_frame"]) for s in tl["scenes"]], [(0, 20), (20, 29)])
@@ -907,6 +929,48 @@ class CheckGuardTests(unittest.TestCase):
         self.assertAlmostEqual(res["lead"], onset)
         self.assertAlmostEqual(res["words"][0]["start"], round(0.3 - onset, 3))
         self.assertLess(res["duration"], 0.9 - 0.2)
+
+    # -45 dBFS RMS of uniform white noise: amplitude = 10 ** (-45 / 20) * sqrt(3). Its peak is the amplitude (-40.2 dB),
+    # so the fixture is the same for every seed.
+    NOISE_45 = "anoisesrc=r=24000:a=0.00974:c=white:d=1.2:s=7"
+
+    def tone_clip(self, name: str, onset: float, floor: str | None = None, fade: float = 0.0) -> Path:
+        """1.2 s mono WAV: a 440 Hz tone from `onset` seconds, over silence or the given noise source."""
+        out = self.d / name
+        fade_in = f"afade=t=in:d={fade}," if fade else ""
+        mvideo.run([mvideo.tool("ffmpeg"), "-v", "error", "-y", "-f", "lavfi", "-i", floor or "anullsrc=r=24000:cl=mono",
+                    "-f", "lavfi", "-i", "sine=f=440:d=0.6:sample_rate=24000", "-filter_complex",
+                    f"[1]{fade_in}adelay={round(onset * 1000)}:all=1[t];[0][t]amix=inputs=2:normalize=0:duration=first",
+                    "-t", "1.2", str(out)], "fixture")
+        return out
+
+    def test_onset_clean_clip_keeps_60db(self):
+        lead, db = mvideo.measure_onset(mvideo.tool("ffmpeg"), self.tone_clip("clean.wav", 0.4))
+        self.assertLessEqual(abs(lead - 0.4), 0.03, lead)
+        self.assertEqual(db, -60.0)
+
+    def test_onset_noise_floor_adapts_threshold(self):
+        ff = mvideo.tool("ffmpeg")
+        wav = self.tone_clip("noisy.wav", 0.4, self.NOISE_45)
+        rms, peak = mvideo.noise_floor_db(ff, wav)
+        self.assertAlmostEqual(rms, -45.0, delta=1.0)
+        self.assertEqual(mvideo.audible_onset(ff, wav), 0.0)  # the fixed -60 dB threshold left it untrimmed
+        lead, db = mvideo.measure_onset(ff, wav)
+        self.assertLessEqual(abs(lead - 0.4), 0.05, lead)
+        self.assertTrue(-60.0 < db <= -35.0, db)
+
+        def fake_tts(text, voice, rate, mp3, pron=None):
+            shutil.copy(wav, mp3)
+            return words(("Hi", 0.4, 1.0))
+        with mock.patch.object(mvideo, "tts_scene", side_effect=fake_tts):
+            res = mvideo.voice_line("Hi", "en-US-AndrewNeural", "+0%", self.d / "n.mp3", None, ff, mvideo.tool("ffprobe"))
+        self.assertEqual((res["lead"], res["onset_db"]), (lead, db))
+
+    def test_onset_soft_start_inside_window_keeps_60db(self):
+        # speech that fades in inside the measured window must not raise the threshold on a clean clip
+        ff = mvideo.tool("ffmpeg")
+        wav = self.tone_clip("soft.wav", 0.2, fade=0.1)
+        self.assertEqual(mvideo.measure_onset(ff, wav), (mvideo.audible_onset(ff, wav), -60.0))
 
 
 GIT = shutil.which("git")
