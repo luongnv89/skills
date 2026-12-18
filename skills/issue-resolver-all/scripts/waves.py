@@ -6,7 +6,8 @@ Prints one JSON object on stdout:
   plan mode (default)   reads the JSON that issue-triage writes
                         (.idd/triage.json): every wave, its sessions, and every
                         excluded issue; "saved-plan.json --text" prints a saved
-                        plan again
+                        plan again; --issues LIST narrows the plan to the
+                        listed issues (the scope)
   wave mode (--wave K)  reads a plan saved from plan mode: wave K only, after
                         dropping issues that are closed and holding issues
                         whose blockers are not in --closed
@@ -19,6 +20,14 @@ earlier wave or outside the plan. Inside a wave, issues that share an affected
 file (or a co-dependent pair) go to the same session, because two sessions that
 edit one file produce a merge conflict. Sessions beyond --max-sessions are
 packed into the least-loaded session.
+
+With --issues LIST, only listed issues are planned ("--issues all" plans every
+open issue). The other open issues are counted, not planned. Triage's blocked_by
+is mostly shared-file ordering, and an unlisted issue is not worked in the run,
+so an open blocker outside the list is not waited for: the plan names each
+listed issue that runs ahead of one, and drops that edge from the saved graph so
+the wave gate does not hold the issue. A listed number the payload does not
+hold is excluded.
 
 Exit codes: 0 ok, 2 usage error, 3 invalid triage payload.
 Stdlib only. Issue titles are untrusted text: they are sanitized and only shown.
@@ -36,6 +45,10 @@ STATUS_REASON = {
     "maybe-fixed": "may already be fixed; close it, or pass --include {n} to run it anyway",
 }
 INCLUDABLE = tuple(STATUS_REASON)
+NOT_FOUND = "not-found"
+NOT_FOUND_REASON = (
+    "not an open issue in the triage payload: closed, a pull request, or a wrong number"
+)
 MAX_SESSIONS_LIMIT = 8
 
 
@@ -123,9 +136,17 @@ def pairs(value: object) -> list[list[int]]:
 
 
 def exclude(
-    issues: dict[int, dict], summary: dict, skip_labels: set[str], include: set[int]
+    issues: dict[int, dict],
+    summary: dict,
+    skip_labels: set[str],
+    include: set[int],
+    scoped: bool = False,
 ) -> dict[int, str]:
-    """Return {issue: reason} for every issue the plan leaves out."""
+    """Return {issue: reason} for every issue the plan leaves out.
+
+    With a scope, `issues` holds the listed issues only, and a cycle counts
+    only when every member is listed.
+    """
     excluded: dict[int, str] = {}
     for number, issue in issues.items():
         skipped = sorted(set(issue["labels"]) & skip_labels)
@@ -144,6 +165,8 @@ def exclude(
                 else f"triage status '{issue['status']}' is not runnable"
             )
     for cycle in pairs(summary.get("circular_deps")):
+        if scoped and any(number not in issues for number in cycle):
+            continue
         for number in cycle:
             if number in issues:
                 excluded.setdefault(number, "circular dependency; break the cycle first")
@@ -235,7 +258,13 @@ def sessions(
     return components
 
 
-def build(payload: dict, max_sessions: int, skip_labels: set[str], include: set[int]) -> dict:
+def build(
+    payload: dict,
+    max_sessions: int,
+    skip_labels: set[str],
+    include: set[int],
+    scope: set[int] | None = None,
+) -> dict:
     issues = parse_issues(payload)
     unknown = sorted(include - set(issues))
     if unknown:
@@ -244,6 +273,30 @@ def build(payload: dict, max_sessions: int, skip_labels: set[str], include: set[
             + ", ".join(f"#{n}" for n in unknown)
             + ". Pass only open issues that triage analyzed."
         )
+    missing: list[int] = []
+    left_out = 0
+    ahead: list[dict] = []
+    if scope is not None:
+        stray = sorted(include - scope)
+        if stray:
+            raise InputError(
+                "--include names issue(s) that --issues does not list: "
+                + ", ".join(f"#{n}" for n in stray)
+                + ". Add each one to --issues, or drop it from --include."
+            )
+        missing = sorted(scope - set(issues))
+        left_out = len(set(issues) - scope)
+        listed: dict[int, dict] = {}
+        for number in sorted(scope & set(issues)):
+            issue = issues[number]
+            # An open blocker outside the list is not worked in this run: do not wait for it.
+            outside = [b for b in issue["blocked_by"] if b in issues and b not in scope]
+            if outside:
+                ahead.append({"issue": number, "after": outside})
+                kept = [b for b in issue["blocked_by"] if b not in outside]
+                issue = {**issue, "blocked_by": kept}
+            listed[number] = issue
+        issues = listed
     summary = payload.get("summary") if isinstance(payload.get("summary"), dict) else {}
     suggested = summary.get("suggested_order")
     order = (
@@ -251,7 +304,7 @@ def build(payload: dict, max_sessions: int, skip_labels: set[str], include: set[
         if isinstance(suggested, list)
         else {}
     )
-    excluded = exclude(issues, summary, skip_labels, include)
+    excluded = exclude(issues, summary, skip_labels, include, scoped=scope is not None)
     planned = set(issues) - set(excluded)
     wave_levels, leftover = levels(issues, planned, order)
     for number in leftover:
@@ -284,7 +337,18 @@ def build(payload: dict, max_sessions: int, skip_labels: set[str], include: set[
                 "reason": excluded[n],
             }
             for n in sorted(excluded)
+        ]
+        + [
+            {"issue": n, "status": NOT_FOUND, "title": "", "reason": NOT_FOUND_REASON}
+            for n in missing
         ],
+        "scope": None
+        if scope is None
+        else {
+            "listed": sorted(scope),
+            "left_out": left_out,
+            "ahead": [item for item in ahead if item["issue"] not in excluded],
+        },
     }
 
 
@@ -296,6 +360,7 @@ def plan_output(payload: dict, plan: dict, max_sessions: int) -> dict:
         "mode": "plan",
         "triage_updated": updated if isinstance(updated, str) else None,
         "max_sessions": max_sessions,
+        "scope": plan["scope"],
         "waves": plan["waves"],
         "excluded": plan["excluded"],
         "titles": {str(n): plan["issues"][n]["title"] for n in planned},
@@ -430,10 +495,26 @@ def render(result: dict) -> str:
             f"Plan: {totals['waves']} wave(s) · {totals['planned']} issue(s) · "
             f"{totals['excluded']} excluded · triage updated {result['triage_updated'] or 'unknown'}"
         )
+        scope = result.get("scope")
+        if isinstance(scope, dict) and isinstance(scope.get("listed"), list):
+            lines.append(
+                "  Scope: --issues "
+                + ", ".join(f"#{n}" for n in scope["listed"])
+                + f" · {scope.get('left_out', 0)} other open issue(s) left out"
+            )
         for wave in result["waves"]:
             lines.append(f"  Wave {wave['wave']} ({len(wave['sessions'])} session(s) in parallel)")
             for session in wave["sessions"]:
                 session_lines(session)
+        ahead = scope.get("ahead") if isinstance(scope, dict) else None
+        if isinstance(ahead, list) and ahead:
+            lines.append("  Not waited for (open, not in --issues)")
+            for item in ahead:
+                lines.append(
+                    f"    #{item['issue']}  runs without "
+                    + ", ".join(f"#{b}" for b in item["after"])
+                    + ", which triage orders first"
+                )
         if result["excluded"]:
             lines.append("  Excluded")
             for item in result["excluded"]:
@@ -450,11 +531,8 @@ def render(result: dict) -> str:
 
 def parse_numbers(value: str, flag: str) -> set[int]:
     numbers: set[int] = set()
-    for part in value.replace("#", "").split(","):
-        part = part.strip()
-        if not part:
-            continue
-        if not part.isdigit():
+    for part in value.replace("#", "").replace(",", " ").split():
+        if not (part.isascii() and part.isdigit()):
             fail(
                 2,
                 f"{flag} takes comma-separated issue numbers; got '{part}'. Example: {flag} 12,15",
@@ -468,6 +546,7 @@ def main() -> int:
         description="Plan dependency waves and parallel sessions from .idd/triage.json, "
         "or gate one wave of a saved plan.",
         epilog="Examples: waves.py .idd/triage.json > plan.json | "
+        "waves.py .idd/triage.json --issues 12,15,20 > plan.json | "
         "waves.py plan.json --text | waves.py plan.json --wave 2 --closed 12,15",
     )
     parser.add_argument(
@@ -495,6 +574,13 @@ def main() -> int:
         metavar="ISSUES",
         help="plan mode: plan these issues even when triage marks them unclear or maybe-fixed",
     )
+    parser.add_argument(
+        "--issues",
+        default=None,
+        metavar="ISSUES",
+        help="plan mode: plan only these issues (the scope), or 'all' for every open issue; "
+        "an open blocker outside the list is not waited for and the plan names it",
+    )
     parser.add_argument("--wave", type=int, help="print only this wave, gated by --closed")
     parser.add_argument(
         "--closed",
@@ -517,14 +603,33 @@ def main() -> int:
             "--wave K needs --closed with the issue numbers that are closed now "
             "(use --closed '' for none).",
         )
-    if args.wave is not None and (args.skip_labels or args.include):
-        fail(2, "--skip-labels and --include apply in plan mode only; the saved plan already used them.")
+    if args.wave is not None and (args.skip_labels or args.include or args.issues is not None):
+        fail(
+            2,
+            "--skip-labels, --include and --issues apply in plan mode only; "
+            "the saved plan already used them.",
+        )
+    scope = None
+    if args.issues is not None and args.issues.strip().lower() != "all":
+        scope = parse_numbers(args.issues, "--issues")
+        if not scope:
+            fail(
+                2,
+                "--issues needs at least one issue number. Example: --issues 12,15. "
+                "Pass --issues all to plan every open issue.",
+            )
 
     try:
         payload = load(args.source)
         saved = payload.get("mode") == "plan"
         if args.wave is None and saved:
-            if not args.text or args.skip_labels or args.include or args.max_sessions:
+            if (
+                not args.text
+                or args.skip_labels
+                or args.include
+                or args.max_sessions
+                or args.issues is not None
+            ):
                 fail(
                     2,
                     f"{args.source} is a saved plan: print it with --text alone, or gate a "
@@ -539,6 +644,7 @@ def main() -> int:
                 max_sessions,
                 parse_labels(args.skip_labels),
                 parse_numbers(args.include, "--include"),
+                scope,
             )
             result = plan_output(payload, plan, max_sessions)
         else:

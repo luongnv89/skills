@@ -8,9 +8,15 @@ Read the row for the situation you are in. A stop always releases the lease and 
 | `review.check_ci` is `true` and CI is red or never finishes | auto-pilot's review reports CI as a finding, so those pull requests stay `left_open` and no POLICY MERGE applies. Print the banner warning; the user sets `review.check_ci: false` on `base` to have CI ignored. Never change the config yourself |
 | HEAD is detached, or the current branch is not on `origin` | The repo sync cannot pull. Stop and ask the user to switch to `base` |
 | RUN cannot verify the Rex pane | Stop with the *Rex terminal* block below. Offer `--dry-run`, which needs no Rex |
-| Triage finds no open issue, or the plan has no WAVE | `Result: COMPLETE — no runnable issue`; list the excluded issues and their reasons |
+| Triage finds no open issue, or the plan has no WAVE | `Result: COMPLETE — no runnable issue`; list the excluded issues and their reasons. With `--issues`, read each `not-found` number once with `gh issue view N --json state`: `Result: COMPLETE — every listed issue is already closed` when every listed number reads `CLOSED`, otherwise `Result: BLOCKED — no listed issue is runnable` |
 | Every issue is excluded | The same, and `Decision:` names what unblocks each group (clarify, close, break the cycle) |
-| `waves.py` exits 3 | Print its message and stop `BLOCKED`; the fix is a fresh triage update |
+| `waves.py` exits 2 or 3 | Print its message and stop `BLOCKED`; the fix is a fresh triage update, or the corrected `--issues` or `--include` value that the message names |
+| The request names issues, but not as a plain number list that is clearly the whole SCOPE ("start with #12", a range, a label, a milestone, "all except #7") | Ask once, before triage: which issue numbers, or the whole backlog? Never guess, never resolve a selector yourself, and never widen a list |
+| `--issues` lists an issue that triage orders after an open issue outside the list | `waves.py` plans it and names it under *Not waited for*. Triage's `blocked_by` is mostly shared-file ordering, and the unlisted issue is not worked in this run, so no SESSION collides with it. A declared dependency (a `Depends on #N` or `Blocked by #N` line in the issue body) is still checked inside the SESSION: auto-pilot leaves that pull request open as `blocked_by_dependency` unless the repository sets `autopilot.respect_dependencies: false`, and a POLICY MERGE never overrides it. Never add the unlisted issue to the SCOPE yourself. Put each such issue under `Uncertainty:` |
+| `--issues` lists a number that triage does not hold (closed, a pull request, a wrong number) | `waves.py` lists it as excluded (`not-found`) and plans the rest |
+| A listed issue is blocked by a listed issue that is excluded | `waves.py` excludes it too and names the blocker. `Decision:` names the fix for the blocker, or the re-run without it in the list |
+| `--include` names an issue that `--issues` does not list | `waves.py` exits 3. The user adds the issue to `--issues` or drops it from `--include` |
+| The user invoked this skill with `--issues` and one issue | Run the plan as printed: one WAVE with one SESSION |
 | An issue of the WAVE closed since triage | `waves.py --wave` reports it `dropped`; record it and go on |
 | A blocker is still open at the WAVE's gate | `waves.py --wave` reports the issue `held`; never run it in this WAVE or a later one of this run |
 | A SLOT is `in use`, `locked`, `dirty`, `unpushed`, `foreign` or `diverged` | Skip it and try the next index. Name it and its class in the WAVE report. For `in use` and `locked`, tell the user which file marks it (`.git/ira-in-use`, `.idd/run.lock`): they delete it once no agent works in that SLOT. This skill never does |
@@ -24,10 +30,10 @@ Read the row for the situation you are in. A stop always releases the lease and 
 | A SESSION exceeds `--session-minutes` | Mark it `timed_out`, leave the worker running and its SLOT marked, read its issues from GitHub. The live gate holds every issue it blocks |
 | `merge.lock` is left behind in `run_dir` | Sub-step 4.7 removes it once its owner's SESSION is finished or its worker process is gone. While the owner may still be merging, leave it |
 | The result file is missing or invalid | The SESSION is not finished. Its issues are `unknown` unless GitHub settles them: a `MERGED` pull request and a `CLOSED` issue are `merged` |
-| A SESSION reports `not reached` | auto-pilot's own iteration or runtime limit ended it early. LEDGER `no_pr`; a later run picks the issue up |
+| A SESSION reports `not reached` | auto-pilot's own iteration or runtime limit ended it early. LEDGER `no_pr`; a later run that covers the issue picks it up |
 | A result says merged but GitHub shows the pull request `OPEN` | LEDGER `unknown`; put both facts under `Uncertainty:` |
 | Tests need local files (`.env`, installed dependencies) | The clone has tracked files only. The worker installs documented dependencies itself. For secrets it reports `failed`; tell the user to copy the file into each SLOT once, then re-run: SLOTS persist |
-| Two SESSIONS touched one file after all | The second pull request shows a merge conflict and stays `left_open`; never resolve it from the root block. A later run picks it up |
+| Two SESSIONS touched one file after all | The second pull request shows a merge conflict and stays `left_open`; never resolve it from the root block. A later run that covers the issue picks it up |
 | The sensitive-change gate stopped a resolve | No pull request exists, so no POLICY MERGE applies. LEDGER `no_pr`; `Decision:` names `/issue-resolver N` run interactively |
 | `asm` is missing, or an acquire fails | Stop before the repo sync with the preflight's message; nothing was changed |
 | The user interrupts the run | Stop dispatching. Leave running workers and their SLOT markers alone, read every started issue from GitHub once, release the lease, and print the final report as `PARTIAL` with later WAVES `not_started` |

@@ -1,9 +1,9 @@
 ---
 name: issue-resolver-all
-description: "Run parallel auto-pilot sessions in a Rex agent fleet to clear all open GitHub issues: triage, dependency waves, merge on local tests. Use to resolve a whole backlog. Don't use for one issue (issue-resolver), one loop (auto-pilot), or triage only."
+description: "Run parallel auto-pilot sessions in a Rex fleet on all or listed GitHub issues: triage, dependency waves, merge on local tests. Use for backlogs or lists in waves. Don't use for one issue (issue-resolver), one loop (auto-pilot), or triage only."
 license: MIT
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   compatibility: "Requires git, gh with auth and merge permission, python3, asm, and for a run a Rex terminal (rex CLI and a running server). Requires the rex-agent, issue-triage and auto-pilot skills."
@@ -12,10 +12,11 @@ metadata:
 
 # Issue Resolver All
 
-Clear a repository's open issues with an agent fleet: triage once, split the backlog into **WAVES**, run each WAVE as parallel **SESSIONS** in a Rex terminal, and verify every result on GitHub. You are the root agent: you plan, dispatch and verify. You never resolve, review or merge an issue yourself.
+Clear a repository's open issues, or a list the user names, with an agent fleet: triage once, split the **SCOPE** into **WAVES**, run each WAVE as parallel **SESSIONS** in a Rex terminal, and verify every result on GitHub. You are the root agent: you plan, dispatch and verify. You never resolve, review or merge an issue yourself.
 
-Five leading words:
+Six leading words:
 
+- **SCOPE** — the issues a run may plan: every open issue, or only the `--issues` list.
 - **WAVE** — the issues whose blockers are all closed. WAVES run one after another.
 - **SESSION** — one worker agent that runs auto-pilot on a fixed issue list. The SESSIONS of one WAVE run in parallel.
 - **SLOT** — a reusable clone of the repository that one SESSION works in.
@@ -33,6 +34,7 @@ Five leading words:
 |---|---|
 | `--max-sessions N` | SESSIONS per WAVE, 1 to 8 (default 3). Above 3, relay rex-agent's cramped-columns warning first |
 | `--waves K` | Stop after K WAVES |
+| `--issues N,…` | Set the SCOPE to these issues; triage still reads the whole backlog. A plain number list in prose ("resolve #12, #15 and #20 in waves") sets it too. For any other selector (a range, a label, "start with #12"), ask once before triage: which numbers, or the whole backlog? |
 | `--include N,…` | Plan these issues even when triage marks them `unclear` or `maybe-fixed` |
 | `--session-minutes M` | Wait budget for one SESSION (default 240) |
 | `--require-ci`, `--hold-sensitive`, `--strict` | Tighten the merge policy (*Merge Policy*) |
@@ -56,9 +58,9 @@ Run these read-only checks first. On a failure, print what failed and the fix, t
    - On failure, stop with the *Rex terminal* block in `references/edge-cases.md`. Never substitute the focused pane or pick a session from a list.
    - Record `session_id` as `rex_session`. In **every shell call** that uses Rex or rex-agent, restore that recorded value and run `export REX_SESSION="$rex_session"` first. This includes the launch check, worker starts, waits, fleet reads and teardown. Leave `$REX_BLOCK` untouched.
 
-Then record five values: `skill_dir`, the directory holding this SKILL.md; `run_start`, from `date -u +%Y-%m-%dT%H:%M:%SZ`; `max_sessions`, the `--max-sessions` value or 3; `include`, the `--include` value or empty; and `sessions_dir`, `<parent of repo_root>/<repo name>-sessions`.
+Then record six values: `skill_dir`, the directory holding this SKILL.md; `run_start`, from `date -u +%Y-%m-%dT%H:%M:%SZ`; `max_sessions`, the `--max-sessions` value or 3; `include`, the `--include` value or empty; `issues`, the SCOPE as comma-separated numbers, or `all` when the user gave no list; and `sessions_dir`, `<parent of repo_root>/<repo name>-sessions`.
 
-A shell call does not keep variables from an earlier call. When a command below uses a recorded value (`$skill_dir`, `$lease_dir`, `$base` and the rest), assign it at the top of that call.
+A shell call does not keep variables from an earlier call. When a command below uses a recorded value (`$skill_dir`, `$issues`, `$base` and the rest), assign it at the top of that call.
 
 ## Dependency Preflight (mandatory)
 
@@ -103,18 +105,20 @@ If tracked files are modified (`git status --porcelain --untracked-files=no` pri
 
 ```bash
 cfg="$auto_pilot_dir/references/scripts/gi-config.py"
-python3 "$skill_dir/scripts/waves.py" .idd/triage.json --max-sessions "$max_sessions" --include "$include" \
+python3 "$skill_dir/scripts/waves.py" .idd/triage.json --max-sessions "$max_sessions" --include "$include" --issues "$issues" \
   --skip-labels "$(python3 "$cfg" --ref "origin/$base" --key autopilot.skip_labels 2>/dev/null)" \
   --skip-labels "$(python3 "$cfg" --ref "origin/$base" --key autopilot.quarantine_label 2>/dev/null)" \
   --skip-labels "$(python3 "$cfg" --ref "origin/$base" --key resolver.claim_label 2>/dev/null)" \
   > "$lease_dir/plan.json" && python3 "$skill_dir/scripts/waves.py" "$lease_dir/plan.json" --text
 ```
 
-1. Print the text output unchanged. Exit 3 means the triage payload or an `--include` number is invalid: print the script's message and stop. `plan.json` is the plan of record: each WAVE's SESSIONS, its `blockers` list, and the graph the live gate reads.
+1. Print the text output unchanged. Exit 2 or 3 means the triage payload, an `--include` number or the `--issues` value is invalid: print the script's message and stop. An empty `--issues` exits 2, so an unassigned `issues` never plans the whole backlog. `plan.json` is the plan of record: each WAVE's SESSIONS, its `blockers` list, and the graph the live gate reads.
 2. **PLAN mode ends here**, with or without a WAVE. Release the lease and print the final report with `Result: PLAN ONLY`.
-3. In RUN, if the plan has no WAVE, release the lease and report `Result: COMPLETE — no runnable issue` with the excluded list.
+3. In RUN, if the plan has no WAVE, release the lease and report `Result: COMPLETE — no runnable issue` with the excluded list (with a list, `references/edge-cases.md` names the result).
 
 The script keeps issues that share an affected file in one SESSION, because two SESSIONS editing one file end in a merge conflict. It excludes an issue that carries a label auto-pilot skips (a claim such as `agent:working` among them), that triage marks `unclear` or `maybe-fixed`, that sits in a dependency cycle, or that an excluded issue blocks. An empty `--skip-labels` value is harmless: auto-pilot skips those issues itself at run time. Only the user's `--include` brings an excluded issue back: never add one by hand.
+
+With a list, the script plans SCOPE issues only and counts the rest. It excludes a listed number that triage does not hold. A listed issue that triage orders after an open unlisted one still runs, and the plan names it (*Edge Cases* says why). Never widen the SCOPE yourself, not even by a blocker.
 
 ## Step 3 — Launch Gate (RUN)
 
@@ -170,10 +174,10 @@ Print one report after Preflight (prerequisites, dependencies, sync), Plan, Laun
 ## Acceptance Criteria
 
 - **Preflight:** every prerequisite the mode needs passed, each dependency the mode reaches is acquired under one `ira_session`, and the checkout is synced.
-- **Plan:** the printed plan is `waves.py`'s output, and every open issue of the triage payload is either in a WAVE or in the excluded list with a reason.
+- **Plan:** the printed plan is `waves.py`'s output, and every issue in SCOPE is either in a WAVE or in the excluded list with a reason.
 - **Launch gate:** the merge mode read `balanced`, the banner showed the merge policy, and the user answered yes or passed `--yes` before the first worker started.
 - **Each WAVE:** every SESSION ran in its own SLOT; every issue the WAVE started has a LEDGER outcome backed by a `gh` read made after its SESSION finished, was lost or timed out; only blocks of finished SESSIONS were closed.
-- **Close:** the lease is released, every block and SLOT this run left open is listed, and the final report has one row per issue of the triage payload.
+- **Close:** the lease is released, every block and SLOT this run left open is listed, and the final report has one row per issue in SCOPE.
 - **Final report:** the first line is the result (`COMPLETE`, `PARTIAL`, `BLOCKED`, `PLAN ONLY` or `CANCELLED`). `Evidence:` names only checks that ran, and every merge claim traces to a `gh` read or a file in `run_dir`. Anything assumed or untested sits under `Uncertainty:`, including each POLICY MERGE that overrode CI. `Decision:` names the user's next action or says `No approval needed.` Without user feedback, human understanding stays unconfirmed.
 
 ### Expected output
@@ -196,7 +200,7 @@ A run prints the plan, the launch banner, one Step Completion Report per step, a
 
 ## Edge Cases
 
-Read `references/edge-cases.md` when the merge mode is not `balanced`, the backlog is empty, a SLOT is busy or dirty, a worker blocks or is lost, tests need files a fresh clone lacks, a result file is missing, or two SESSIONS collide on one file.
+Read `references/edge-cases.md` when the merge mode is not `balanced`, the backlog is empty, a listed issue is excluded, a SLOT is busy or dirty, a worker blocks or is lost, tests need files a fresh clone lacks, a result file is missing, or two SESSIONS collide on one file.
 
 ## What You Must Not Do
 
