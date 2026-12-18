@@ -3,7 +3,7 @@ name: marketing-video
 description: "Plan and render short marketing videos (launch, release, promo) for X, TikTok, Reels, YouTube: strategy first, free AI voice and visuals. Use for a promo video. Not for launch plans (product-launch), App Store videos (appstore-assets) or editing."
 license: MIT
 metadata:
-  version: 1.3.0
+  version: 1.4.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.10+, ffmpeg, a Chrome or Chromium that starts headless, and uv or the edge-tts package (all free); network access for the edge-tts voice"
@@ -90,7 +90,7 @@ Check: all 7 parts present, the product absent from the hook beat, and every bea
 ### Step 4: Script and storyboard (the script gate)
 
 1. Write 3 hook options, each a frame-0 text (8 words or fewer) plus a first spoken line, drawn from different families of the hook bank (`references/hooks-and-testing.md`). Pick one that passes the hook gate there and the hook rules in `strategy.md`: never the product, open a gap, orient in one frame.
-2. Write the script as `storyboard.json` scenes (schema: `references/production.md`; write the file by hand, or run `mvideo.py init <dir>` first for a skeleton):
+2. Write the script as `storyboard.json` scenes (schema: `references/production.md`; write the file by hand, or run `mvideo.py init <dir>` first for a TODO skeleton):
    - one line per scene, joined by "but" or "therefore", never "and then";
    - about 2.5 spoken words per second, so a 30 s video is about 75 words (with no length from the user, aim for 30 s);
    - the beat named in each scene's `beat`.
@@ -234,4 +234,4 @@ Optional and propose-only. After the run's result is delivered, run this check:
 | `references/hooks-and-testing.md` | Steps 4, 7 and 8: hook bank and gate, hook variants, view bands, X launch copy, tactics never to adopt |
 | `references/production.md` | Steps 4–6: kit commands, storyboard and scenes contract, real visuals, QA loop, failures |
 | `references/platforms.md` | Step 7: specs, safe zones, length caps, copy limits, AI and branded-content labels |
-| `assets/template/` | Step 5: `scenes.html` and the `storyboard.json` skeleton |
+| `assets/template/` | Step 5: `scenes.html` and the `init --example` sample |
