@@ -171,7 +171,8 @@
     const cap = document.querySelector("#captions span"), section = sections[sc.id];
     const c = section.dataset.captions === "off" ? null : (TL.captions || []).find((x) => t >= x.start && t < x.end);
     if (c) {
-      const w = (TL.words || []).filter((x) => x.start >= c.start - 0.005 && x.start < c.end - 0.005);
+      // captions are built from these word times (same 4-decimal values), so the comparison is exact: no tolerance
+      const w = (TL.words || []).filter((x) => x.start >= c.start && x.start < c.end);
       const cur = w.filter((x) => x.start <= t + 0.01).pop();  // the word being spoken: the last one that has started
       cap.innerHTML = w.length ? w.map((x) => (x === cur ? `<b>${esc(x.text)}</b>` : esc(x.text))).join(" ") : esc(c.text);
       cap.style.display = "";
