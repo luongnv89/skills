@@ -3517,6 +3517,146 @@
       "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b603_subprocess_without_shell_equals_true.html",
       "test_id": "B603",
       "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "23 import socket\n24 import subprocess\n25 import sys\n",
+      "col_offset": 0,
+      "end_col_offset": 17,
+      "filename": "./skills/country-city-video/scripts/ccvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Consider possible security implications associated with the subprocess module.",
+      "line_number": 24,
+      "line_range": [
+        24
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/0.0.0/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "test_id": "B404",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "50 def run(cmd, quiet=True):\n51     p = subprocess.run(cmd, capture_output=True, text=True)\n52     if p.returncode != 0:\n",
+      "col_offset": 8,
+      "end_col_offset": 59,
+      "filename": "./skills/country-city-video/scripts/ccvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 51,
+      "line_range": [
+        51
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "173         try:\n174             with urllib.request.urlopen(req, timeout=60) as r:\n175                 data = r.read()\n",
+      "col_offset": 17,
+      "end_col_offset": 56,
+      "filename": "./skills/country-city-video/scripts/ccvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 22,
+        "link": "https://cwe.mitre.org/data/definitions/22.html"
+      },
+      "issue_severity": "MEDIUM",
+      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+      "line_number": 174,
+      "line_range": [
+        174
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/0.0.0/blacklists/blacklist_calls.html#b310-urllib-urlopen",
+      "test_id": "B310",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "296         if have(\"fc-match\"):\n297             p = subprocess.run([\"fc-match\", \"-f\", \"%{file}|%{family}\", n], capture_output=True, text=True).stdout\n298             if \"|\" in p and n.split()[0].lower() in p.split(\"|\", 1)[1].lower():\n",
+      "col_offset": 16,
+      "end_col_offset": 106,
+      "filename": "./skills/country-city-video/scripts/ccvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Starting a process with a partial executable path",
+      "line_number": 297,
+      "line_range": [
+        297
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b607_start_process_with_partial_path.html",
+      "test_id": "B607",
+      "test_name": "start_process_with_partial_path"
+    },
+    {
+      "code": "296         if have(\"fc-match\"):\n297             p = subprocess.run([\"fc-match\", \"-f\", \"%{file}|%{family}\", n], capture_output=True, text=True).stdout\n298             if \"|\" in p and n.split()[0].lower() in p.split(\"|\", 1)[1].lower():\n",
+      "col_offset": 16,
+      "end_col_offset": 106,
+      "filename": "./skills/country-city-video/scripts/ccvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 297,
+      "line_range": [
+        297
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
+    },
+    {
+      "code": "307         req = urllib.request.Request(API + \"?action=query&meta=siteinfo&format=json\", headers={\"User-Agent\": UA})\n308         urllib.request.urlopen(req, timeout=20).read()\n309         res[\"commons\"] = True\n",
+      "col_offset": 8,
+      "end_col_offset": 47,
+      "filename": "./skills/country-city-video/scripts/ccvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 22,
+        "link": "https://cwe.mitre.org/data/definitions/22.html"
+      },
+      "issue_severity": "MEDIUM",
+      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+      "line_number": 308,
+      "line_range": [
+        308
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/0.0.0/blacklists/blacklist_calls.html#b310-urllib-urlopen",
+      "test_id": "B310",
+      "test_name": "blacklist"
+    },
+    {
+      "code": "628     args = [\"ffmpeg\", \"-v\", \"error\", \"-ss\", str(start)] + ([\"-t\", str(length)] if length else []) + [\"-i\", path, \"-ac\", \"1\", \"-ar\", str(sr), \"-f\", \"s16le\", \"-\"]\n629     p = subprocess.run(args, capture_output=True)\n630     if p.returncode != 0:\n",
+      "col_offset": 8,
+      "end_col_offset": 49,
+      "filename": "./skills/country-city-video/scripts/ccvideo.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 78,
+        "link": "https://cwe.mitre.org/data/definitions/78.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "subprocess call - check for execution of untrusted input.",
+      "line_number": 629,
+      "line_range": [
+        629
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b603_subprocess_without_shell_equals_true.html",
+      "test_id": "B603",
+      "test_name": "subprocess_without_shell_equals_true"
     }
   ]
 }
