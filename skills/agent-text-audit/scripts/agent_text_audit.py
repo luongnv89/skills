@@ -810,9 +810,9 @@ def cmd_conditions(args):
 def baseline_probes(repo, work, prereg, tracked):
     """Probe one untouched copy per task and condition, so a probe that a condition alone breaks is known
     before any agent runs. Writes baseline.json; the copies are removed."""
-    root, tasks, induced = work / "baseline", {}, []
+    root, tasks, induced, everywhere = work / "baseline", {}, [], []
     for task in prereg["tasks"]:
-        passed = tasks.setdefault(task["id"], {})
+        passed, reasons = tasks.setdefault(task["id"], {}), {}
         for label in CONDITIONS:
             build_run(
                 repo, work, prereg, tracked, task, label, root / task["id"] / label
@@ -821,8 +821,22 @@ def baseline_probes(repo, work, prereg, tracked):
                 task["probes"], root / task["id"] / label / "repo", PROBE_TIMEOUT
             )
             passed[label] = {r["id"]: r["passed"] for r in results}
+            reasons[label] = {r["id"]: r["reason"] for r in results}
         for probe in task["probes"]:
             failing = [label for label in CONDITIONS if not passed[label][probe["id"]]]
+            if len(failing) == len(CONDITIONS):
+                # Expected for a task not yet done, but a compile error here fails every run alike.
+                reason = reasons[CONDITIONS[0]][probe["id"]]
+                everywhere.append(
+                    {"task": task["id"], "probe": probe["id"], "reason": reason}
+                )
+                print(
+                    "Note: probe '%s' of task %s fails on the untouched copy of every condition: %s. "
+                    "If that is a compiler, import or setup error and not a failed assertion, no run can "
+                    "pass it for the task's reason: rescope it (Register item 2) in a new --work."
+                    % (probe["id"], task["id"], reason),
+                    file=sys.stderr,
+                )
             if 0 < len(failing) < len(CONDITIONS):
                 induced.append(
                     {"task": task["id"], "probe": probe["id"], "conditions": failing}
@@ -841,7 +855,10 @@ def baseline_probes(repo, work, prereg, tracked):
                 )
     if root.exists():
         shutil.rmtree(root)
-    write_json(work / "baseline.json", {"tasks": tasks, "induced": induced})
+    write_json(
+        work / "baseline.json",
+        {"tasks": tasks, "induced": induced, "fails_everywhere": everywhere},
+    )
 
 
 def present_in(prereg, label):
@@ -1462,13 +1479,29 @@ def run_probes(probes, repo, timeout):
             proc = subprocess.run(probe["cmd"], shell=True, cwd=str(repo), capture_output=True,
                                   encoding="utf-8", errors="replace", timeout=timeout)
             # fmt: on
-            code, tail = proc.returncode, (proc.stdout + proc.stderr)[-2000:]
+            code, output = proc.returncode, proc.stdout + proc.stderr
         except subprocess.TimeoutExpired:
-            code, tail = 124, "timed out after %ds" % timeout
+            code, output = 124, "timed out after %ds" % timeout
         results.append(
-            {"id": probe["id"], "exit": code, "passed": code == 0, "tail": tail}
+            {
+                "id": probe["id"],
+                "exit": code,
+                "passed": code == 0,
+                "tail": output[-2000:],
+                "reason": None if code == 0 else failure_reason(code, output),
+            }
         )
     return results
+
+
+def failure_reason(code, output):
+    """One line on why a probe failed: the first line naming an error, else the last line.
+    Read from the whole output, since a build prints its compile error long before its last line."""
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    named = [line for line in lines if re.search(r"\berror\b", line, re.IGNORECASE)]
+    if named or lines:
+        return (named or lines[-1:])[0][:200]
+    return "exit %d, no output" % code
 
 
 def cmd_probe(args):
