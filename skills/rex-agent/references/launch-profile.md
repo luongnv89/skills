@@ -58,7 +58,7 @@ Checked against the `--help` of claude 2.1.301, pi 1.3.0, and codex 0.162.1. A k
 - **Positionals:** an initial prompt, a subcommand such as `codex resume`, and anything after `--`.
 - **Credentials:** `pi --api-key` is dropped. Setup-flag values are never printed, because inline settings or MCP JSON can carry secrets, and they never pass through a shell prompt or its history: `--start` hands them to the block as separate argv words.
 - **Unrecognized flags:** dropped and named under `dropped`, so a flag added by a newer CLI shows up in the summary instead of being passed along silently.
-- **Environment:** the worker gets the user's interactive shell environment plus `REX_AGENT_ROLE=<name>`. Rex sets the worker's own `REX_SESSION` and `REX_BLOCK`. Session IDs and tokens stay in the main agent's process.
+- **Environment:** the worker gets the user's interactive shell environment plus `REX_AGENT_ROLE=<name>`. Rex sets the worker's own `REX_BLOCK` (and `REX_SESSION` before Rex 0.1.0-preview.23). Session IDs and tokens stay in the main agent's process.
 
 ## Permission bypass is inherited and disclosed
 

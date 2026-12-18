@@ -566,7 +566,7 @@ def main(argv: list[str]) -> int:
     own, native = (argv[: argv.index("--")], argv[argv.index("--") + 1 :]) if "--" in argv else (argv, [])
     parser = argparse.ArgumentParser(prog="launch_profile.py", allow_abbrev=False,
                                      description="Resolve the inherited launch profile for a Rex worker; --start launches it.")
-    parser.add_argument("--session", default=os.environ.get("REX_SESSION", ""), help="session ID (default: $REX_SESSION)")
+    parser.add_argument("--session", default="", help="session ID (default: $REX_SESSION, else this terminal's session from 'rex whoami')")
     parser.add_argument("--root-block", default=os.environ.get("REX_BLOCK", ""),
                         help="the main agent's block (default: $REX_BLOCK)")
     parser.add_argument("--main-model", default="", help="the main agent's own exact model ID (self-report)")
@@ -581,6 +581,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--new-window", action="store_true", help="open the worker in its own tab, not a column")
     parser.add_argument("--timeout", type=float, default=60.0, help="readiness timeout in seconds (default 60)")
     args = parser.parse_args(own)
+    try:
+        args.session = rexlib.current_session(args.session)
+    except RexError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 1
     if not args.session or not args.root_block:
         parser.error("--session or --root-block is empty: run inside a Rex terminal, or pass the IDs "
                      "from 'rex whoami --json'")

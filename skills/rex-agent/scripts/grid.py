@@ -97,11 +97,15 @@ def equalize(session: str, root: str) -> list[float]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="grid.py", description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=("plan", "equalize"))
-    parser.add_argument("--session", default=os.environ.get("REX_SESSION", ""),
-                        help="session ID (default: $REX_SESSION)")
+    parser.add_argument("--session", default="", help="session ID (default: $REX_SESSION, else this terminal's session from 'rex whoami')")
     parser.add_argument("--root-block", default=os.environ.get("REX_BLOCK", ""),
                         help="the orchestrator's block (default: $REX_BLOCK)")
     args = parser.parse_args(argv)
+    try:
+        args.session = rexlib.current_session(args.session)
+    except RexError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 1
     if not args.session or not args.root_block:
         parser.error("--session and --root-block are empty: run inside a Rex terminal, or pass "
                      "the IDs from 'rex whoami --json'")

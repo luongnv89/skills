@@ -202,6 +202,8 @@ def dispatch(state: dict, args: list[str], command: list[str], stdin: str) -> No
     head = args[:2]
     session = state["session"]
     if args[:1] == ["whoami"]:
+        if state.get("whoami_exit"):
+            fail("cannot reach the Rex server", state["whoami_exit"])
         out({"session_id": session, "window_id": state["windows"][0]["window_id"],
              "block_id": state.get("me", ""), "endpoint": state.get("endpoint", "unix:///tmp/fake.sock"),
              "rex_version": "0.0.1-fake"})

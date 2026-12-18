@@ -61,14 +61,14 @@ def ancestors() -> list[int]:
 
 
 def check(session: str) -> dict:
-    """Confirm the server, that REX_SESSION/REX_BLOCK are this terminal, and capabilities."""
+    """Confirm the server, that the session and REX_BLOCK are this terminal, and capabilities."""
     block = os.environ.get("REX_BLOCK", "")
     if not block:
         raise RexError("REX_BLOCK is unset, so this is not a Rex terminal. Run the orchestrator "
                        "inside Rex; never act on whatever session the app happens to show.")
     me = rexlib.whoami()
     if (me.get("session_id"), me.get("block_id")) != (session, block):
-        raise RexError(f"REX_SESSION/REX_BLOCK ({session}, {block}) do not exist as this session and "
+        raise RexError(f"The session and REX_BLOCK ({session}, {block}) do not exist as this session and "
                        f"block according to 'rex whoami' ({me.get('session_id')}, {me.get('block_id')}). "
                        "Open a new Rex terminal, or pass the IDs that whoami reports.")
     rexlib.require_capabilities(session, block)
@@ -286,8 +286,7 @@ def read_text(value: str) -> str:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="agent.py", description=__doc__.splitlines()[0])
-    parser.add_argument("--session", default=os.environ.get("REX_SESSION", ""),
-                        help="session ID (default: $REX_SESSION)")
+    parser.add_argument("--session", default="", help="session ID (default: $REX_SESSION, else this terminal's session from 'rex whoami')")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     p = sub.add_parser("get")
@@ -327,6 +326,11 @@ def main(argv: list[str]) -> int:
         p.add_argument("--activity-timeout", type=float, default=10.0)
         p.add_argument("--json", action="store_true", help="print one JSON result per target")
     args = parser.parse_args(argv)
+    try:
+        args.session = rexlib.current_session(args.session)
+    except RexError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 1
     if not args.session:
         parser.error("--session is empty: run inside a Rex terminal, or pass the ID from 'rex whoami --json'")
     if args.cmd == "fleet" and not (args.window or args.all or os.environ.get("REX_BLOCK")):

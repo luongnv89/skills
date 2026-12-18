@@ -33,7 +33,7 @@ HOW IT BEHAVES
 
 WHAT IT NEEDS
   The rex CLI on PATH, a running Rex server (`rex whoami`), and this
-  session inside a Rex terminal (REX_SESSION and REX_BLOCK set). Workers
+  session inside a Rex terminal (REX_BLOCK set). Workers
   must report OSC 7501 program status: Claude Code, Codex 0.163+, pi and
   Gemini CLI do; opencode does not.
   Not for Herdr (use herdr-agent) or tmux (use tmux-agent-comms). For
