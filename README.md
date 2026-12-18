@@ -307,7 +307,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**idea-validator**](skills/idea-validator/) | 1.11.0 | max | Market, feasibility, competitor checks for ideas |
 | [**viral-product-evaluator**](skills/viral-product-evaluator/) | 1.9.0 | high | Score codebase + landing page vs 32 viral principles |
 | [**product-launch**](skills/product-launch/) | 1.7.1 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
-| [**marketing-video**](skills/marketing-video/) | 1.2.2 | high | Strategy-first launch, release, promo and product videos for X, TikTok, Reels and YouTube: brief, hook, script gate, the product page's features and screenshots first, then free AI voice and HTML scenes rendered to per-platform cuts with captions; never posts |
+| [**marketing-video**](skills/marketing-video/) | 1.3.0 | high | Strategy-first launch, release, promo and product videos for X, TikTok, Reels and YouTube: brief, hook, script gate, the product page's features and screenshots first, then free AI voice and HTML scenes rendered to per-platform cuts with captions; never posts |
 | [**brand-name-checker**](skills/brand-name-checker/) | 1.9.0 | max | Trademark, domain, social, registry conflicts |
 | [**prd-generator**](skills/prd-generator/) | 1.7.0 | max | Structured PRD from idea or validate notes |
 | [**tad-generator**](skills/tad-generator/) | 1.8.2 | max | Technical architecture document from PRD |

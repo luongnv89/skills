@@ -566,6 +566,8 @@ class RenderTests(unittest.TestCase):
             f = report["files"][0]
             self.assertEqual((f["width"], f["height"], f["vcodec"], f["acodec"]), (1080, 1920, "h264", "aac"))
             self.assertTrue(Path(f["sheet"]).exists())
+            # 3 tiles (frame 0, the end of hook, the middle of land) in one row of the shared 360 px tiling
+            self.assertEqual(self._size(Path(f["sheet"])), (3 * 360 + 2 * 6, 640))
             x = mvideo.cmd_x(d)
             self.assertEqual([o["format"] for o in x["outputs"]], ["x"])
             report, code = mvideo.cmd_check(d)
@@ -580,6 +582,64 @@ class RenderTests(unittest.TestCase):
                               f"select=eq(n\\,{frame}),crop=8:8:20:20,scale=1:1", "-frames:v", "1", "-f", "rawvideo",
                               "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
         return tuple(raw[:3])
+
+    def _size(self, img: Path) -> tuple[int, int]:
+        out = subprocess.run([mvideo.tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream=width,height", "-of", "csv=p=0", str(img)], capture_output=True, text=True, check=True).stdout
+        w, h = out.strip().split(",")[:2]
+        return int(w), int(h)
+
+    def _jpg_pixel(self, img: Path, x: int, y: int) -> tuple[int, ...]:
+        raw = subprocess.run([mvideo.tool("ffmpeg"), "-v", "error", "-i", str(img), "-vf", f"crop=4:4:{x}:{y},scale=1:1",
+                              "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        return tuple(raw[:3])
+
+    def test_preview_writes_one_sheet_per_format_without_timeline_or_render(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            mvideo.cmd_init(d)  # the init template as is, and no voice step: there is no timeline.json
+            self.assertFalse((d / "timeline.json").exists())
+            n = min(16, len(mvideo.sheet_times(mvideo.build_timeline(mvideo.load_board(d), {}))))
+            cols, rows = min(4, n), -(-n // min(4, n))
+            for fmt in ("square", "all"):
+                with self.subTest(fmt=fmt):
+                    shutil.rmtree(d / "out", ignore_errors=True)
+                    res = mvideo.cmd_preview(d, fmt, None)
+                    fmts = list(mvideo.FORMATS) if fmt == "all" else [fmt]
+                    self.assertEqual(res["timeline"], "storyboard min (no captions)")
+                    # one sheet per requested format and nothing else: no leftover frames, no partial file
+                    self.assertEqual(sorted(p.name for p in (d / "out" / "preview").iterdir()),
+                                     sorted(f"{f}-sheet.jpg" for f in fmts))
+                    self.assertEqual([o["format"] for o in res["outputs"]], fmts)
+                    for o in res["outputs"]:
+                        w, h = mvideo.FORMATS[o["format"]]
+                        tile_h = round(360 * h / (2 * w)) * 2  # ffmpeg's scale=360:-2
+                        self.assertEqual(o["tiles"], n)
+                        self.assertEqual(self._size(Path(o["sheet"])), (cols * 360 + (cols - 1) * 6, rows * tile_h + (rows - 1) * 6))
+                    # a preview never renders: no video anywhere under out/, and no timeline.json written
+                    self.assertEqual(list((d / "out").rglob("*.mp4")), [])
+                    self.assertFalse((d / "timeline.json").exists())
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_preview_guides_tint_the_margins_and_no_guides_drops_them(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            mvideo.cmd_init(d)
+            mvideo.cmd_voice(d, None, None, silent=True)  # with a timeline.json, preview follows it
+            sheet = d / "out" / "preview" / "vertical-sheet.jpg"
+            res = mvideo.cmd_preview(d, "vertical", None)
+            self.assertEqual(res["timeline"], "timeline.json")
+            self.assertEqual(res["outputs"][0]["guides"], list(mvideo.SAFE_PADS["vertical"]))  # read from scenes.html
+            guided = self._jpg_pixel(sheet, 150, 40)  # first tile, inside the 270 px top margin (90 px at tile scale)
+            res = mvideo.cmd_preview(d, "vertical", None, guides=False)
+            self.assertIsNone(res["outputs"][0]["guides"])
+            plain = self._jpg_pixel(sheet, 150, 40)
+            self.assertGreater(guided[0] - guided[1], 20, guided)  # magenta tint over the dark hook
+            self.assertLess(abs(plain[0] - plain[1]), 10, plain)
+            self.assertEqual(list((d / "out").rglob("*.mp4")), [])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
 
     def test_scene_cuts_land_on_the_exact_frame(self):
         d = Path(tempfile.mkdtemp())
@@ -641,6 +701,30 @@ class RenderTests(unittest.TestCase):
                 mvideo.cmd_render(d, "vertical", None, None)
             self.assertIn("nope", str(cm.exception))
             self.assertFalse((d / "out" / "vertical.mp4").exists())
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+class PreviewGuardTests(unittest.TestCase):
+    """preview stops before starting Chrome when the project folder can't be previewed."""
+
+    def test_needs_scenes_html(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.cmd_preview(d, "vertical", None)
+            self.assertIn("scenes.html", str(cm.exception))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_without_timeline_needs_a_storyboard(self):
+        d = Path(tempfile.mkdtemp())
+        try:
+            (d / "scenes.html").write_text("<!doctype html>", encoding="utf-8")
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.cmd_preview(d, "vertical", None)
+            self.assertIn("storyboard.json", str(cm.exception))
+            self.assertFalse((d / "out").exists())
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
