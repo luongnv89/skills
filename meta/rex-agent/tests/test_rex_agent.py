@@ -310,6 +310,64 @@ class CheckTests(FakeRexCase):
         self.assertIn("no program_status method", proc.stderr)
 
 
+class SessionFallbackTests(FakeRexCase):
+    """Rex 0.1.0-preview.23 and later set REX_BLOCK but no longer REX_SESSION (#772)."""
+
+    def setUp(self):
+        super().setUp()
+        os.environ.pop("REX_SESSION", None)
+
+    def test_check_finds_the_session_from_rex_block(self):
+        proc = self.run_script("agent.py", "check")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["session_id"], SESSION)
+
+    def test_grid_finds_the_session_from_rex_block(self):
+        ids = self.fleet_with(a={})
+        proc = self.run_script("grid.py", "plan")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.strip(), ids["a"])
+
+    def test_launch_profile_finds_the_session_from_rex_block(self):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(launch_profile, "read_process_argv", lambda pid: ["claude"]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = launch_profile.main([])
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertEqual(json.loads(out.getvalue())["kind"], "claude")
+
+    def test_explicit_session_wins_without_asking_whoami(self):
+        proc = self.run_script("agent.py", "--session", SESSION, "check")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(self.calls("whoami")), 1)
+
+    def test_outside_a_rex_terminal_nothing_is_picked(self):
+        os.environ.pop("REX_BLOCK", None)
+        for script, args in (("agent.py", ["check"]), ("grid.py", ["plan"]), ("launch_profile.py", [])):
+            with self.subTest(script=script):
+                proc = self.run_script(script, *args)
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertIn("empty", proc.stderr)
+        self.assertEqual(self.calls("whoami"), [])
+
+    def test_a_block_whoami_does_not_report_is_refused(self):
+        st = self.state()
+        st["me"] = block_id(7)
+        self.state_path.write_text(json.dumps(st))
+        proc = self.run_script("agent.py", "check")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("does not exist as this block", proc.stderr)
+
+    def test_an_unreachable_server_is_an_error_not_a_traceback(self):
+        st = self.state()
+        st["whoami_exit"] = 4
+        self.state_path.write_text(json.dumps(st))
+        proc = self.run_script("agent.py", "check")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("Error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+
 class ReadFleetBroadcastTests(FakeRexCase):
     def test_read_after_skips_a_hard_wrapped_echo(self):
         screen = ("banner\n❯ Summarize the open\n  PRs please\n\n\n\n⏺ Two PRs are open.\n\n"

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires the rex CLI on PATH and a running Rex server (`rex whoami`) for every operation except `help`, which runs no rex command. The server must offer the block program_status method and session.resize_pane; workers must report OSC 7501 program status (draft rev 0.4)."
 effort: medium
 metadata:
-  version: 1.1.0
+  version: 1.1.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -47,7 +47,7 @@ Resolve this branch **before** Prerequisites: someone asking how this works may 
 ## Check Prerequisites
 
 1. Set `here` to the `scripts/` directory beside this SKILL.md. When the harness does not show the skill's base directory, use the resolver in `references/rex-recipes.md`.
-2. Run `python3 "$here/agent.py" check`. It calls `rex whoami` with `--autostart=false`, because the default starts a missing server and a new empty server is not the user's. It confirms that `REX_SESSION` and `REX_BLOCK` name this terminal, and probes capabilities rather than versions (`rex version` is not semver): the block `program_status` method and `session.resize_pane`. On any failure it prints the fix, and the run ends `BLOCKED`. Outside a Rex terminal, never act on whatever session the app shows.
+2. Run `python3 "$here/agent.py" check`. It calls `rex whoami` with `--autostart=false`, because the default starts a missing server and a new empty server is not the user's. It confirms that `REX_BLOCK` and its session name this terminal (Rex 0.1.0-preview.23 and later no longer set `REX_SESSION`, so the session comes from `rex whoami` when it is unset), and probes capabilities rather than versions (`rex version` is not semver): the block `program_status` method and `session.resize_pane`. On any failure it prints the fix, and the run ends `BLOCKED`. Outside a Rex terminal, never act on whatever session the app shows.
 3. Treat the installed CLI as authoritative. Check an uncertain command with `rex <command> --help` rather than inventing flags; options from tmux or Herdr do not apply.
 
 ## Follow Non-Negotiable Rules
@@ -65,7 +65,7 @@ Resolve this branch **before** Prerequisites: someone asking how this works may 
 
 ## Phase 1 — Resolve Root Context
 
-Record `session`, `root_block`, and `root_window` from the `check` output (`session_id`, `block_id`, `window_id`), and `project_dir` from its `cwd`, which is the root block's working directory. Every script defaults its session and root to `$REX_SESSION` and `$REX_BLOCK`, which persist between tool calls even when shell variables do not.
+Record `session`, `root_block`, and `root_window` from the `check` output (`session_id`, `block_id`, `window_id`), and `project_dir` from its `cwd`, which is the root block's working directory. Every script defaults its root to `$REX_BLOCK` and its session to `$REX_SESSION`, or, when that is unset, to the session `rex whoami` reports for `$REX_BLOCK`. These persist between tool calls even when shell variables do not.
 
 **Done when:** `agent.py check` exited 0 and concrete `session`, `root_block`, `root_window`, `project_dir`, and `here` values are recorded.
 

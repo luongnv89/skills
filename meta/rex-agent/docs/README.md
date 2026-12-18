@@ -102,7 +102,7 @@ No files. Each fleet operation ends with a step completion report, then a final 
 ## Requirements
 
 - Rex with the `rex` CLI on PATH (every Rex terminal has it) and a running server (`rex whoami`)
-- Run the orchestrator **inside** a Rex terminal, so `REX_SESSION` and `REX_BLOCK` name its block
+- Run the orchestrator **inside** a Rex terminal, so `REX_BLOCK` names its block (the scripts take the session from `REX_SESSION`, or from `rex whoami` when Rex no longer sets it)
 - Worker CLIs that report OSC 7501 program status: verified with Claude Code 2.1.301, Codex 0.163.0, pi 1.3.0, and Gemini CLI; opencode 2.0.28 reports none
 - Optional: `rex skill setup` installs Rex's own guide for everyday Rex tasks; rex-agent does not need it
 

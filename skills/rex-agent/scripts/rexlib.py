@@ -85,6 +85,28 @@ def whoami() -> dict:
     return run_json(["whoami", "--json"])
 
 
+def current_session(explicit: str = "") -> str:
+    """The session to act on: --session, then $REX_SESSION, then this terminal's from whoami.
+
+    Rex 0.1.0-preview.23 and later no longer set REX_SESSION in a new terminal,
+    only REX_BLOCK, and `rex whoami` finds the session from it. Its answer counts
+    only when its block is REX_BLOCK, so a shell outside Rex never picks whatever
+    session the app shows. Empty means no session; a failed whoami, or one that
+    reports another block (REX_BLOCK inherited from a closed block), raises RexError.
+    """
+    if explicit or os.environ.get("REX_SESSION"):
+        return explicit or os.environ["REX_SESSION"]
+    block = os.environ.get("REX_BLOCK", "")
+    if not block:
+        return ""
+    me = whoami()
+    if me.get("block_id") != block:
+        raise RexError(f"REX_BLOCK ({block}) does not exist as this block according to 'rex whoami' "
+                       f"({me.get('block_id')}), so it may be inherited from a closed block. Open a new "
+                       "Rex terminal, or pass --session with the ID that whoami reports.")
+    return str(me.get("session_id") or "")
+
+
 def session_view(session: str) -> dict:
     return run_json(["session", "inspect", session, "--json"])
 
