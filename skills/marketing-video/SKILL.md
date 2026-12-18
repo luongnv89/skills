@@ -3,7 +3,7 @@ name: marketing-video
 description: "Plan and render short marketing videos (launch, release, promo) for X, TikTok, Reels, YouTube: strategy first, free AI voice and visuals. Use for a promo video. Not for launch plans (product-launch), App Store videos (appstore-assets) or editing."
 license: MIT
 metadata:
-  version: 1.4.0
+  version: 1.5.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.10+, ffmpeg, a Chrome or Chromium that starts headless, and uv or the edge-tts package (all free); network access for the edge-tts voice"

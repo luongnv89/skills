@@ -19,10 +19,13 @@
   python3 mvideo.py check <dir>                     # probe every out/*.mp4 against the platform presets -> out/report.json
                                                     # and write out/qa/<format>-sheet.jpg (first frame + each scene) for a visual check;
                                                     # warns when scenes.html still holds TODO or the example's Acme
+  uv run --with faster-whisper --with 'av>=14,<16' python3 mvideo.py transcribe <dir> [--model NAME] [--threshold 0.15]
+                                                    # hear voice.wav back (free, local) and compare it with the vo lines
+                                                    # scene by scene -> out/transcript.json; misheard product names first
 
 <dir> holds storyboard.json (the agent writes it) and scenes.html (from assets/template). Nothing is
 uploaded or posted: the kit only writes files under <dir>. Exit codes: 0 ok, 1 error (message + "Fix:"),
-2 check found a blocking problem (report.json says which).
+2 check found a blocking problem (report.json says which), or transcribe flagged a scene (transcript.json).
 """
 from __future__ import annotations
 
@@ -1015,6 +1018,254 @@ def leftovers(d: Path) -> list[str]:
                        f"{' …' if len(hits) > 5 else ''}: replace it with the real scene")
     return out
 
+# transcribe: hear voice.wav back with a local speech-to-text model and compare it with the vo lines, so a
+# mispronounced product name is caught when no one can listen (references/production.md → QA loop, step 3).
+WHISPER_FIX = ("run this step as `uv run --with faster-whisper --with 'av>=14,<16' python3 mvideo.py transcribe <dir>` "
+               "(free and local; uv installs it once, which needs network access; newer PyAV releases break faster-whisper)")
+WER_THRESHOLD = 0.15
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+         "seventeen eighteen nineteen").split()
+_TENS = "- - twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def _number_words(n: int) -> str:
+    """0-999 as words ("forty two"): whisper writes "42" where the script says "forty-two"."""
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + ("" if n % 10 == 0 else " " + _ONES[n % 10])
+    return _ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " " + _number_words(n % 100))
+
+
+def words_of(text: str) -> list[str]:
+    """Casefolded words to compare: punctuation dropped, hyphens and slashes split ("hands-free" → hands free),
+    % and & spelled out, whole numbers under 1000 written as words, and a run of single letters joined into one
+    word, so a spelled acronym ("A S M", "I.D.D.") compares equal to the written one."""
+    t = text.replace("\N{RIGHT SINGLE QUOTATION MARK}", "'").replace("%", " percent ").replace("&", " and ")
+    words: list[str] = []
+    for raw in re.sub(r"[-\N{EN DASH}\N{EM DASH}/_]", " ", t).split():
+        core = re.sub(r"[^\w']", "", raw).strip("'").casefold()
+        if core.isdigit() and int(core) < 1000:
+            words += _number_words(int(core)).split()
+        elif core:
+            words.append(core)
+    out: list[str] = []
+    i = 0
+    while i < len(words):
+        j = i
+        while j < len(words) and len(words[j]) == 1 and words[j].isalpha():
+            j += 1
+        if j - i >= 2:
+            out.append("".join(words[i:j]))
+            i = j
+        else:
+            out.append(words[i])
+            i += 1
+    return out
+
+
+def align(ref: list[str], hyp: list[str]) -> list[tuple[str | None, str | None]]:
+    """Minimum-edit (Levenshtein) word alignment of the expected words with the heard ones, as pairs in order:
+    (word, word) matched or substituted, (word, None) missed, (None, word) added. Among equal-cost alignments the
+    one that pairs words earliest wins (the table is built on the reversed lines and traced back from their end)."""
+    ref, hyp = ref[::-1], hyp[::-1]
+    n, m = len(ref), len(hyp)
+    d = [[i + j if i == 0 or j == 0 else 0 for j in range(m + 1)] for i in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            d[i][j] = min(d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]), d[i - 1][j] + 1, d[i][j - 1] + 1)
+    pairs: list[tuple[str | None, str | None]] = []
+    i, j = n, m
+    while i or j:
+        if i and j and d[i][j] == d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]):
+            pairs.append((ref[i - 1], hyp[j - 1]))
+            i, j = i - 1, j - 1
+        elif i and d[i][j] == d[i - 1][j] + 1:
+            pairs.append((ref[i - 1], None))
+            i -= 1
+        else:
+            pairs.append((None, hyp[j - 1]))
+            j -= 1
+    return pairs
+
+
+def word_error_rate(ref: list[str], hyp: list[str]) -> float:
+    """(substituted + missed + added words) / expected words; 0 for two empty lines, 1 when only noise was heard."""
+    if not ref:
+        return 0.0 if not hyp else 1.0
+    return sum(1 for a, b in align(ref, hyp) if a != b) / len(ref)
+
+
+def merged_sound(a: str | None, b: str | None) -> bool:
+    """A merged sound at a word boundary: one word is the other plus one or two letters at its start or end
+    ("fix" / "fixed", "hands" / "hand", "traced" / "trace"). Whisper blurs these where words run together, so
+    they mean "listen to confirm", not a failure. Words under three letters never count ("IDD" / "ID")."""
+    if not a or not b or a == b:
+        return False
+    short, long_ = sorted((a, b), key=len)
+    return len(short) >= 3 and 1 <= len(long_) - len(short) <= 2 and (long_.startswith(short) or long_.endswith(short))
+
+
+def product_names(board: dict) -> list[str]:
+    """The words checked one by one: every pronounce key, every word with two or more capitals (IDD, LogSnap),
+    and every capitalised word that does not open a sentence ("try Acme today")."""
+    names: dict[str, str] = {}
+    for k in board.get("pronounce") or {}:
+        names.setdefault(k.casefold(), k)
+    for s in board["scenes"]:
+        opens = True
+        for tok in re.findall(r"\S+", s.get("vo") or ""):
+            core = _split_token(tok)[1]
+            if core and core != "I" and (sum(c.isupper() for c in core) >= 2 or (core[0].isupper() and not opens)):
+                names.setdefault(core.casefold(), core)
+            opens = bool(re.search(r"[.!?:]['\")\N{RIGHT DOUBLE QUOTATION MARK}]*$", tok))
+    return list(names.values())
+
+
+def _count(seq: list[str], sub: list[str]) -> int:
+    k = len(sub)
+    return sum(1 for i in range(len(seq) - k + 1) if seq[i:i + k] == sub) if k else 0
+
+
+def _heard_at(pairs: list[tuple[str | None, str | None]], start: int, k: int) -> str:
+    """What was heard in place of expected words start … start+k-1: their aligned words plus the words added
+    around them, up to the neighbouring expected words ("ID de" for "IDD" heard as "ID de-flips")."""
+    pos = [i for i, (a, _) in enumerate(pairs) if a is not None]
+    lo = pos[start - 1] + 1 if start > 0 else 0
+    hi = pos[start + k] if start + k < len(pos) else len(pairs)
+    return " ".join(b for _, b in pairs[lo:hi] if b is not None)
+
+
+def compare_scene(vo: str, heard: str, pron: dict | None, names: list[str], threshold: float = WER_THRESHOLD) -> dict:
+    """Compare one scene's script line with what whisper heard. The line is scored as written and as the voice
+    says it (the pronounce respellings), and the better reading counts, so "log snap" heard for "logsnap" is right.
+    A merged sound is listed under "listen" and left out of wer_firm, the rate the threshold applies to.
+    A product name not heard is a "names" entry and flags the scene whatever its rate."""
+    hyp = words_of(heard)
+    best = None
+    for form in dict.fromkeys([vo, speakable(vo, pron)]):
+        ref = words_of(form)
+        diffs = [(a, b) for a, b in align(ref, hyp) if a != b]
+        soft = [(a, b) for a, b in diffs if merged_sound(a, b)]
+        key = (len(diffs) - len(soft), len(diffs))
+        if best is None or key < best[0]:
+            best = (key, ref, diffs, soft)
+    (firm, total), ref, diffs, soft = best
+    written = words_of(vo)
+    wpairs = align(written, hyp)
+    misheard = []
+    for name in names:
+        nw, sw = words_of(name), words_of(speakable(name, pron))
+        expected = _count(written, nw)
+        if not expected:
+            continue
+        if _count(hyp, nw) + (_count(hyp, sw) if sw != nw else 0) < expected:
+            at = next(i for i in range(len(written)) if written[i:i + len(nw)] == nw)
+            misheard.append({"name": name, "heard": _heard_at(wpairs, at, len(nw)) or "(nothing)"})
+
+    def kind(a: str | None, b: str | None) -> str:
+        return "missed" if b is None else "added" if a is None else "merged" if merged_sound(a, b) else "changed"
+    wer_firm = firm / len(ref) if ref else (0.0 if not hyp else 1.0)
+    return {"expected": vo, "heard": heard, "wer": round(total / len(ref) if ref else wer_firm, 3),
+            "wer_firm": round(wer_firm, 3), "flagged": wer_firm > threshold or bool(misheard), "names": misheard,
+            "differences": [{"expected": a or "", "heard": b or "", "kind": kind(a, b)} for a, b in diffs],
+            "listen": [f"{a} / {b}" for a, b in soft]}
+
+
+def scene_words(words: list[dict], scenes: list[dict]) -> dict[str, list[dict]]:
+    """Each heard word goes to the scene holding its midpoint (timeline.json times); a word before the first
+    scene or past the last goes to that scene."""
+    out: dict[str, list[dict]] = {sc["id"]: [] for sc in scenes}
+    for w in words:
+        mid = (w["start"] + w["end"]) / 2
+        sc = next((sc for sc in scenes if sc["start"] <= mid < sc["end"]), scenes[0] if mid < scenes[0]["start"] else scenes[-1])
+        out[sc["id"]].append(w)
+    return out
+
+
+def transcript_report(board: dict, tl: dict, words: list[dict], threshold: float, model: str, language: str | None) -> dict:
+    pron, names = board.get("pronounce"), product_names(board)
+    vo = {s["id"]: (s.get("vo") or "").strip() for s in board["scenes"]}
+    heard = scene_words(words, tl["scenes"])
+    scenes, misheard = [], []
+    for sc in tl["scenes"]:
+        text = " ".join(w["text"] for w in heard[sc["id"]]).strip()
+        row = {"id": sc["id"], "start": sc["start"], "end": sc["end"]}
+        if not vo.get(sc["id"]):  # a silent scene: nothing to compare
+            scenes.append({**row, "expected": "", "heard": text, "wer": None, "wer_firm": None, "flagged": False,
+                           "names": [], "differences": [], "listen": []})
+            continue
+        res = compare_scene(vo[sc["id"]], text, pron, names, threshold)
+        for n in res["names"]:
+            fix = (f"the respelling {pron[n['name']]!r} still comes out wrong: try another, then re-run voice"
+                   if n["name"] in (pron or {}) else
+                   f"add \"pronounce\": {{\"{n['name']}\": \"<how it is said>\"}} to storyboard.json, then re-run voice")
+            misheard.append({"scene": sc["id"], "name": n["name"], "heard": n["heard"], "fix": fix})
+        scenes.append({**row, **res})
+    return {"engine": "faster-whisper (free, local)", "model": model, "language": language, "threshold": threshold,
+            "flagged": [s["id"] for s in scenes if s["flagged"]], "names": misheard, "scenes": scenes, "words": words}
+
+
+def whisper_language(voice_name: str | None) -> str | None:
+    """"en-US-AndrewNeural" → "en"; None lets whisper detect the language."""
+    m = re.match(r"([a-z]{2,3})-", voice_name or "")
+    return m.group(1) if m else None
+
+
+def default_model(language: str | None) -> str:
+    """small.en for English, small otherwise (free, local). In a real run base.en heard "IDD" as "ID de-" where
+    small.en heard it right; an English-only .en model can't transcribe another language."""
+    return "small.en" if language == "en" else "small"
+
+
+def whisper_words(wav: Path, model: str, language: str | None) -> list[dict]:
+    """Word timings from faster-whisper, run locally on the CPU. Never prime it with the script (no initial
+    prompt, no hotwords): a primed model "hears" the right product name and hides the very mistake checked for."""
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        raise KitError("the faster_whisper module is not importable", WHISPER_FIX) from None
+    try:
+        m = WhisperModel(model, device="cpu", compute_type="int8")
+    except Exception as e:  # no network for the first download, an unknown model name, a broken cache
+        raise KitError(f"could not load the whisper model {model!r}: {str(e)[-300:]}",
+                       "the model downloads once from Hugging Face (free, no account): connect to the network and re-run, "
+                       "or pass --model with a model already downloaded (for example base.en)") from None
+    try:
+        segments, _ = m.transcribe(str(wav), language=language, word_timestamps=True, condition_on_previous_text=False)
+        return [{"text": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3)}
+                for seg in segments for w in (seg.words or []) if w.word.strip()]
+    except Exception as e:
+        raise KitError(f"transcription failed: {str(e)[-300:]}", "re-run the voice step to rewrite voice.wav, then re-run") from None
+
+
+def cmd_transcribe(d: Path, model: str | None, threshold: float) -> tuple[dict, int]:
+    if not 0 < threshold < 1:
+        raise KitError(f"threshold {threshold} is not between 0 and 1", "pass a word error rate like --threshold 0.15")
+    board = load_board(d)
+    tl = read_json(d / "timeline.json", "run the voice step first")
+    if not tl.get("voice"):
+        raise KitError("timeline.json comes from a --silent run: there is no voice to transcribe",
+                       "run the voice step without --silent first")
+    if [s["id"] for s in board["scenes"]] != [s.get("id") for s in tl.get("scenes") or [] if isinstance(s, dict)]:
+        raise KitError("timeline.json does not match storyboard.json (the scene ids differ)", "re-run the voice step")
+    wav = d / "voice.wav"
+    if not wav.exists():
+        raise KitError("voice.wav not found", "run the voice step first")
+    language = whisper_language(tl["voice"].get("name"))
+    model = model or default_model(language)
+    report = transcript_report(board, tl, whisper_words(wav, model, language), threshold, model, language)
+    out = d / "out"
+    out.mkdir(exist_ok=True)
+    (out / "transcript.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    for n in report["names"]:
+        print(f"warning: scene {n['scene']}: {n['name']!r} was heard as {n['heard']!r}; {n['fix']}", file=sys.stderr)
+    flagged = [s for s in report["scenes"] if s["flagged"]]
+    return ({"ok": not flagged, "model": model, "language": language, "threshold": threshold, "names": report["names"],
+             "flagged": [{k: s[k] for k in ("id", "wer_firm", "expected", "heard", "listen")} for s in flagged],
+             "listen": {s["id"]: s["listen"] for s in report["scenes"] if s["listen"]},
+             "report": str(out / "transcript.json")}, 2 if flagged else 0)
+
 
 def cmd_x(d: Path) -> dict:
     """Downscale the rendered vertical/landscape cuts to X's 720p limits (no re-render)."""
@@ -1607,7 +1858,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("preflight")
     sub.add_parser("context").add_argument("dir", type=Path, nargs="?", default=Path("."))
-    for name in ("init", "voice", "preview", "render", "x", "check"):
+    for name in ("init", "voice", "preview", "render", "x", "check", "transcribe"):
         sp = sub.add_parser(name)
         sp.add_argument("dir", type=Path)
         if name == "init":
@@ -1623,6 +1874,9 @@ def main(argv: list[str] | None = None) -> int:
             sp.add_argument("--no-guides", dest="guides", action="store_false", help="no safe-zone overlay")
         if name == "render":
             sp.add_argument("--music")
+        if name == "transcribe":
+            sp.add_argument("--model", help="faster-whisper model (default: small.en for an English voice, else small)")
+            sp.add_argument("--threshold", type=float, default=WER_THRESHOLD, help="word error rate that flags a scene")
     a = ap.parse_args(argv)
     code = 0
     try:
@@ -1640,6 +1894,8 @@ def main(argv: list[str] | None = None) -> int:
             res = cmd_render(a.dir, a.format, a.music, a.chrome)
         elif a.cmd == "x":
             res = cmd_x(a.dir)
+        elif a.cmd == "transcribe":
+            res, code = cmd_transcribe(a.dir, a.model, a.threshold)
         else:
             res, code = cmd_check(a.dir)
     except KitError as e:

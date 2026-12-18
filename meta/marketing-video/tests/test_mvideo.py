@@ -1713,5 +1713,271 @@ class ContextTest(unittest.TestCase):
                          {"marketing-video/a": True, "marketing-video/b": False, "marketing-video/c": False})
 
 
+
+# --- transcribe: the voice-vs-script check (whisper is mocked except in the one integration test) ---
+
+class TranscribeCompareTests(unittest.TestCase):
+    def test_words_of_normalises_both_sides_alike(self):
+        self.assertEqual(mvideo.words_of("Hands-free: 40% of I.D.D. users & A S M, it\N{RIGHT SINGLE QUOTATION MARK}s here!"),
+                         ["hands", "free", "forty", "percent", "of", "idd", "users", "and", "asm", "it's", "here"])
+        self.assertEqual(mvideo.words_of("142 ways"), ["one", "hundred", "forty", "two", "ways"])
+        self.assertEqual(mvideo.words_of(""), [])
+
+    def test_align_pairs_matches_substitutions_misses_and_additions(self):
+        pairs = mvideo.align("the quick brown fox".split(), "quick brown box jumps".split())
+        self.assertEqual(pairs, [("the", None), ("quick", "quick"), ("brown", "brown"), ("fox", "box"), (None, "jumps")])
+        self.assertEqual(mvideo.align("a b c".split(), "a x y c".split()), [("a", "a"), ("b", "x"), (None, "y"), ("c", "c")])
+        self.assertEqual(mvideo.align([], ["a"]), [(None, "a")])
+        self.assertEqual(mvideo.align(["a"], []), [("a", None)])
+
+    def test_word_error_rate_on_fixed_strings(self):
+        wer = mvideo.word_error_rate
+        self.assertEqual(wer("one two three four".split(), "one two three four".split()), 0.0)
+        self.assertEqual(wer("one two three four".split(), "one too three".split()), 0.5)  # one changed, one missed
+        self.assertEqual(wer("one two".split(), "one two three four".split()), 1.0)  # two added
+        self.assertEqual(wer([], []), 0.0)
+        self.assertEqual(wer([], ["noise"]), 1.0)
+
+    def test_merged_sounds_from_a_real_run_mean_listen_not_fail(self):
+        # the idd promo: both whisper models ran these words together; the voice was right
+        r = mvideo.compare_scene("We fix stuff hands-free, traced back.", "We fixed stuff hand-free, trace back.", None, [])
+        self.assertEqual(r["wer_firm"], 0.0)
+        self.assertGreater(r["wer"], 0.15)
+        self.assertFalse(r["flagged"])
+        self.assertEqual(r["listen"], ["fix / fixed", "hands / hand", "traced / trace"])
+        self.assertTrue(all(x["kind"] == "merged" for x in r["differences"]))
+        self.assertFalse(mvideo.merged_sound("idd", "id"))  # too short to be a merged sound
+        self.assertFalse(mvideo.merged_sound("snap", "snip"))
+
+    def test_misheard_product_name_flags_the_scene_even_under_the_threshold(self):
+        pron = {"IDD": "I D D"}
+        vo = "IDD flips your whole issue backlog into merged pull requests while you sleep tonight."
+        r = mvideo.compare_scene(vo, "ID de-flips your whole issue backlog into merged pull requests while you sleep tonight.",
+                                 pron, ["IDD"])
+        self.assertLessEqual(r["wer_firm"], 0.15)
+        self.assertTrue(r["flagged"])
+        self.assertEqual(r["names"], [{"name": "IDD", "heard": "id de"}])
+        self.assertEqual(r["listen"], [])
+
+    def test_a_name_heard_as_respelled_or_spelled_out_is_right(self):
+        pron = {"logsnap": "log snap", "ASM": "A S M"}
+        r = mvideo.compare_scene("Try logsnap and ASM.", "Try log snap and A.S.M.", pron, ["logsnap", "ASM"])
+        self.assertEqual((r["wer_firm"], r["names"], r["flagged"]), (0.0, [], False))
+        r = mvideo.compare_scene("Try logsnap and ASM.", "Try logsnap and ASM.", pron, ["logsnap", "ASM"])
+        self.assertEqual((r["wer_firm"], r["flagged"]), (0.0, False))
+
+    def test_digits_heard_for_spelled_numbers_are_right(self):
+        r = mvideo.compare_scene("Your agent has forty skills.", "Your agent has 40 skills.", None, [])
+        self.assertEqual(r["wer_firm"], 0.0)
+
+    def test_threshold_decides_the_flag(self):
+        vo = "one two three four five six seven eight nine ten"
+        heard = "one two three four five six seven eight nine tan"
+        self.assertFalse(mvideo.compare_scene(vo, heard, None, [], 0.15)["flagged"])
+        r = mvideo.compare_scene(vo, heard, None, [], 0.05)
+        self.assertTrue(r["flagged"])
+        self.assertEqual(r["differences"], [{"expected": "ten", "heard": "tan", "kind": "changed"}])
+
+    def test_product_names(self):
+        board = {"pronounce": {"logsnap": "log snap"}, "scenes": [
+            {"id": "a", "vo": "Meet IDD. It turns issues into PRs with LogSnap, and I love Acme."},
+            {"id": "b", "vo": "Twelve are broken. \"Really.\" Then Claude fixed them."},
+            {"id": "c"}]}
+        # LogSnap is the pronounce key in another case; Twelve and Really open a sentence, Claude doesn't
+        self.assertEqual(mvideo.product_names(board), ["logsnap", "IDD", "PRs", "Acme", "Claude"])
+
+    def test_scene_words_by_midpoint(self):
+        scenes = [{"id": "a", "start": 0.0, "end": 1.0}, {"id": "b", "start": 1.0, "end": 2.0}]
+        w = words(("one", 0.1, 0.5), ("two", 0.8, 1.1), ("three", 0.95, 1.3), ("late", 2.1, 2.4))
+        got = {k: [x["text"] for x in v] for k, v in mvideo.scene_words(w, scenes).items()}
+        self.assertEqual(got, {"a": ["one", "two"], "b": ["three", "late"]})
+
+    def test_language_and_default_model(self):
+        self.assertEqual(mvideo.whisper_language("en-US-AndrewNeural"), "en")
+        self.assertEqual(mvideo.whisper_language("vi-VN-HoaiMyNeural"), "vi")
+        self.assertIsNone(mvideo.whisper_language(None))
+        self.assertEqual(mvideo.default_model("en"), "small.en")
+        self.assertEqual(mvideo.default_model("fr"), "small")
+        self.assertEqual(mvideo.default_model(None), "small")
+
+
+class TranscribeCommandTests(unittest.TestCase):
+    BOARD = {"title": "IDD promo", "intent": "promo", "voice": {"name": "en-US-AndrewNeural", "rate": "+8%"},
+             "pronounce": {"IDD": "I D D"},
+             "scenes": [{"id": "hook", "vo": "IDD flips the script."}, {"id": "quiet"},
+                        {"id": "land", "vo": "Your backlog, cleared overnight."}]}
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="mvideo-transcribe-"))
+        self.addCleanup(shutil.rmtree, self.d, ignore_errors=True)
+        (self.d / "storyboard.json").write_text(json.dumps(self.BOARD), encoding="utf-8")
+        self.tl = {"duration": 6.0, "voice": {"name": "en-US-AndrewNeural"},
+                   "scenes": [{"id": "hook", "start": 0.0, "end": 2.0}, {"id": "quiet", "start": 2.0, "end": 3.5},
+                              {"id": "land", "start": 3.5, "end": 6.0}]}
+        (self.d / "timeline.json").write_text(json.dumps(self.tl), encoding="utf-8")
+        (self.d / "voice.wav").write_bytes(b"RIFF")
+
+    def heard(self, hook_words):
+        w = [(t, 0.1 + 0.3 * i, 0.35 + 0.3 * i) for i, t in enumerate(hook_words)]
+        w += [(t, 3.6 + 0.4 * i, 3.9 + 0.4 * i) for i, t in enumerate("Your backlog, cleared overnight.".split())]
+        return words(*w)
+
+    def run_cmd(self, hook_words, model=None, threshold=0.15):
+        with mock.patch.object(mvideo, "whisper_words", return_value=self.heard(hook_words)) as ww, \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            res, code = mvideo.cmd_transcribe(self.d, model, threshold)
+        return res, code, ww, err.getvalue()
+
+    def test_clean_voice_exits_0_and_writes_the_report(self):
+        res, code, ww, _ = self.run_cmd(["IDD", "flips", "the", "script."])
+        self.assertEqual(code, 0)
+        self.assertTrue(res["ok"])
+        self.assertEqual(ww.call_args.args[1:], ("small.en", "en"))
+        rep = json.loads((self.d / "out" / "transcript.json").read_text(encoding="utf-8"))
+        self.assertEqual(rep["flagged"], [])
+        self.assertEqual([s["id"] for s in rep["scenes"]], ["hook", "quiet", "land"])
+        self.assertIsNone(rep["scenes"][1]["wer"])  # the silent scene is not compared
+        self.assertEqual(rep["scenes"][2]["heard"], "Your backlog, cleared overnight.")
+
+    def test_misheard_name_exits_2_and_is_listed_first(self):
+        res, code, _, err = self.run_cmd(["ID", "de-flips", "the", "script."])
+        self.assertEqual(code, 2)
+        self.assertEqual(res["names"][0]["name"], "IDD")
+        self.assertEqual(res["names"][0]["heard"], "id de")
+        self.assertIn("respelling", res["names"][0]["fix"])  # IDD already has a pronounce entry
+        self.assertEqual([f["id"] for f in res["flagged"]], ["hook"])
+        self.assertIn("warning: scene hook: 'IDD' was heard as 'id de'", err)
+        rep = json.loads((self.d / "out" / "transcript.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(rep)[:6], ["engine", "model", "language", "threshold", "flagged", "names"])
+
+    def test_name_without_pronounce_entry_gets_the_add_hint(self):
+        board = dict(self.BOARD, pronounce={})
+        (self.d / "storyboard.json").write_text(json.dumps(board), encoding="utf-8")
+        res, code, _, _ = self.run_cmd(["ID", "de-flips", "the", "script."])
+        self.assertEqual(code, 2)
+        self.assertIn('add "pronounce": {"IDD"', res["names"][0]["fix"])
+
+    def test_model_and_threshold_options(self):
+        res, code, ww, _ = self.run_cmd(["IDD", "flips", "a", "script."], model="base.en", threshold=0.5)
+        self.assertEqual((code, ww.call_args.args[1]), (0, "base.en"))
+        res, code, _, _ = self.run_cmd(["IDD", "flips", "a", "script."], threshold=0.1)
+        self.assertEqual(code, 2)
+
+    def test_main_dispatches_transcribe(self):
+        with mock.patch.object(mvideo, "whisper_words", return_value=self.heard(["IDD", "flips", "the", "script."])), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            self.assertEqual(mvideo.main(["transcribe", str(self.d), "--threshold", "0.2"]), 0)
+        self.assertEqual(json.loads(out.getvalue())["threshold"], 0.2)
+
+    def assertKitError(self, needle, *args):
+        with self.assertRaises(mvideo.KitError) as cm:
+            mvideo.cmd_transcribe(self.d, *args)
+        self.assertIn(needle, str(cm.exception))
+        return cm.exception
+
+    def test_refusals(self):
+        self.assertKitError("between 0 and 1", None, 1.5)
+        (self.d / "voice.wav").unlink()
+        self.assertKitError("voice.wav not found", None, 0.15)
+        (self.d / "timeline.json").write_text(json.dumps(dict(self.tl, scenes=self.tl["scenes"][:2])), encoding="utf-8")
+        self.assertKitError("scene ids differ", None, 0.15)
+        (self.d / "timeline.json").write_text(json.dumps(dict(self.tl, voice=None)), encoding="utf-8")
+        self.assertKitError("--silent run", None, 0.15)
+        (self.d / "timeline.json").unlink()
+        self.assertKitError("timeline.json not found", None, 0.15)
+
+    def test_missing_faster_whisper_prints_the_uv_fix(self):
+        with mock.patch.dict(sys.modules, {"faster_whisper": None}):
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.whisper_words(self.d / "voice.wav", "small.en", "en")
+        self.assertIn("faster_whisper", str(cm.exception))
+        self.assertIn("uv run --with faster-whisper --with 'av>=14,<16'", cm.exception.fix)
+        with mock.patch.dict(sys.modules, {"faster_whisper": None}), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            self.assertEqual(mvideo.main(["transcribe", str(self.d)]), 1)
+        self.assertIn("Error:", err.getvalue())
+        self.assertIn("Fix:", err.getvalue())
+
+    def test_model_that_cannot_download_is_an_error_with_a_fix(self):
+        fake = mock.Mock()
+        fake.WhisperModel.side_effect = RuntimeError("Cannot reach huggingface.co")
+        with mock.patch.dict(sys.modules, {"faster_whisper": fake}):
+            with self.assertRaises(mvideo.KitError) as cm:
+                mvideo.whisper_words(self.d / "voice.wav", "small.en", "en")
+        self.assertIn("could not load the whisper model 'small.en'", str(cm.exception))
+        self.assertIn("connect to the network", cm.exception.fix)
+
+    def test_whisper_is_never_primed_with_the_script(self):
+        w = mock.Mock(word=" IDD", start=0.1, end=0.4)
+        model = mock.Mock()
+        model.transcribe.return_value = (iter([mock.Mock(words=[w])]), None)
+        fake = mock.Mock()
+        fake.WhisperModel.return_value = model
+        with mock.patch.dict(sys.modules, {"faster_whisper": fake}):
+            got = mvideo.whisper_words(self.d / "voice.wav", "small.en", "en")
+        self.assertEqual(got, [{"text": "IDD", "start": 0.1, "end": 0.4}])
+        kw = model.transcribe.call_args.kwargs
+        self.assertTrue(kw["word_timestamps"])
+        self.assertNotIn("initial_prompt", kw)
+        self.assertNotIn("hotwords", kw)
+
+
+def _tts() -> list[str] | None:
+    """A local text-to-speech command that writes a file, to make real speech without the network."""
+    if shutil.which("say"):
+        return ["say", "-o"]
+    for name in ("espeak-ng", "espeak"):
+        if shutil.which(name):
+            return [name, "-w"]
+    return None
+
+
+try:
+    import importlib.util
+    _WHISPER = importlib.util.find_spec("faster_whisper") is not None
+except (ImportError, ValueError):
+    _WHISPER = False
+
+
+@unittest.skipUnless(_WHISPER, "faster-whisper is not installed: run the suite under "
+                     "`uv run --no-project --with faster-whisper --with 'av>=14,<16' python3 -m unittest ...` to include it")
+@unittest.skipUnless(_tts(), "no local text-to-speech (say, espeak-ng or espeak) to make test speech")
+@unittest.skipUnless(mvideo.tool("ffmpeg") and mvideo.tool("ffprobe"), "needs ffmpeg and ffprobe")
+class TranscribeIntegrationTest(unittest.TestCase):
+    """Real whisper on real speech. The model (MVIDEO_TEST_WHISPER_MODEL, default tiny.en) downloads once; with no
+    network and no cached copy the test is skipped and says so."""
+
+    def test_transcribes_local_speech_and_writes_the_report(self):
+        d = Path(tempfile.mkdtemp(prefix="mvideo-whisper-"))
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        line = "This short video shows how the transcribe command works."
+        board = {"title": "t", "intent": "promo", "voice": {"name": "en-US-AndrewNeural"}, "scenes": [{"id": "one", "vo": line}]}
+        (d / "storyboard.json").write_text(json.dumps(board), encoding="utf-8")
+        tts = _tts()
+        raw = d / ("speech.aiff" if tts[0] == "say" else "speech.wav")
+        subprocess.run([*tts, str(raw), line], check=True, capture_output=True, timeout=60)
+        subprocess.run([mvideo.tool("ffmpeg"), "-v", "error", "-y", "-i", str(raw), "-ac", "2", "-ar", "48000",
+                        str(d / "voice.wav")], check=True, capture_output=True, timeout=60)
+        dur = mvideo.probe(d / "voice.wav")["duration"]
+        tl = mvideo.build_timeline(board, {"one": {"duration": dur, "words": []}})
+        tl["voice"] = {"name": "en-US-AndrewNeural"}
+        (d / "timeline.json").write_text(json.dumps(tl), encoding="utf-8")
+        model = os.environ.get("MVIDEO_TEST_WHISPER_MODEL", "tiny.en")
+        try:
+            with mock.patch("sys.stderr", new_callable=io.StringIO):
+                res, code = mvideo.cmd_transcribe(d, model, 0.5)
+        except mvideo.KitError as e:
+            if "could not load the whisper model" in str(e):
+                self.skipTest(f"the whisper model {model} could not be loaded (no network, no cached copy): {e}")
+            raise
+        self.assertIn(code, (0, 2))
+        rep = json.loads((d / "out" / "transcript.json").read_text(encoding="utf-8"))
+        self.assertEqual(rep["model"], model)
+        self.assertTrue(rep["words"])
+        scene = rep["scenes"][0]
+        self.assertIn("transcribe", scene["heard"].lower())
+        self.assertLess(scene["wer_firm"], 0.5)
+
+
 if __name__ == "__main__":
     unittest.main()

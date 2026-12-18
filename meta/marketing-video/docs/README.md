@@ -9,7 +9,7 @@
 
 > Plan and render short marketing videos for your products: a launch video, a release announcement, a promo for a product that is out, or an evergreen video people actually watch. It covers X, TikTok, Instagram and Facebook Reels, and YouTube, with free AI voice and visuals.
 
-Version: 1.4.0
+Version: 1.5.0
 
 ## Highlights
 
@@ -53,6 +53,7 @@ All free:
 - ffmpeg with libx264 and aac;
 - a Chrome or Chromium that runs headless (`chrome-headless-shell` works);
 - `uv`, or `pip install edge-tts`, for the voice, which needs network access.
+- optional: `uv run --with faster-whisper --with 'av>=14,<16'` for `mvideo.py transcribe`, which hears the voice back locally and checks it against the script.
 
 `python3 scripts/mvideo.py preflight` shows what your machine has and how to add what's missing. Without a renderer, the skill still writes the brief, the script and the post copy.
 
