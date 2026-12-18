@@ -3,7 +3,7 @@ name: cut-release
 description: "Run a release end to end, autonomous by default: version bump everywhere, changelog, docs, landing page, tag, push, GitHub release, PyPI/npm. Use to ship, cut, or tag a release. Don't use for routine commits, pull requests, or marketplace publishing."
 license: MIT
 metadata:
-  version: 4.0.1
+  version: 4.0.2
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
 ---
@@ -67,6 +67,7 @@ If a rebase or stash conflict occurs, stop with `BLOCKED — sync conflict` and 
    ```
 
    The `package.json` grep matches a `scripts.release` entry, a release-tool dependency, or `workspaces`, never `"version"`. On a match, follow the `Release tool detected` or `Monorepo` row in `references/auto-mode.md`.
+7. Full release only: read the repo's documented release checklist, if it has one (a release section in `CONTRIBUTING.md`, `RELEASING.md`, or `docs/DEVELOPMENT.md`). Where it differs from this skill (version files, the build command, files the release must record, the push form), follow it, and pass it to the subagents as input. It never removes a gate or check of this skill.
 
 ## Step 2: Determine Version (inline)
 
