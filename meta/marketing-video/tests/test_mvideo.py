@@ -88,6 +88,30 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(tl["frames"], sum(round((s["end"] - s["start"]) * 30) for s in tl["scenes"]))
         self.assertEqual(round(tl["scenes"][-1]["end"] * 30), tl["frames"])
 
+    def test_words_stay_inside_their_scene_on_one_grid(self):
+        # speech lengths off the frame grid, with and without pad: every scene's first word starts at or after the
+        # scene and its last word ends at or before it, and every time has the same 4 decimals (#769)
+        durs = (1.2345, 0.0333, 2.71828, 0.5, 1.001, 3.14159, 0.0167, 1.9999)
+        for fps in (24, 25, 30, 60):
+            for pad in (0, 0.01, 0.25):
+                board = {"scenes": [{"id": f"s{i}", "min": 0.5, "pad": pad} for i in range(len(durs))]}
+                speech = {f"s{i}": {"duration": d, "words": words(("one", 0.0, d / 3), ("two", d / 3, d))}
+                          for i, d in enumerate(durs)}
+                tl = mvideo.build_timeline(board, speech, fps)
+                for i, sc in enumerate(tl["scenes"]):
+                    first, last = tl["words"][2 * i], tl["words"][2 * i + 1]
+                    with self.subTest(fps=fps, pad=pad, scene=sc["id"]):
+                        self.assertLessEqual(sc["start"], first["start"])
+                        self.assertLessEqual(last["end"], sc["end"])
+                        self.assertGreaterEqual(sc["end"] - sc["start"], round(durs[i], 4) - 1e-9)
+                        for v in (sc["start"], sc["end"], sc["speech"], first["start"], first["end"], last["end"]):
+                            self.assertEqual(v, round(v, 4))
+                self.assertEqual(tl["frames"], tl["scenes"][-1]["end_frame"])
+        # a word timed past the measured duration still ends inside its scene, which grows to hold it
+        tl = mvideo.build_timeline({"scenes": [{"id": "a", "min": 0.5, "pad": 0}]},
+                                   {"a": {"duration": 1.2345, "words": words(("x", 0.0, 1.2545))}})
+        self.assertEqual((tl["scenes"][0]["end_frame"], tl["words"][0]["end"]), (38, 1.2545))
+
     def test_onset_threshold_follows_the_floor(self):
         cases = [(None, -60.0), ((float("-inf"), float("-inf")), -60.0), ((-80.0, -75.0), -60.0),
                  ((-45.0, -40.2), -35.0), ((-55.0, -45.0), -42.0), ((-20.0, -10.0), -35.0)]
@@ -1032,6 +1056,23 @@ class CheckGuardTests(unittest.TestCase):
         blockers = " ".join(b for f in report["files"] for b in f["blockers"])
         self.assertIn("timeline says", blockers)
         self.assertIn("older than out/vertical.mp4", blockers)
+
+    def test_check_dot_from_inside_the_folder_writes_absolute_paths(self):
+        self.mk("vertical.mp4", "1080x1920")
+        cwd = os.getcwd()
+        os.chdir(self.d)
+        try:
+            with mock.patch("sys.stdout", io.StringIO()):
+                code = mvideo.main(["check", "."])
+        finally:
+            os.chdir(cwd)
+        self.assertIn(code, (0, 2))
+        saved = json.loads((self.d / "out" / "report.json").read_text(encoding="utf-8"))
+        paths = [f[k] for f in saved["files"] for k in ("file", "sheet")]
+        self.assertEqual(len(paths), 2)
+        for p in paths:
+            self.assertTrue(os.path.isabs(p), p)
+            self.assertTrue(Path(p).exists(), p)
 
     def test_failed_x_downscale_leaves_no_partial(self):
         self.mk("vertical.mp4", "1080x1920")

@@ -364,21 +364,30 @@ def chunk_captions(words: list[dict], max_words: int = 3, max_chars: int = 18, m
     return chunks
 
 
+TIME_DP = 4  # every time in timeline.json, scenes and words alike, has this many decimals
+
+
 def build_timeline(board: dict, speech: dict[str, dict], fps: int = 30) -> dict:
     """speech maps scene id -> {"duration": s, "words": [{text, start, end}] (scene-relative)}.
-    Scene lengths are whole frames, counted as integers so the total never drifts off the frame grid."""
+    Scene lengths are whole frames, counted as integers so the total never drifts off the frame grid, and never
+    shorter than the speech. Word times count from the scene's frame-based start and are rounded like the scene
+    times, then held inside the scene, so scene.start <= first word.start and last word.end <= scene.end."""
     f, scenes, words = 0, [], []
     for s in board["scenes"]:
         sp = speech.get(s["id"], {"duration": 0.0, "words": []})
         pad = float(s.get("pad", 0.25))
         length = max(float(s.get("min", 1.5)), sp["duration"] + pad if sp["duration"] else 0.0)
-        n = max(1, round(length * fps))
+        spoken = max([sp["duration"]] + [w["end"] for w in sp["words"]])
+        n = max(1, round(length * fps), math.ceil(round(spoken * fps, 6)))  # round(…, 6): no float-noise extra frame
         t = f / fps
-        scenes.append({"id": s["id"], "start": round(t, 4), "end": round((f + n) / fps, 4), "start_frame": f,
-                       "end_frame": f + n, "speech": round(sp["duration"], 3)})
-        words += [{"text": w["text"], "start": round(t + w["start"], 3), "end": round(t + w["end"], 3)} for w in sp["words"]]
+        start, end = round(t, TIME_DP), round((f + n) / fps, TIME_DP)
+        scenes.append({"id": s["id"], "start": start, "end": end, "start_frame": f, "end_frame": f + n,
+                       "speech": round(sp["duration"], TIME_DP)})
+        for w in sp["words"]:
+            ws = min(end, max(start, round(t + w["start"], TIME_DP)))
+            words.append({"text": w["text"], "start": ws, "end": min(end, max(ws, round(t + w["end"], TIME_DP)))})
         f += n
-    return {"duration": round(f / fps, 4), "frames": f, "fps": fps, "scenes": scenes, "words": words,
+    return {"duration": round(f / fps, TIME_DP), "frames": f, "fps": fps, "scenes": scenes, "words": words,
             "captions": chunk_captions(words)}
 
 
@@ -552,6 +561,7 @@ def placeholders(board: dict, silent: bool) -> list[str]:
 
 
 def cmd_voice(d: Path, voice: str | None, rate: str | None, silent: bool) -> dict:
+    d = d.resolve()
     board = load_board(d)
     left = placeholders(board, silent)
     if left:
@@ -809,6 +819,7 @@ def chrome_for_scenes(chrome: str | None) -> tuple[str, bool]:
 
 
 def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict:
+    d = d.resolve()
     tl = read_json(d / "timeline.json", "run the voice step first (`mvideo.py voice <dir>`)")
     if not (d / "scenes.html").exists():
         raise KitError("scenes.html not found", "run `mvideo.py init <dir>` and adapt scenes.html")
@@ -960,6 +971,7 @@ def preview_one(d: Path, fmt: str, tl: dict, chrome: tuple[str, bool], guides: b
 def cmd_preview(d: Path, fmt: str, chrome: str | None, guides: bool = True) -> dict:
     """A layout check without a render: one frame per contact-sheet time, tiled like `check`'s sheet. Without
     timeline.json the scene lengths come from each storyboard scene's min (default 1.5 s) and there are no captions."""
+    d = d.resolve()
     if not (d / "scenes.html").exists():
         raise KitError("scenes.html not found", "run `mvideo.py init <dir>` and adapt scenes.html")
     voiced = (d / "timeline.json").exists()
@@ -973,6 +985,7 @@ def cmd_preview(d: Path, fmt: str, chrome: str | None, guides: bool = True) -> d
 
 
 def cmd_check(d: Path) -> tuple[dict, int]:
+    d = d.resolve()  # every path this command reports or writes to JSON is absolute, whatever form <dir> took
     outs = sorted((d / "out").glob("*.mp4")) if (d / "out").exists() else []
     outs = [o for o in outs if o.stem in FORMATS or o.stem in X_FORMATS]
     if not outs:
@@ -1240,6 +1253,7 @@ def whisper_words(wav: Path, model: str, language: str | None) -> list[dict]:
 
 
 def cmd_transcribe(d: Path, model: str | None, threshold: float) -> tuple[dict, int]:
+    d = d.resolve()
     if not 0 < threshold < 1:
         raise KitError(f"threshold {threshold} is not between 0 and 1", "pass a word error rate like --threshold 0.15")
     board = load_board(d)
@@ -1269,6 +1283,7 @@ def cmd_transcribe(d: Path, model: str | None, threshold: float) -> tuple[dict, 
 
 def cmd_x(d: Path) -> dict:
     """Downscale the rendered vertical/landscape cuts to X's 720p limits (no re-render)."""
+    d = d.resolve()
     ffmpeg = tool("ffmpeg")
     if not ffmpeg:
         raise KitError("ffmpeg missing", "install ffmpeg or set FFMPEG")
@@ -1332,6 +1347,7 @@ def cmd_init(d: Path, example: bool = False) -> dict:
     """Write scenes.html, storyboard.json and .gitignore into d, keeping any that exist. By default a TODO skeleton:
     the five beats, and one section per storyboard.json scene, so a storyboard written before init (Step 4) gives
     its own ids. --example copies the fictional Acme sample byte for byte."""
+    d = d.resolve()
     d.mkdir(parents=True, exist_ok=True)
     made = []
     for name in ("storyboard.json", "scenes.html", ".gitignore"):
