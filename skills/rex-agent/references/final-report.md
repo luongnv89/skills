@@ -12,7 +12,7 @@ Print it first, filling each row from a check that ran this run:
   Server:              √ pass (agent.py check)
   Root resolved:       √ pass (session · window · block)
   Targets:             √ pass (N/N unique)
-  Launch profile:      √ pass (kind · model · thinking · N flags; UNKNOWN and ⚠ named — if spawning; otherwise — n/a)
+  Launch profile:      √ pass (kind · model · thinking · N flags · config mcc:<name> · place; UNKNOWN, ⚠ and mcc: named — if spawning; otherwise — n/a)
   Layout/readiness:    √ pass (N columns equal · N ready — if spawning; otherwise — n/a)
   Delivery:            √ pass (if prompting; otherwise — n/a)
   Replies:             √ pass (settled · blocked/stalled/timeouts reported)

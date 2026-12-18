@@ -60,15 +60,15 @@ python3 "$here/launch_profile.py" … --start lint -- --add-dir ../shared   # na
 
 ```text
 rex split -s S -b <rightmost> --split=right --focus=false --label NAME -c DIR --keep-open --json \
-  -- "$SHELL" -ic 'exec "$0" "$@"' env REX_AGENT_ROLE=NAME <binary> <profile argv…>
+  -- "$SHELL" -ic 'exec "$0" "$@"' env [CLAUDE_CONFIG_DIR=… | -u CLAUDE_CONFIG_DIR] REX_AGENT_ROLE=NAME <binary> <profile argv…>
 ```
 
 - **Through the interactive shell.** A split command gets the login environment but not the shell's rc file. A live check found an rc-only export (`PI_9ROUTER_FREE_ONLY`) and an MCP API key missing without the wrapper. `exec "$0" "$@"` then replaces the shell with the agent and passes every argument as its own word. Nothing is quoted or retyped, and nothing reaches shell history. Shells other than sh, bash, zsh, dash, ksh, or mksh start the worker directly, with a warning.
-- **The same install as main.** A same-kind worker runs the root process's `invoked_path`, so it gets the same binary and version.
+- **The same install and account as main.** A same-kind worker runs the root process's `invoked_path`, so it gets the same binary and version, and a claude worker gets root's `CLAUDE_CONFIG_DIR`. With `--mcc-profile` the binary is that profile's launcher.
 - **Fail fast.** A flag the CLI rejects exits at once. `child_exited` ends the readiness wait, and `--keep-open` keeps the error on screen; the start prints its last lines.
 - **Readiness.** The worker counts as ready only on an `idle` or `done` record from its own process. A dialog at boot that reports `blocked` exits 3. A dialog that reports nothing times out, and the start never types into it.
 
-`--start` places and launches in one call: it refuses a layout that is not one row, splits the rightmost column `right` (`--focus=false --keep-open`), runs the worker as that block's command through the user's interactive shell with `REX_AGENT_ROLE=<name>` set, equalizes every column, and prints the worker's JSON only after the worker's own status reports `idle`. Exit 3 means the worker booted into a dialog: focus it and ask the human. Exit 1 means it failed; the message names the orphan block and shows its last screen lines. Add only what the user named: `--kind`, `--model`, `--thinking`, `--without bypass|flags`, `--new-window`, or native flags after `--`. Never fold the task into argv.
+`--start` places and launches in one call: it refuses a layout that is not one row, splits the rightmost column `right` (`--focus=false --keep-open`), runs the worker as that block's command through the user's interactive shell with `REX_AGENT_ROLE=<name>` set, equalizes every column, and prints the worker's JSON only after the worker's own status reports `idle`. Exit 3 means the worker booted into a dialog: focus it and ask the human. Exit 1 means it failed; the message names the orphan block and shows its last screen lines. Add only what the user named: `--kind`, `--model`, `--thinking`, `--mcc-profile`, `--without bypass|flags`, `--place` (with `--anchor`, `--ratio`, `--title`), or native flags after `--`. Never fold the task into argv.
 
 ## Equal-width columns — verified semantics
 
@@ -84,15 +84,17 @@ python3 "$here/grid.py" plan        # the rightmost column's block ID
 python3 "$here/grid.py" equalize    # set every ratio, verify within 0.2%, print widths
 ```
 
-### Tab-per-agent
+### Other placements: a tab or a directional split
 
-Use it when the user asks for a full tab per agent, when a TUI needs width (diff-heavy review), or when more than four columns would be cramped:
+Use them when the user names one. When a TUI needs width (diff-heavy review) or more than four columns would be cramped, propose a tab or split and ask:
 
 ```bash
-python3 "$here/launch_profile.py" … --start reviewer --cwd "$project_dir" --new-window
+python3 "$here/launch_profile.py" … --start reviewer --cwd "$project_dir" --place tab --title "auth review"
+python3 "$here/launch_profile.py" … --start logs --cwd "$project_dir" --place below --ratio 30
+python3 "$here/launch_profile.py" … --start docs --cwd "$project_dir" --place right --anchor reviewer
 ```
 
-It runs `rex window new` (labelled with the name, `--focus=false`) and labels the block too, so `agent.py` resolves it the same way.
+`tab` runs `rex window new "<name> · <title>"` (`--focus=false`) and labels the block with the bare name, so `agent.py` resolves it the same way. A directional split runs `rex split -b <anchor> --split=<place> --ratio <pct>` and skips the equalize. `--new-window` still means `--place tab`. The mapping of "horizontal" and "vertical", and tab naming: `references/modes.md`.
 
 ### A log or shell pane in the grid
 
@@ -140,7 +142,8 @@ New blocks and windows take focus by default; the scripts always pass `--focus=f
 |---|---|
 | `rex` exits 4 | The server is unreachable: ask the user to open the Rex app. Never pass `--autostart` to start one |
 | `agent.py check` says not this terminal | `REX_BLOCK` is inherited from a closed block: open a new Rex terminal |
-| Worker landed in a new tab | `--new-window` was passed; the default is a column in root's window |
+| Worker landed in a new tab | `--place tab` or `--new-window` was passed; the default is a column in root's window |
+| Worker runs on another account | Read the summary's `config` field: root's environment was unreadable or remote and `--without flags` was passed. Name the profile with `--mcc-profile` |
 | Unequal columns | `python3 "$here/grid.py" equalize`; a vertical split makes it refuse |
 | `unverified` worker | Its CLI reports no program status, or a silent dialog is up: capture the screen |
 | Worker shows the wrong model or effort | Read its launch-profile summary: an `UNKNOWN` field fell back to config; pass `--main-model` / `--main-thinking` |
@@ -170,7 +173,7 @@ rex capture -s "$session" -b <block_id> --unwrap
 - A block left from an earlier run: `agent.py fleet` marks it `worker` when its process carries `REX_AGENT_ROLE`; ask before reusing or closing it.
 - A name made only of hex letters (`beef`, `cafe`): safe through `agent.py`, which matches labels exactly; never pass one to `-b` yourself.
 - More than four columns: warn that columns become cramped; change the layout only with user approval.
-- The window is not one row: stop and ask. Never reshape the user's panes.
+- The window is not one row: stop and ask, offering `--place tab` or a directional split. Never reshape the user's panes.
 - Wrong session or window: stop, preserve work, and ask before moving or closing blocks.
 - Successor never acks: the HANDOFF failed. Stay main, keep the fleet, and report the orphan block before asking to close it.
 - Root argv unreadable, or the server is remote: same-kind setup flags cannot be inherited. Abort, or use `--without flags` only when reduced inheritance is intentional.

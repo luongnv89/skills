@@ -331,6 +331,8 @@ class SessionFallbackTests(FakeRexCase):
     def test_launch_profile_finds_the_session_from_rex_block(self):
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.object(launch_profile, "read_process_argv", lambda pid: ["claude"]), \
+                mock.patch.object(launch_profile, "read_process_environ", lambda pid: {}), \
+                mock.patch.object(launch_profile, "mcc_profiles", lambda: None), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = launch_profile.main([])
         self.assertEqual(code, 0, err.getvalue())
@@ -497,13 +499,32 @@ class GridTests(FakeRexCase):
         self.assertIn("not a single row", proc.stderr)
 
 
-class LaunchProfileTests(FakeRexCase):
-    def run_lp(self, *args: str, argv: list[str] | None = ("claude",)):
+class LaunchProfileHelpers(FakeRexCase):
+    def run_lp(self, *args: str, argv: list[str] | None = ("claude",), environ: dict | None = None,
+               profiles: list[dict] | None = None, which=None, notices: list[str] = ()):
         out, err = io.StringIO(), io.StringIO()
+        environ = {} if environ is None else environ
         with mock.patch.object(launch_profile, "read_process_argv", lambda pid: list(argv) if argv else None), \
+                mock.patch.object(launch_profile, "read_process_environ",
+                                  lambda pid: None if environ == "unreadable" else dict(environ)), \
+                mock.patch.object(launch_profile, "mcc_profiles", lambda: profiles), \
+                mock.patch.object(launch_profile, "mcc_warnings", lambda name, cwd: list(notices)), \
+                mock.patch.object(launch_profile, "which", which or (lambda name: None)), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = launch_profile.main(list(args))
         return code, out.getvalue(), err.getvalue()
+
+    def spawn_ready(self) -> None:
+        st = self.state()
+        st["spawn"] = [[0.2, {"state": "idle", "app": "claude-code"}]]
+        self.state_path.write_text(json.dumps(st))
+
+    def worker_command(self, verb: str = "split") -> list[str]:
+        call = self.calls(verb)[0]
+        return call[call.index("--") + 1:]
+
+
+class LaunchProfileTests(LaunchProfileHelpers):
 
     def test_inherits_setup_flags_and_drops_session_flags(self):
         code, out, err = self.run_lp(argv=["claude", "--model", "opus", "--dangerously-skip-permissions",
@@ -563,8 +584,8 @@ class LaunchProfileTests(FakeRexCase):
         self.assertIn("--keep-open", split)
         self.assertEqual(split[split.index("--label") + 1], "tests")
         self.assertEqual(split[split.index("--") + 1:],
-                         ["/bin/zsh", "-ic", 'exec "$0" "$@"', "env", "REX_AGENT_ROLE=tests",
-                          "/opt/bin/claude", "--effort", "low"])
+                         ["/bin/zsh", "-ic", 'exec "$0" "$@"', "env", "-u", "MCC_PROFILE", "-u", "CLAUDE_CONFIG_DIR",
+                          "REX_AGENT_ROLE=tests", f"REX_AGENT_FLEET={ROOT}", "/opt/bin/claude", "--effort", "low"])
         top = self.state()["windows"][0]["layout"]["split"]
         self.assertAlmostEqual(top["ratio"], 1 / 3)
         self.assertAlmostEqual(top["after"]["split"]["ratio"], 1 / 2)
@@ -608,6 +629,140 @@ class LaunchProfileTests(FakeRexCase):
         self.assertRegex(json.loads(out)["name"], r"^tests-\d+$")
         code, _, err = self.run_lp("--start", "Bad Name")
         self.assertEqual(code, 2)
+
+
+class ConfigAndPlacementTests(LaunchProfileHelpers):
+    PROFILES = [{"name": "default", "command": "claude", "is_default": True, "dir": "~/.claude"},
+                {"name": "work", "command": "work", "is_default": False, "dir": "/p/work"},
+                {"name": "lab", "command": "lab", "is_default": False, "dir": "/p/lab"}]
+
+    def test_worker_inherits_the_main_config_dir(self):
+        self.spawn_ready()
+        code, out, err = self.run_lp("--start", "tests", environ={"CLAUDE_CONFIG_DIR": "/p/work"},
+                                     profiles=self.PROFILES)
+        self.assertEqual(code, 0, err)
+        cmd = self.worker_command()
+        self.assertEqual(cmd[cmd.index("env") + 1:cmd.index("env") + 5],
+                         ["-u", "MCC_PROFILE", "CLAUDE_CONFIG_DIR=/p/work", "REX_AGENT_ROLE=tests"])
+        self.assertIn("config mcc:work (root env)", err)
+
+    def test_an_api_key_root_profile_is_inherited_through_its_launcher(self):
+        profiles = [*self.PROFILES, {"name": "api", "command": "api", "dir": "/p/api", "auth": "api_key"}]
+        code, out, err = self.run_lp(environ={"CLAUDE_CONFIG_DIR": "/p/api"}, profiles=profiles,
+                                     which=lambda name: f"/opt/bin/{name}")
+        self.assertEqual(code, 0, err)
+        config = json.loads(out)["config"]
+        self.assertEqual((config["launcher"], config["env"], config["value"]), ("/opt/bin/api", [], "mcc:api"))
+
+    def test_unreadable_root_env_fails_closed_unless_flags_are_waived(self):
+        code, _, err = self.run_lp(environ="unreadable")
+        self.assertEqual(code, 1)
+        self.assertIn("another account", err)
+        code, out, err = self.run_lp("--without", "flags", environ="unreadable")
+        self.assertEqual(code, 0, err)
+        self.assertIn("not inherited", json.loads(out)["config"]["source"])
+        self.assertIn("warning: the worker uses the Claude config that Rex's login shell selects", err)
+
+    def test_a_named_mcc_profile_runs_its_launcher_and_relays_mcc(self):
+        self.spawn_ready()
+        code, out, err = self.run_lp("--start", "tests", "--mcc-profile", "lab",
+                                     environ={"CLAUDE_CONFIG_DIR": "/p/work"}, profiles=self.PROFILES,
+                                     which=lambda name: f"/opt/bin/{name}", notices=["⚠ another account"])
+        self.assertEqual(code, 0, err)
+        cmd = self.worker_command()
+        self.assertEqual(cmd[cmd.index("env") + 1:], ["REX_AGENT_ROLE=tests", f"REX_AGENT_FLEET={ROOT}", "/opt/bin/lab"])
+        self.assertIn("config mcc:lab (mcc profile, named)", err)
+        self.assertIn("mcc: ⚠ another account", err)
+
+    def test_the_default_mcc_profile_unsets_the_config_dir(self):
+        code, out, err = self.run_lp("--mcc-profile", "default", environ={"CLAUDE_CONFIG_DIR": "/p/work"},
+                                     profiles=self.PROFILES, which=lambda name: f"/opt/bin/{name}")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["config"]["env"], ["-u", "CLAUDE_CONFIG_DIR", "MCC_PROFILE=default"])
+
+    def test_mcc_profile_is_refused_for_other_kinds_and_unknown_names(self):
+        code, _, err = self.run_lp("--kind", "codex", "--mcc-profile", "lab", profiles=self.PROFILES,
+                                   which=lambda name: f"/opt/bin/{name}")
+        self.assertEqual(code, 1)
+        self.assertIn("Claude Code profile", err)
+        code, _, err = self.run_lp("--mcc-profile", "ghost", profiles=self.PROFILES,
+                                   which=lambda name: f"/opt/bin/{name}")
+        self.assertEqual(code, 1)
+        self.assertIn("default, work, lab", err)
+        devin = [*self.PROFILES, {"name": "devin", "command": "devin", "dir": "/p/devin", "provider": "devin"}]
+        code, _, err = self.run_lp("--mcc-profile", "devin", profiles=devin, which=lambda name: f"/opt/bin/{name}")
+        self.assertEqual(code, 1, "a non-Claude mcc profile never gets claude flags")
+
+    def test_a_split_below_root_skips_the_column_grid(self):
+        self.spawn_ready()
+        code, out, err = self.run_lp("--start", "logs", "--place", "below", "--ratio", "30")
+        self.assertEqual(code, 0, err)
+        report = json.loads(out)
+        self.assertEqual((report["place"], report["widths"], report["window_id"]), ("below", [], WINDOW))
+        split = self.calls("split")[0]
+        self.assertEqual(split[split.index("-b") + 1], ROOT)
+        self.assertIn("--split=below", split)
+        self.assertEqual(split[split.index("--ratio") + 1], "30")
+        self.assertEqual(self.calls("api"), [], "no equalize for a directional split")
+        self.assertEqual(self.state()["windows"][0]["layout"]["split"]["direction"], "vertical")
+
+    def test_a_tab_is_labelled_name_and_title(self):
+        self.spawn_ready()
+        code, out, err = self.run_lp("--start", "reviewer", "--place", "tab",
+                                     "--title", "review the auth module\x1b[31m changes in depth")
+        self.assertEqual(code, 0, err)
+        report = json.loads(out)
+        label = report["tab_label"]
+        self.assertTrue(label.startswith("reviewer · review the auth module"), label)
+        self.assertLessEqual(len(label), launch_profile.TAB_LABEL_MAX)
+        self.assertNotIn("\x1b", label)
+        new = self.calls("window")[0]
+        self.assertEqual(new[new.index("-s") + 2], label)
+        self.assertEqual(self.calls("block")[-1][-1], "reviewer", "the block keeps the bare name")
+        code, out, err = self.run_lp("--start", "solo", "--new-window")
+        self.assertEqual((code, json.loads(out)["tab_label"]), (0, "solo"))
+        self.assertIn("warning: tab started without --title", err)
+
+    def test_anchor_or_ratio_misuse_is_a_usage_error(self):
+        for args in (("--start", "a", "--anchor", "root"), ("--start", "a", "--place", "tab", "--anchor", "root"),
+                     ("--start", "a", "--place", "below", "--ratio", "0"),
+                     ("--start", "a", "--place", "below", "--new-window"),
+                     ("--start", "a", "--title", "column has no tab")):
+            with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as ctx:
+                    launch_profile.main(list(args))
+                self.assertEqual(ctx.exception.code, 2)
+
+
+class MccConfigTests(unittest.TestCase):
+    def test_profiles_come_from_the_config_file_with_default_first(self):
+        path = Path(tempfile.mkdtemp()) / "config.toml"
+        self.addCleanup(shutil.rmtree, path.parent, ignore_errors=True)
+        path.write_text('[env]\nos = "macos"\n\n[profiles.work]\ndir = "/p/work"\n'
+                        'wrapper = "/home/u/.local/bin/work"\n\n[profiles.api]\ndir = "/p/api"\n'
+                        'wrapper = "/home/u/.local/bin/api"\nauth = "api_key"\n')
+        profiles = launch_profile.mcc_config_profiles(str(path))
+        self.assertEqual([p["name"] for p in profiles], ["default", "work", "api"])
+        self.assertEqual((profiles[2]["command"], profiles[2]["auth"]), ("api", "api_key"))
+        self.assertIsNone(launch_profile.mcc_config_profiles(str(path.parent / "missing.toml")))
+
+
+class FleetScopeTests(FakeRexCase):
+    def test_fleet_lists_workers_in_other_tabs_but_not_other_blocks(self):
+        import agent as agent_mod
+        st = self.state()
+        tab_worker, tab_shell, foreign = block_id(7), block_id(8), block_id(9)
+        st["blocks"][tab_worker] = {**agent("tabbed", 107), "window_id": "window:00000002"}
+        st["blocks"][tab_shell] = {**agent("notes", 108), "window_id": "window:00000003"}
+        st["blocks"][foreign] = {**agent("theirs", 109), "window_id": "window:00000004"}
+        self.state_path.write_text(json.dumps(st))
+        roles = {4200107: {"REX_AGENT_ROLE": "tabbed", "REX_AGENT_FLEET": ROOT},
+                 4200109: {"REX_AGENT_ROLE": "theirs", "REX_AGENT_FLEET": block_id(42)}}
+        with mock.patch.object(agent_mod.rexlib, "process_env", lambda pid: roles.get(pid, {})):
+            names = [r["name"] for r in agent_mod.fleet(SESSION, WINDOW, False)]
+            everything = [r["name"] for r in agent_mod.fleet(SESSION, WINDOW, True)]
+        self.assertEqual(sorted(names), ["root", "tabbed"], "another orchestrator's tab worker stays out")
+        self.assertEqual(sorted(everything), ["notes", "root", "tabbed", "theirs"])
 
 
 class DocCommandTests(unittest.TestCase):

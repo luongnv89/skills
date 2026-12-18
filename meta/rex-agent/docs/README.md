@@ -13,11 +13,13 @@
 
 - **Root + workers grid** — every column, including yours, lands on exactly 1/N of the window: Rex's split ratios are set in one pass, not by trial and error.
 - **One-call spawn** — `launch_profile.py --start` splits the rightmost column, launches the worker through your interactive shell (so rc-file exports reach it), equalizes, and returns only when the worker reports `idle`.
-- **Workers mirror the main agent** — same harness, model, thinking level, and setup flags as the agent running the skill, unless you name something else. An inherited permission bypass is announced before any worker starts.
+- **Workers mirror the main agent** — same harness, model, thinking level, setup flags, and mcc profile (Claude config directory) as the agent running the skill, unless you name something else. `--mcc-profile NAME` starts one on a profile you name. An inherited permission bypass is announced before any worker starts.
+- **Delegate or hand off** — delegate gives a new agent one task under your orchestrator and checks its result; handoff starts a successor that takes over the remaining work, then retires your pane to read-only.
+- **Columns, splits, or tabs** — equal-width columns by default; `--place tab` opens a tab labelled `name · task`, and `--place right|left|above|below` splits beside any pane.
 - **Prompt and wait in one call** — `agent.py prompt` refuses busy, blocked, unverifiable, or agent-less targets before typing anything, sends the text as one bracketed paste with a per-turn tag, and waits for the turn it caused; `read --turn` then returns exactly that turn's reply.
 - **Status you can trust** — state comes from each agent's own OSC 7501 report, accepted only from the block's current process, so a stale `done` left at a shell prompt never passes for a ready agent.
 - **Monitor, broadcast, dispatch, steer** — one fleet table sorted by urgency that tells workers apart from your own panes, one task to many (`broadcast`) or one task each (`dispatch`) with per-target outcomes, and `rex focus` for the pane that needs you.
-- **Context handoff** — when the orchestrator's own context passes 50%, it starts a successor, hands over a compact brief, and goes read-only.
+- **Context handoff** — when the orchestrator's own context passes 50%, or when you ask, it starts a successor, hands over a compact brief, and goes read-only.
 - **Built-in `help`** — `/rex-agent help` runs no `rex` command, so it answers even before Rex is installed.
 
 ## When to Use

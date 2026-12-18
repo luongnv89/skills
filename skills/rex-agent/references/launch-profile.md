@@ -2,7 +2,7 @@
 
 Read this before a spawn wave or a HANDOFF, or when the user wants a worker that differs from the main agent.
 
-The **inherited launch profile** is the main agent's harness kind, model, thinking level, and setup flags. The main agent is the one running this skill. Every worker, including a HANDOFF successor, starts on this profile unless the user names something else. `scripts/launch_profile.py` resolves the profile and, with `--start`, applies it.
+The **inherited launch profile** is the main agent's harness kind, model, thinking level, setup flags, and (for claude) Claude config directory: the mcc profile it runs on. The main agent is the one running this skill. Every worker, including a HANDOFF successor, starts on this profile unless the user names something else. `scripts/launch_profile.py` resolves the profile and, with `--start`, applies it.
 
 ## Resolve it once per spawn wave
 
@@ -26,13 +26,16 @@ Launch profile: claude (inherited from main) · model claude-opus-5-5 (self-repo
 | model | `--model` or a native model flag → `--main-model` → root argv → UNKNOWN |
 | thinking | `--thinking` or a native flag → `--main-thinking` → `CLAUDE_EFFORT` (claude, inside root) → root argv → UNKNOWN |
 | setup flags | root argv, filtered through the kind's allowlist |
+| config (claude) | `--mcc-profile NAME` (user named one) → root's `CLAUDE_CONFIG_DIR` (unset in root means `~/.claude`); shown as `config mcc:<name>` |
 | cwd and config | `--cwd "$project_dir"`; the worker loads the same settings, MCP config, context files, and skills as main |
 
 The main agent's own report ranks above argv because argv only records launch-time values. A live check found the main agent at effort `max` while its config default was `medium`, so a worker started bare would have run at `medium`.
 
 **Root argv** is read from the kernel, never from Rex, because Rex's `process` method reports only `argv0`. The source is `/proc/<pid>/cmdline` on Linux and `sysctl KERN_PROCARGS2` on macOS, for the root block's foreground pid. It is read only when `rex whoami` reports a local `unix:` endpoint: with a remote server the pid belongs to another machine.
 
-**UNKNOWN applies only to model and thinking.** The worker starts on its config default, and the summary says `model UNKNOWN (worker uses its config default)`. Setup flags are security-relevant: unreadable root argv, or a remote server, fails closed instead of being labeled UNKNOWN. Only `--without flags` permits that reduced-inheritance launch.
+**Root environment** is read the same way and under the same local-server gate. A worker started by Rex gets Rex's login environment, not root's, so without this the worker ran on the default `~/.claude` account whenever root ran on an mcc profile. `--start` passes `CLAUDE_CONFIG_DIR=<dir>` (or `-u CLAUDE_CONFIG_DIR`) to `env` ahead of the binary. A named `--mcc-profile` runs that profile's launcher instead, which sets its own config and key handling. Selection rules and mcc's terms notice: `references/modes.md` → _Profile_.
+
+**UNKNOWN applies only to model and thinking.** The worker starts on its config default, and the summary says `model UNKNOWN (worker uses its config default)`. Setup flags and the config directory are security-relevant: unreadable root argv or environment, or a remote server, fails closed instead of being labeled UNKNOWN. `--mcc-profile NAME` settles the account; setup flags still need `--without flags`. With `--without flags` and an unreadable or remote root, a worker without `--mcc-profile` gets the config Rex's login shell selects (usually `~/.claude`), and the summary warns. When root's environment is readable, `--without flags` keeps root's config directory.
 
 ## The kind gate
 
@@ -58,7 +61,7 @@ Checked against the `--help` of claude 2.1.301, pi 1.3.0, and codex 0.162.1. A k
 - **Positionals:** an initial prompt, a subcommand such as `codex resume`, and anything after `--`.
 - **Credentials:** `pi --api-key` is dropped. Setup-flag values are never printed, because inline settings or MCP JSON can carry secrets, and they never pass through a shell prompt or its history: `--start` hands them to the block as separate argv words.
 - **Unrecognized flags:** dropped and named under `dropped`, so a flag added by a newer CLI shows up in the summary instead of being passed along silently.
-- **Environment:** the worker gets the user's interactive shell environment plus `REX_AGENT_ROLE=<name>`. Rex sets the worker's own `REX_BLOCK` (and `REX_SESSION` before Rex 0.1.0-preview.23). Session IDs and tokens stay in the main agent's process.
+- **Environment:** the worker gets the user's interactive shell environment plus `REX_AGENT_ROLE=<name>`, `REX_AGENT_FLEET=<root block>` (so `agent.py fleet` lists only this root's workers from other tabs), and, for claude, the config directory above (with `MCC_PROFILE` copied from root or cleared). A root on an mcc API-key profile is mirrored through that profile's launcher. Rex sets the worker's own `REX_BLOCK` (and `REX_SESSION` before Rex 0.1.0-preview.23). Session IDs and tokens stay in the main agent's process.
 
 ## Permission bypass is inherited and disclosed
 
