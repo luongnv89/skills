@@ -3,7 +3,7 @@ name: marketing-video
 description: "Plan and render short marketing videos (launch, release, promo) for X, TikTok, Reels, YouTube: strategy first, free AI voice and visuals. Use for a promo video. Not for launch plans (product-launch), App Store videos (appstore-assets) or editing."
 license: MIT
 metadata:
-  version: 1.2.2
+  version: 1.3.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.10+, ffmpeg, a Chrome or Chromium that starts headless, and uv or the edge-tts package (all free); network access for the edge-tts voice"
@@ -40,7 +40,7 @@ The method is strategy first: a plain video about something the viewer already c
 
 ## Inputs
 
-Collect them from the conversation first. Then ask **one** combined question for whatever is still missing, putting the default first in each item.
+Collect them from the conversation first. Then ask **one** combined question for whatever is missing, putting the default first in each item.
 
 | Input | Default |
 |---|---|
@@ -54,7 +54,7 @@ Collect them from the conversation first. Then ask **one** combined question for
 
 ## Workflow
 
-Each step ends with a Step Completion Report (format at the end of this file). Don't start a step until the previous step's checks pass.
+Each step ends with a Step Completion Report (format below). Don't start a step until the previous step's checks pass.
 
 ### Step 1: Preflight (discovery first)
 
@@ -108,6 +108,8 @@ Run `mvideo.py init <dir>` (it keeps existing files). Then rewrite `scenes.html`
 - real product visuals: for a launch or promo, the page's own screenshots first (portrait phone screens in `section.phone-hero`, `references/product-page.md`), else `references/production.md` → Real product visuals;
 - frame 0 shows the hook text without any `data-in` delay;
 - one idea per scene, and hard cuts only.
+
+Then run `mvideo.py preview <dir>`: fix what `out/preview/*-sheet.jpg` shows before rendering.
 
 Check: every storyboard id has a section, no remote URL in the file (`grep -c 'https\?://' scenes.html` counts only visible text such as the end-card URL, never `src` or `href`), every image is a local file that exists, and each page screen appears once, up to the feature-scene count (launch or promo whose page has screenshots).
 

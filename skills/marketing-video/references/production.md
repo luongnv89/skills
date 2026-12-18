@@ -19,6 +19,7 @@ Run them from the skill folder, or give the full path to `scripts/mvideo.py`. `<
 | Scaffold | `python3 scripts/mvideo.py init <dir>` | `scenes.html`, `storyboard.json` and a `.gitignore` for `audio/`, `out/`, `work/` and `voice.wav` (an existing file is kept, never overwritten) |
 | Voice | `uv run --with edge-tts python3 scripts/mvideo.py voice <dir>` (or `python3 …` when `edge_tts` is importable) | `audio/<scene>.mp3`, `voice.wav`, `timeline.json` (scene times, word times, caption chunks, and per voiced scene the silence threshold its onset trim used, `onset_db`) |
 | Voice, none | `python3 scripts/mvideo.py voice <dir> --silent` | `timeline.json` from each scene's `min`; no captions |
+| Preview | `python3 scripts/mvideo.py preview <dir> [--format vertical\|landscape\|square\|all] [--no-guides] [--chrome PATH]` | `out/preview/<format>-sheet.jpg`: one frame per `check` sheet tile, tiled the same way, without a render (a few seconds per format). It uses `timeline.json` when there is one, else each scene's `min` with no captions, so it needs no voice. The safe-zone margins (the page's `--pad-*`) are tinted, with a dashed line at their edge; `--no-guides` leaves them out. It never writes `out/*.mp4` |
 | Render | `python3 scripts/mvideo.py render <dir> --format vertical\|landscape\|square\|all [--music FILE] [--chrome PATH]` | `out/<format>.mp4` |
 | X cut | `python3 scripts/mvideo.py x <dir>` | `out/x.mp4` (720×1280) and `out/x-landscape.mp4` (1280×720), downscaled from the rendered cuts |
 | Check | `python3 scripts/mvideo.py check <dir>` | `out/report.json` and `out/qa/<format>-sheet.jpg`; exit 2 on a blocker |
@@ -77,6 +78,8 @@ Use real screens of the product, never invented UI. For a launch or promo, the p
 Optional, and only a local file the user has the rights to (`--music track.mp3`). It's mixed at 12% under the voice and looped. The kit never downloads music, and trending platform sounds can only be added in the platform's own app. With third-party music, keep the YouTube Shorts upload ≤ 60 s: `check` warns when it isn't.
 
 ## QA loop (before you show anything)
+
+Before the first render, run `preview` and read each `out/preview/<format>-sheet.jpg` as in step 2 below. Text inside a tinted margin sits under a platform's buttons or captions. Fix `scenes.html` and preview again; render once the sheets are clean.
 
 1. Run `check`. Any blocker (size, codec, audio, fps, length vs timeline) gets fixed and re-rendered.
 2. Open `out/qa/<format>-sheet.jpg` with the image tool. Tile 1 is frame 0, tile 2 the end of the first scene (after its reveals), and the others the middle of each later scene. Check:

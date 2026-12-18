@@ -9,7 +9,7 @@
 
 > Plan and render short marketing videos for your products: a launch video, a release announcement, a promo for a product that is out, or an evergreen video people actually watch. It covers X, TikTok, Instagram and Facebook Reels, and YouTube, with free AI voice and visuals.
 
-Version: 1.2.2
+Version: 1.3.0
 
 ## Highlights
 
@@ -64,9 +64,9 @@ All free:
 - `references/hooks-and-testing.md`: the hook bank, hook testing and the never-adopt list.
 - `references/production.md`: the kit's commands, the storyboard and scene contract, and the QA loop.
 - `references/platforms.md`: specs, safe zones, length caps and labels.
-- `scripts/mvideo.py`: preflight, init, voice, render, x (the 720p X cut) and check.
+- `scripts/mvideo.py`: preflight, context, init, voice, preview (a layout sheet per format, no render), render, x (the 720p X cut) and check.
 - `assets/template/`: the scene template and a storyboard skeleton.
 
 ## Tests
 
-`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'` (63 tests). The render tests run where ffmpeg and a working Chrome are present (set `CHROME=<path>` to pick one; the tests keep their Chrome cache in a temp folder), and need no network.
+`cd meta/marketing-video && python3 -m unittest discover -s tests -p 'test_*.py'` (97 tests). The render tests run where ffmpeg and a working Chrome are present (set `CHROME=<path>` to pick one; the tests keep their Chrome cache in a temp folder), and need no network.

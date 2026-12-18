@@ -9,6 +9,9 @@
   uv run --with edge-tts python3 mvideo.py voice <dir> [--voice NAME] [--rate +8%]
                                                     # one voice-over per scene, word timings -> timeline.json + voice.wav
   python3 mvideo.py voice <dir> --silent            # no voice: scene lengths come from "min" only, no captions
+  python3 mvideo.py preview <dir> [--format vertical|landscape|square|all] [--no-guides] [--chrome PATH]
+                                                    # no render: one frame per contact-sheet time, safe-zone guides
+                                                    # drawn -> out/preview/<format>-sheet.jpg (no voice needed)
   python3 mvideo.py render <dir> [--format vertical|landscape|square|all] [--music FILE] [--chrome PATH]
                                                     # seek scenes.html frame by frame, encode out/<format>.mp4
   python3 mvideo.py x <dir>                         # downscale the cuts to X's 720p limits -> out/x.mp4, out/x-landscape.mp4
@@ -52,6 +55,9 @@ PLATFORMS = {
     "x": {"X": 140},
     "x-landscape": {"X": 140},
 }
+# Template safe-area margins in px (top, bottom, left, right), the fallback when scenes.html has no plain-px
+# --pad-t/--pad-b/--pad-x/--pad-r for the format (references/platforms.md → Safe zone).
+SAFE_PADS = {"vertical": (270, 680, 120, 300), "landscape": (90, 130, 140, 140), "square": (90, 170, 90, 90)}
 MAX_BYTES, MAX_MBPS = 300 * 1024 * 1024, 25.0  # Instagram's API limits, the strictest of the set
 DEFAULT_VOICE = "en-US-AndrewNeural"
 VOICE_RE = r"[a-z]{2,}-[A-Z]{2,}-.+Neural"  # edge-tts's own shape: en-US-AndrewNeural, zh-CN-liaoning-XiaobeiNeural
@@ -769,13 +775,8 @@ def render_one(d: Path, fmt: str, tl: dict, chrome: tuple[str, bool], music: Pat
             "seconds": tl["duration"], "render_s": round(time.monotonic() - started, 1)}
 
 
-def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict:
-    tl = read_json(d / "timeline.json", "run the voice step first (`mvideo.py voice <dir>`)")
-    if not (d / "scenes.html").exists():
-        raise KitError("scenes.html not found", "run `mvideo.py init <dir>` and adapt scenes.html")
-    m = Path(music) if music else None
-    if m and not m.is_file():
-        raise KitError(f"music file {m} not found", "pass a local audio file you have the rights to, or drop --music")
+def chrome_for_scenes(chrome: str | None) -> tuple[str, bool]:
+    """The guards render and preview share before they start Chrome: POSIX, ffmpeg, a Chrome that starts."""
     if os.name != "posix":
         raise KitError("rendering drives Chrome over a POSIX pipe", "render on macOS, Linux or WSL")
     if not tool("ffmpeg"):
@@ -783,6 +784,17 @@ def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict
     binary, no_sandbox, tried = find_chrome(chrome)
     if not binary:
         raise KitError(f"no Chrome/Chromium starts here: {tried}", "run `mvideo.py preflight` and install what it lists, or pass --chrome")
+    return binary, no_sandbox
+
+
+def cmd_render(d: Path, fmt: str, music: str | None, chrome: str | None) -> dict:
+    tl = read_json(d / "timeline.json", "run the voice step first (`mvideo.py voice <dir>`)")
+    if not (d / "scenes.html").exists():
+        raise KitError("scenes.html not found", "run `mvideo.py init <dir>` and adapt scenes.html")
+    m = Path(music) if music else None
+    if m and not m.is_file():
+        raise KitError(f"music file {m} not found", "pass a local audio file you have the rights to, or drop --music")
+    binary, no_sandbox = chrome_for_scenes(chrome)
     fmts = list(FORMATS) if fmt == "all" else [fmt]
     outputs = [render_one(d, f, tl, (binary, no_sandbox), m) for f in fmts]
     # remember which cuts carry music: `check` warns when a Short with third-party music runs over 60 s
@@ -849,6 +861,16 @@ def sheet_times(tl: dict) -> list[float]:
     return times
 
 
+def tile_sheet(seq: Path, n: int, sheet: Path) -> None:
+    """Tile n numbered frames (seq is an ffmpeg pattern such as .vertical-%02d.png) into one JPEG: 360 px wide
+    tiles, at most 4 per row, 6 px white padding. `check` and `preview` both build their sheets here."""
+    cols = min(4, n)
+    rows = -(-n // cols)
+    run([tool("ffmpeg"), "-v", "error", "-y", "-framerate", "1", "-i", str(seq),
+         "-vf", f"scale=360:-2,tile={cols}x{rows}:padding=6:color=white", "-frames:v", "1", str(sheet)],
+        "building the contact sheet")
+
+
 def contact_sheet(d: Path, fmt: str, tl: dict) -> str:
     ffmpeg = tool("ffmpeg")
     qa = d / "out" / "qa"
@@ -860,14 +882,73 @@ def contact_sheet(d: Path, fmt: str, tl: dict) -> str:
         run([ffmpeg, "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(d / "out" / f"{fmt}.mp4"), "-frames:v", "1",
              "-vf", "scale=360:-2", str(f)], "extracting a QA frame")
         tiles.append(f)
-    cols = min(4, len(tiles))
-    rows = -(-len(tiles) // cols)
     sheet = qa / f"{fmt}-sheet.jpg"
-    run([ffmpeg, "-v", "error", "-y", "-framerate", "1", "-i", str(qa / f".{fmt}-%02d.png"),
-         "-vf", f"tile={cols}x{rows}:padding=6:color=white", "-frames:v", "1", str(sheet)], "building the contact sheet")
+    tile_sheet(qa / f".{fmt}-%02d.png", len(tiles), sheet)
     for f in tiles:
         f.unlink(missing_ok=True)
     return str(sheet)
+
+
+# Drawn once after __setup, outside every <section>: the safe area's edge as a line just outside it (a CSS outline)
+# and a light tint over the margins, sized to stay visible in a 360 px tile. Margins come from the page's own
+# --pad-* (plain px only), else SAFE_PADS. Returns [top, bottom, left, right].
+GUIDES_JS = """((fb, stroke) => {
+  const cs = getComputedStyle(document.body);
+  const px = (name, i) => { const m = /^\\s*(\\d+(?:\\.\\d+)?)px\\s*$/.exec(cs.getPropertyValue(name)); return m ? +m[1] : fb[i]; };
+  const p = [px("--pad-t", 0), px("--pad-b", 1), px("--pad-x", 2), px("--pad-r", 3)];
+  const g = document.createElement("div");
+  g.id = "mvideo-guides";
+  g.style.cssText = "position:fixed;z-index:99999;pointer-events:none;box-sizing:border-box;" +
+    `top:${p[0]}px;bottom:${p[1]}px;left:${p[2]}px;right:${p[3]}px;` +
+    `outline:${stroke}px dashed #ff2bd6;box-shadow:0 0 0 100000px rgba(255,43,214,.16)`;
+  document.body.appendChild(g);
+  return p;
+})(%s, %d)"""
+
+
+def preview_one(d: Path, fmt: str, tl: dict, chrome: tuple[str, bool], guides: bool) -> dict:
+    w, h = FORMATS[fmt]
+    fps = int(tl.get("fps") or 30)
+    out = d / "out" / "preview"
+    out.mkdir(parents=True, exist_ok=True)
+    times = sheet_times(tl)[:16]
+    sheet, tmp = out / f"{fmt}-sheet.jpg", out / f".{fmt}-sheet.partial.jpg"
+    frames: list[Path] = []
+    started = time.monotonic()
+    browser = Browser(*chrome)
+    try:
+        browser.open((d / "scenes.html").resolve().as_uri(), w, h)
+        browser.js(f"window.__setup({json.dumps({'timeline': tl, 'format': fmt, 'width': w, 'height': h})})")
+        pads = browser.js(GUIDES_JS % (json.dumps(SAFE_PADS[fmt]), max(3, round(w / 180)))) if guides else None
+        for i, t in enumerate(times):
+            browser.js(f"window.__seek({t!r}, {round(t * fps)})")
+            f = out / f".{fmt}-{i:02d}.png"
+            frames.append(f)
+            f.write_bytes(browser.capture())
+        tile_sheet(out / f".{fmt}-%02d.png", len(frames), tmp)
+        tmp.replace(sheet)
+    finally:
+        browser.close()
+        for f in frames:
+            f.unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
+    return {"format": fmt, "sheet": str(sheet), "tiles": len(times), "times": times, "guides": pads,
+            "preview_s": round(time.monotonic() - started, 1)}
+
+
+def cmd_preview(d: Path, fmt: str, chrome: str | None, guides: bool = True) -> dict:
+    """A layout check without a render: one frame per contact-sheet time, tiled like `check`'s sheet. Without
+    timeline.json the scene lengths come from each storyboard scene's min (default 1.5 s) and there are no captions."""
+    if not (d / "scenes.html").exists():
+        raise KitError("scenes.html not found", "run `mvideo.py init <dir>` and adapt scenes.html")
+    voiced = (d / "timeline.json").exists()
+    tl = read_json(d / "timeline.json", "run `mvideo.py voice <dir>` again, or delete timeline.json") if voiced \
+        else build_timeline(load_board(d), {})
+    binary, no_sandbox = chrome_for_scenes(chrome)
+    fmts = list(FORMATS) if fmt == "all" else [fmt]
+    outputs = [preview_one(d, f, tl, (binary, no_sandbox), guides) for f in fmts]
+    return {"ok": True, "timeline": "timeline.json" if voiced else "storyboard min (no captions)",
+            "seconds": tl["duration"], "chrome": binary, "sandbox": not no_sandbox, "outputs": outputs}
 
 
 def cmd_check(d: Path) -> tuple[dict, int]:
@@ -1448,17 +1529,20 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("preflight")
     sub.add_parser("context").add_argument("dir", type=Path, nargs="?", default=Path("."))
-    for name in ("init", "voice", "render", "x", "check"):
+    for name in ("init", "voice", "preview", "render", "x", "check"):
         sp = sub.add_parser(name)
         sp.add_argument("dir", type=Path)
         if name == "voice":
             sp.add_argument("--voice")
             sp.add_argument("--rate")
             sp.add_argument("--silent", action="store_true")
-        if name == "render":
+        if name in ("preview", "render"):
             sp.add_argument("--format", default="vertical", choices=[*FORMATS, "all"])
-            sp.add_argument("--music")
             sp.add_argument("--chrome")
+        if name == "preview":
+            sp.add_argument("--no-guides", dest="guides", action="store_false", help="no safe-zone overlay")
+        if name == "render":
+            sp.add_argument("--music")
     a = ap.parse_args(argv)
     code = 0
     try:
@@ -1470,6 +1554,8 @@ def main(argv: list[str] | None = None) -> int:
             res = cmd_init(a.dir)
         elif a.cmd == "voice":
             res = cmd_voice(a.dir, a.voice, a.rate, a.silent)
+        elif a.cmd == "preview":
+            res = cmd_preview(a.dir, a.format, a.chrome, a.guides)
         elif a.cmd == "render":
             res = cmd_render(a.dir, a.format, a.music, a.chrome)
         elif a.cmd == "x":
