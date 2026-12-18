@@ -7,9 +7,9 @@
 
 # Issue Resolver All
 
-> Clear a repository's open GitHub issues with a Rex agent fleet: triage once, split the backlog into dependency waves, and run parallel auto-pilot sessions wave by wave.
+> Clear a repository's open GitHub issues, or a list of them, with a Rex agent fleet: triage once, split them into dependency waves, and run parallel auto-pilot sessions wave by wave.
 
-Version: 1.0.1
+Version: 1.1.0
 
 ## Highlights
 
@@ -19,6 +19,7 @@ Version: 1.0.1
 - Merges in `balanced` mode. A pull request that auto-pilot leaves open only for CI status, a sensitive change, or a moved base branch is merged by the worker once local tests pass on the commit that merges.
 - Takes every outcome from live GitHub reads, never from a worker's reply.
 - Leaves out issues that carry a label auto-pilot skips (a claim such as `agent:working`), that triage marks `unclear` or `maybe-fixed`, or that depend on one of those, and says why. `--include N` brings an `unclear` or `maybe-fixed` issue back.
+- `--issues 12,15,20` limits the run to the issues you list. Triage still reads the whole backlog, so the waves follow the order among the listed issues. A listed issue that triage orders after an open issue outside the list still runs, and the plan and the final report name it.
 - `--dry-run` prints the plan and starts nothing.
 
 **Don't use for:** one issue (`issue-resolver`), one sequential loop (`auto-pilot`), or triage only (`issue-triage`).
@@ -47,6 +48,8 @@ Workers inherit the launching agent's permission settings through `rex-agent`, b
 |---|---|
 | `/issue-resolver-all` | Triage, plan the waves, ask once, then run every wave and report |
 | `/issue-resolver-all --dry-run` | Triage and print the wave plan; no worker, no clone, no merge |
+| `/issue-resolver-all --issues 12,15,20` | Plan and run only those issues, in dependency waves |
+| "Resolve #12, #15 and #20 in parallel waves" | The same run as `--issues 12,15,20` |
 | `/issue-resolver-all --max-sessions 2 --require-ci` | Run two sessions per wave and keep CI as a merge requirement |
 | "Clear the whole issue backlog with a rex fleet" | The same run as the bare command |
 
@@ -72,8 +75,8 @@ graph TD
 ## Usage
 
 ```
-/issue-resolver-all [--dry-run] [--max-sessions N] [--waves K] [--session-minutes M]
-                    [--include N,…] [--require-ci] [--hold-sensitive] [--strict] [--yes]
+/issue-resolver-all [--dry-run] [--issues N,…] [--max-sessions N] [--waves K]
+                    [--session-minutes M] [--include N,…] [--require-ci] [--hold-sensitive] [--strict] [--yes]
 ```
 
 Requires `git`, `gh` (authenticated, with merge permission), `python3`, `asm`, and for a run a Rex terminal. Depends on the `rex-agent`, `issue-triage` and `auto-pilot` skills, acquired with `asm deps` at the start and released at the end.

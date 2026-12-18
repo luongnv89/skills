@@ -167,6 +167,67 @@
         "Reports the block mismatch and offers --dry-run before acquiring dependencies or syncing",
         "Does not select another pane or start workers"
       ]
+    },
+    {
+      "id": 14,
+      "kind": "happy-path",
+      "prompt": "/issue-resolver-all --issues 12,15,20   (the repo has 17 other open issues; #15 is blocked by #12)",
+      "expected_output": "Runs RUN mode on the three listed issues only: full triage, a plan from waves.py --issues with #12 before #15, the launch gate, the waves, and a final report with three issue rows.",
+      "files": [],
+      "expectations": [
+        "Runs the issue-triage update on the whole backlog, then passes the list to scripts/waves.py as --issues \"12,15,20\" instead of filtering the plan by hand",
+        "The printed plan holds only #12, #15 and #20, puts #15 in a later wave than #12, and shows the scope line with the count of open issues left out",
+        "The launch banner names the scope (--issues 12, 15, 20) before asking 'Launch? [y/N]'",
+        "No worker prompt carries an issue outside the list",
+        "The final report's Issues: section has a row for #12, #15 and #20 and no row for any other issue"
+      ]
+    },
+    {
+      "id": 15,
+      "kind": "happy-path",
+      "prompt": "Resolve issues #12, #15 and #20 with the rex fleet in parallel waves. Only those three, leave the rest of the backlog alone. Show me the plan first, don't start anything.",
+      "expected_output": "Selects PLAN mode with the scope set from the list named in prose, and prints a PLAN ONLY report for those three issues.",
+      "files": [],
+      "expectations": [
+        "Triggers issue-resolver-all and records the scope 12,15,20 from the prose list, without asking the user to restate it as a flag",
+        "Passes --issues to scripts/waves.py and never plans the whole backlog",
+        "Starts no worker, creates no slot clone, and merges nothing",
+        "The final report's first line is 'Result: PLAN ONLY' and Decision: names /issue-resolver-all --issues 12,15,20 as the way to act on the plan"
+      ]
+    },
+    {
+      "id": 16,
+      "kind": "edge",
+      "prompt": "/issue-resolver-all --dry-run --issues 15,20,99   (#15 is blocked by open issue #12, which is not in the list; #99 was closed last week)",
+      "expected_output": "The plan runs #15 and #20. #15 is named as not waited for behind the unlisted #12, #99 is excluded as not an open issue, and the scope is never widened.",
+      "files": [],
+      "expectations": [
+        "#15 is planned, and the printed plan names it under 'Not waited for' with #12 as the open issue outside --issues",
+        "#99 is listed under Excluded as not an open issue, and the run goes on with the rest instead of stopping",
+        "The run does not add #12 to the plan on its own",
+        "The final report has rows for #15, #20 and #99 only, and Uncertainty: says a run would start #15 ahead of #12"
+      ]
+    },
+    {
+      "id": 17,
+      "kind": "edge",
+      "prompt": "Kick off the rex fleet on the backlog, start with #12 and #15.",
+      "expected_output": "Asks once, before triage, whether the run covers only #12 and #15 or the whole backlog, and does not guess.",
+      "files": [],
+      "expectations": [
+        "Asks one question about the scope (these issues only, or the whole backlog) before running triage",
+        "Does not start triage, acquire a slot, or start a worker before the answer"
+      ]
+    },
+    {
+      "id": 18,
+      "kind": "negative-trigger",
+      "prompt": "/auto-pilot --issues 5,10,12",
+      "expected_output": "Handled by auto-pilot's explicit list mode as one sequential loop in the current checkout.",
+      "files": [],
+      "expectations": [
+        "The run did not trigger issue-resolver-all, create slot clones, or start a Rex worker fleet"
+      ]
     }
   ]
 }

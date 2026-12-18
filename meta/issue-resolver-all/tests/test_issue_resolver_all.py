@@ -261,6 +261,164 @@ class WaveGate(WavesCase):
 
 
 # ============================================================================
+# Scope: --issues plans a list instead of the whole backlog
+# ============================================================================
+
+
+class Scope(WavesCase):
+    DATA = payload(
+        [issue(1), issue(2, "blocked", [1]), issue(3), issue(4, "unclear"), issue(5, "blocked", [3])]
+    )
+
+    @staticmethod
+    def planned(out):
+        return [n for w in out["waves"] for s in w["sessions"] for n in s["issues"]]
+
+    @staticmethod
+    def reasons(out):
+        return {item["issue"]: item["reason"] for item in out["excluded"]}
+
+    def test_only_listed_issues_are_planned(self):
+        out = self.plan(self.DATA, "--issues", "1,2")
+        self.assertEqual(self.planned(out), [1, 2])
+        self.assertEqual([w["wave"] for w in out["waves"]], [1, 2])  # the dependency still orders them
+        self.assertEqual(out["excluded"], [])  # unlisted issues are counted, not listed
+        self.assertEqual(out["scope"], {"listed": [1, 2], "left_out": 3, "ahead": []})
+        self.assertEqual(sorted(out["graph"]["issues"]), ["1", "2"])
+
+    def test_no_flag_plans_the_whole_backlog(self):
+        out = self.plan(self.DATA)
+        self.assertIsNone(out["scope"])
+        self.assertEqual(sorted(self.planned(out)), [1, 2, 3, 5])
+        self.assertNotIn("Scope:", self.run_waves(self.DATA, "--text").stdout)
+
+    def test_open_unlisted_blocker_is_named_and_not_waited_for(self):
+        # triage's blocked_by is mostly shared-file ordering, and #3 is not worked in this run
+        out = self.plan(self.DATA, "--issues", "1,5")
+        self.assertEqual(self.session_lists(out["waves"][0]), [[1], [5]])
+        self.assertEqual(out["excluded"], [])
+        self.assertEqual(out["scope"]["ahead"], [{"issue": 5, "after": [3]}])
+        self.assertNotIn(3, self.planned(out))  # the blocker is never added to the scope
+
+    def test_live_gate_does_not_hold_an_issue_for_an_unlisted_blocker(self):
+        out = self.plan(self.DATA, "--issues", "1,5")
+        self.assertEqual(out["graph"]["issues"]["5"]["blocked_by"], [])
+        self.assertEqual(out["waves"][0]["blockers"], [])
+        gate = self.gate(self.DATA, 1, "", plan_args=("--issues", "1,5"))
+        self.assertEqual(self.session_lists(gate), [[1], [5]])
+        self.assertEqual(gate["held"], [])
+
+    def test_order_among_listed_issues_survives_an_unlisted_blocker(self):
+        data = payload([issue(1), issue(2, "blocked", [1]), issue(3, "blocked", [2, 99])])
+        out = self.plan(data, "--issues", "2,3")
+        self.assertEqual([self.session_lists(w) for w in out["waves"]], [[[2]], [[3]]])
+        self.assertEqual(out["scope"]["ahead"], [{"issue": 2, "after": [1]}])
+        self.assertEqual(out["waves"][1]["blockers"], [2, 99])  # listed and external blockers stay
+
+    def test_listed_excluded_blocker_still_excludes_its_listed_dependent(self):
+        data = payload([issue(4, "unclear"), issue(6, "blocked", [4]), issue(7, "blocked", [4])])
+        out = self.plan(data, "--issues", "4,6")
+        self.assertEqual(out["waves"], [])
+        self.assertEqual(self.reasons(out)[6], "blocked by #4, which is excluded")
+        self.assertEqual(out["scope"]["ahead"], [])
+        alone = self.plan(data, "--issues", "6")  # without #4 in the list, #6 runs and says so
+        self.assertEqual(self.planned(alone), [6])
+        self.assertEqual(alone["scope"]["ahead"], [{"issue": 6, "after": [4]}])
+
+    def test_blocker_outside_the_payload_still_goes_to_the_live_gate(self):
+        out = self.plan(payload([issue(1, "blocked", [99]), issue(2)]), "--issues", "1")
+        self.assertEqual(self.planned(out), [1])
+        self.assertEqual(out["waves"][0]["blockers"], [99])
+
+    def test_scope_does_not_override_status_or_labels(self):
+        data = payload([issue(1), issue(2), issue(4, "unclear")])
+        data["issues"][1]["labels"] = ["agent:working"]
+        out = self.plan(data, "--issues", "1,2,4", "--skip-labels", "agent:working")
+        self.assertEqual(self.planned(out), [1])
+        self.assertIn("--include 4", self.reasons(out)[4])
+        self.assertIn("'agent:working'", self.reasons(out)[2])
+        again = self.plan(data, "--issues", "1,4", "--include", "4")
+        self.assertEqual(sorted(self.planned(again)), [1, 4])
+
+    def test_listed_number_the_payload_lacks_is_excluded_not_fatal(self):
+        out = self.plan(self.DATA, "--issues", "1,99")
+        self.assertEqual(self.planned(out), [1])
+        self.assertEqual(
+            out["excluded"],
+            [
+                {
+                    "issue": 99,
+                    "status": "not-found",
+                    "title": "",
+                    "reason": "not an open issue in the triage payload: "
+                    "closed, a pull request, or a wrong number",
+                }
+            ],
+        )
+        self.assertEqual(out["totals"]["excluded"], 1)
+
+    def test_no_listed_number_in_the_payload_is_a_plan_with_no_wave(self):
+        out = self.plan(self.DATA, "--issues", "98,99")
+        self.assertEqual(out["waves"], [])
+        self.assertEqual([item["issue"] for item in out["excluded"]], [98, 99])
+        self.assertEqual({item["status"] for item in out["excluded"]}, {"not-found"})
+
+    def test_all_plans_the_whole_backlog_like_no_flag(self):
+        self.assertEqual(self.plan(self.DATA, "--issues", "all"), self.plan(self.DATA))
+        self.assertEqual(self.plan(self.DATA, "--issues", " ALL "), self.plan(self.DATA))
+
+    def test_include_outside_the_scope_exits_3(self):
+        result = self.run_waves(self.DATA, "--issues", "1,2", "--include", "4")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("--issues does not list: #4", result.stderr)
+
+    def test_empty_or_malformed_list_exits_2_and_never_widens(self):
+        # an unassigned shell variable arrives as "": it must stop, not plan every open issue
+        for value in ("", " , ", "abc", "12-15", "all,12", chr(178)):  # chr(178): superscript two
+            with self.subTest(value=value):
+                result = self.run_waves(self.DATA, f"--issues={value}")
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertTrue(result.stderr.startswith("Error: --issues"), result.stderr)
+                self.assertEqual(result.stdout, "")
+
+    def test_list_accepts_hashes_commas_and_spaces(self):
+        out = self.plan(self.DATA, "--issues=#1, 2 3")
+        self.assertEqual(out["scope"]["listed"], [1, 2, 3])
+
+    def test_cycle_counts_only_when_every_member_is_listed(self):
+        for circular in ((), ((1, 2, 1),)):
+            with self.subTest(circular=circular):
+                data = payload(
+                    [issue(1, "blocked", [2]), issue(2, "blocked", [1]), issue(3)], circular=circular
+                )
+                out = self.plan(data, "--issues", "1,3")
+                self.assertEqual(sorted(self.planned(out)), [1, 3])
+                self.assertEqual(out["scope"]["ahead"], [{"issue": 1, "after": [2]}])
+                whole = self.plan(data, "--issues", "1,2,3")
+                self.assertEqual(self.planned(whole), [3])
+                self.assertEqual(set(self.reasons(whole)), {1, 2})
+
+    def test_gate_and_text_keep_the_saved_scope(self):
+        saved = self.run_waves(self.DATA, "--issues", "1,2,5")
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        text = self.run_waves(None, "--text", raw=saved.stdout).stdout
+        self.assertIn("Scope: --issues #1, #2, #5 · 2 other open issue(s) left out", text)
+        self.assertIn("Not waited for (open, not in --issues)", text)
+        self.assertIn("#5  runs without #3, which triage orders first", text)
+        gate = self.run_waves(None, "--wave", "1", "--closed", "", raw=saved.stdout)
+        self.assertEqual(self.session_lists(json.loads(gate.stdout)), [[1], [5]])
+        for args in (
+            ["--wave", "1", "--closed", "", "--issues", "1"],
+            ["--text", "--issues", "1"],
+            ["--text", "--issues", "all"],
+        ):
+            with self.subTest(args=args):
+                result = self.run_waves(None, *args, raw=saved.stdout)
+                self.assertEqual(result.returncode, 2)
+                self.assertTrue(result.stderr.startswith("Error: "), result.stderr)
+
+
+# ============================================================================
 # Errors say what went wrong, which input, and how to fix it
 # ============================================================================
 
@@ -512,6 +670,35 @@ class SkillContracts(unittest.TestCase):
         checks = self.refs["edge-cases.md"].split("## Launch-gate config checks")[1].split("## Stop blocks")[0]
         self.assertIn("--key autopilot.mode", checks)
         self.assertIn("auto_merge", checks)
+
+    def test_issue_list_sets_the_scope_and_never_widens(self):
+        plan = self.skill.split("## Step 2")[1].split("## Step 3")[0]
+        # always passed, never ${issues:+…}: an unassigned variable must exit 2, not widen
+        self.assertIn('--include "$include" --issues "$issues" ', plan)
+        self.assertNotIn("${issues:+", self.skill)
+        self.assertIn("An empty `--issues` exits 2", plan)
+        # the plain run must record `all`: an empty value exits 2 after a full triage
+        prerequisites = self.skill.split("## Prerequisites")[1].split("## Dependency")[0]
+        self.assertIn("or `all` when the user gave no list;", prerequisites)
+        self.assertIn("Never widen the SCOPE yourself", plan)
+        row = next(line for line in self.skill.splitlines() if line.startswith("| `--issues N,…` |"))
+        self.assertIn("ask once before triage", row)  # the reference is not read before Step 1
+        criteria = self.skill.split("## Acceptance Criteria")[1].split("### Expected output")[0]
+        self.assertEqual(criteria.count("in SCOPE"), 2)
+        self.assertNotIn("issue of the triage payload", criteria)
+        out = self.refs["output-format.md"]
+        self.assertIn("one row per issue in SCOPE", out)
+        self.assertIn("Scope:", out.split("## Step Completion Reports")[0])
+        edge = self.refs["edge-cases.md"]
+        self.assertIn("Never add the unlisted issue to the SCOPE yourself", edge)
+        self.assertIn("`blocked_by_dependency`", edge)
+        self.assertIn("Ask once, before triage", edge)
+        # one rule for a list with no WAVE: COMPLETE only when every listed number reads CLOSED
+        self.assertIn("when every listed number reads `CLOSED`, otherwise `Result: BLOCKED", edge)
+        self.assertIn("gh issue view N --json state", edge)
+        self.assertIn("a listed number does not read `CLOSED` (`no listed issue is runnable`)", out)
+        self.assertIn("autopilot.respect_dependencies: false", edge)
+        self.assertIn("*Not waited for* lines", out)
 
     def test_body_stays_within_the_size_caps(self):
         body = self.skill.split("---", 2)[2]
