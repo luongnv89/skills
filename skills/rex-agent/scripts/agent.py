@@ -13,7 +13,7 @@ its shell is stale.
     prompt TARGET TEXT|-           refuse unsafe targets, type TEXT + Enter, wait for the turn
     wait TARGET [--until blocked]  wait without sending
     read TARGET [--turn ID]        the visible screen, or the rows after that turn's echo
-    fleet [--all] [--json]         every block in the root window, most urgent first
+    fleet [--all] [--json]         root's window plus workers in other tabs, most urgent first
     broadcast TEXT TARGET...       one task to several targets, concurrently
     dispatch FILE|-                a JSON object {name: task}, concurrently
 
@@ -216,15 +216,19 @@ def do_read(session: str, target: str, turn: str, after: str, lines: int) -> tup
 def fleet(session: str, window: str, all_windows: bool) -> list[dict]:
     """Every block, with role root (this block), worker (started with REX_AGENT_ROLE),
     other (a readable process without it), or unknown (process environment unreadable)."""
-    blocks = [b for b in rexlib.list_blocks(session) if all_windows or b.get("window_id") == window]
     me = os.environ.get("REX_BLOCK")
     rows = []
-    for block in blocks:
+    for block in rexlib.list_blocks(session):
+        here = all_windows or block.get("window_id") == window
         try:
             row = rexlib.inspect_agent(session, block)
         except RexError as err:
+            if not here:
+                continue
             row = {"name": block.get("label") or "", "block_id": block["block_id"], "kind": "",
                    "status": "unknown", "msg": str(err), "worker_role": None, "env_readable": False}
+        if not here and not (row.get("worker_role") and row.get("worker_fleet") == me):
+            continue  # another window: list only workers this root started (REX_AGENT_FLEET)
         if block["block_id"] == me:
             row["role"] = "root"
         elif row.get("worker_role"):

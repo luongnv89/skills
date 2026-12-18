@@ -26,10 +26,16 @@ the Rex server is local; unreadable same-kind argv fails closed unless
 and unrecognised flags are dropped and named. Setup-flag values are never
 printed, because inline settings or MCP JSON can carry credentials.
 
---start NAME splits the rightmost column of the root window (or opens a new
-window with --new-window), runs the worker as that block's command through the
-user's interactive shell, equalizes the columns, and returns only once the
-worker reports a ready program status.
+A claude worker also inherits the main agent's Claude config directory
+(CLAUDE_CONFIG_DIR, read from the root process's environment), so it runs on
+the same account, settings and skills; --mcc-profile NAME starts it on an mcc
+profile the user named instead, through that profile's own launcher.
+
+--start NAME places the worker (--place: column, the default, splits the
+rightmost column of the root window and equalizes; tab opens a window labelled
+"NAME · --title"; right/left/above/below split --anchor), runs it as that
+block's command through the user's interactive shell, and returns only once
+the worker reports a ready program status.
 
 Exit codes:
     0  profile resolved (with --start: the worker also reported ready)
@@ -41,7 +47,9 @@ Exit codes:
 Usage:
     launch_profile.py [--session S] [--root-block B] [--main-model M] [--main-thinking T]
                       [--kind K] [--model M] [--thinking T] [--without bypass|flags]
-                      [--start NAME [--cwd DIR] [--new-window] [--timeout SECONDS]]
+                      [--mcc-profile NAME]
+                      [--start NAME [--cwd DIR] [--place column|tab|right|left|above|below]
+                                    [--anchor TARGET] [--ratio PCT] [--title TEXT] [--timeout SECONDS]]
                       [-- native flags...]
 """
 
@@ -51,6 +59,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import time
 
@@ -60,6 +69,9 @@ from rexlib import RexError
 
 SWITCH, VALUE, VALUES = 0, 1, "+"  # flag arity; VALUES = tokens up to the next flag
 POSIX_SHELLS = {"zsh", "bash", "sh", "dash", "ksh", "mksh"}
+PLACES = ("column", "tab", "right", "left", "above", "below")
+CONFIG_ENV = "CLAUDE_CONFIG_DIR"  # the Claude config dir: which account, settings and skills
+TAB_LABEL_MAX = 40
 
 
 def _codex_effort(level: str) -> list[str]:
@@ -239,6 +251,121 @@ def read_process_argv(pid: int) -> list[str] | None:
     return rexlib.read_process(pid)[0]
 
 
+def read_process_environ(pid: int) -> dict | None:
+    """Environment of a local process (see rexlib.read_process)."""
+    return rexlib.read_process(pid)[1]
+
+
+def which(name: str) -> str | None:
+    """shutil.which, behind a seam the tests replace without touching rexlib's rex lookup."""
+    return shutil.which(name) if name else None
+
+
+def mcc_config_profiles(path: str = "~/.mcc/config.toml") -> list[dict] | None:
+    """Profiles from mcc's own config file (fast: 'mcc list' also fetches every account's usage)."""
+    try:
+        import tomllib
+        with open(os.path.expanduser(path), "rb") as fh:
+            data = tomllib.load(fh)
+    except (ImportError, OSError, ValueError):
+        return None
+    profiles = [{"name": "default", "command": "claude", "is_default": True, "dir": "~/.claude"}]
+    for name, p in (data.get("profiles") or {}).items():
+        if isinstance(p, dict) and p.get("dir"):
+            profiles.append({"name": name, "command": os.path.basename(p.get("wrapper") or name),
+                             "is_default": False, "dir": p["dir"], "auth": p.get("auth"),
+                             "provider": p.get("provider")})
+    return profiles
+
+
+def mcc_profiles() -> list[dict] | None:
+    """mcc's profiles, from its config file, else 'mcc list'; None when mcc is missing or fails."""
+    if not which("mcc"):
+        return None
+    fast = mcc_config_profiles()
+    if fast is not None:
+        return fast
+        return None
+    try:
+        proc = rexlib.spawn([which("mcc") or "mcc", "list", "--json-v2", "--quiet"], stdin="", timeout=30)
+        return json.loads(proc.stdout).get("profiles") if proc.returncode == 0 else None
+    except (OSError, ValueError, rexlib.TimeoutExpired):
+        return None
+
+
+def mcc_warnings(name: str, cwd: str) -> list[str]:
+    """mcc's own notices for starting NAME in CWD, such as its one-account-per-project terms note."""
+    try:
+        proc = rexlib.spawn([which("mcc") or "mcc", "env", name, "--shell", "bash"], stdin="", timeout=30,
+                            cwd=cwd if os.path.isdir(cwd) else None)
+    except (OSError, rexlib.TimeoutExpired):
+        return []
+    if proc.returncode != 0:
+        return []
+    return [line.strip() for line in proc.stderr.splitlines() if line.strip()]
+
+
+def mcc_match(config_dir: str, profiles: list[dict] | None) -> dict | None:
+    """The mcc profile that owns a Claude config dir, if any."""
+    want = os.path.realpath(os.path.expanduser(config_dir or "~/.claude"))
+    for p in profiles or []:
+        if p.get("dir") and os.path.realpath(os.path.expanduser(p["dir"])) == want:
+            return p
+    return None
+
+
+def is_claude_profile(p: dict) -> bool:
+    return (p.get("provider") or "claude") == "claude"
+
+
+def resolve_config(args, kind: str, inherited: bool, root_env: dict | None) -> tuple[dict, str]:
+    """Return (config, error). config: value (label), source, env (argv words for env), launcher."""
+    none = {"value": "", "source": "not applicable", "env": [], "launcher": ""}
+    if args.mcc_profile:
+        if kind != "claude":
+            return none, f"--mcc-profile selects a Claude Code profile; the worker kind is '{kind}'."
+        profiles = mcc_profiles()
+        if profiles is None:
+            return none, "--mcc-profile needs the mcc CLI ('mcc list --json-v2' failed or mcc is not on PATH)."
+        name = "default" if args.mcc_profile == "claude" else args.mcc_profile
+        claude_profiles = [p for p in profiles if is_claude_profile(p)]
+        match = next((p for p in claude_profiles if name in (p.get("name"), p.get("command"))), None)
+        if match is None:
+            names = ", ".join(str(p.get("name")) for p in claude_profiles)
+            return none, f"mcc has no Claude Code profile '{args.mcc_profile}' (profiles: {names})."
+        if match.get("is_default"):
+            return {"value": "mcc:default", "source": "mcc profile, named",
+                    "env": ["-u", CONFIG_ENV, "MCC_PROFILE=default"], "launcher": ""}, ""
+        launcher = which(match.get("command") or "")
+        if not launcher:
+            return none, (f"the launcher of mcc profile '{match.get('name')}' ('{match.get('command')}') "
+                          "is not on PATH; run 'mcc refresh-launchers' and try again.")
+        return {"value": f"mcc:{match.get('name')}", "source": "mcc profile, named", "env": [],
+                "launcher": launcher}, ""
+    if kind != "claude" or not inherited:
+        return none, ""
+    if root_env is None:
+        if "flags" in args.without:
+            return {"value": "", "source": "not inherited: root environment unreadable or remote", "env": [],
+                    "launcher": ""}, ""
+        return none, ("cannot read the main agent's Claude config directory (root environment "
+                      "unreadable, or the server is remote), so the worker could start on another account. "
+                      "Name the account with --mcc-profile NAME; setup flags still need --without flags.")
+    value = root_env.get(CONFIG_ENV, "")
+    match = mcc_match(value, mcc_profiles())
+    label = f"mcc:{match.get('name')}" if match else (value or "~/.claude (default)")
+    if match and match.get("auth") and not match.get("is_default"):
+        launcher = which(match.get("command") or "")
+        if launcher:  # an API-key profile sets its key handling in its launcher, not only the dir
+            return {"value": label, "source": "root env, via its launcher", "env": [], "launcher": launcher}, ""
+    env = [f"{CONFIG_ENV}={value}"] if value else ["-u", CONFIG_ENV]
+    if root_env.get("MCC_PROFILE"):
+        env.append(f"MCC_PROFILE={root_env['MCC_PROFILE']}")
+    else:
+        env = ["-u", "MCC_PROFILE", *env]  # env takes -u options before NAME=VALUE words
+    return {"value": label, "source": "root env", "env": env, "launcher": ""}, ""
+
+
 def binary_name(token: str) -> str:
     base = os.path.basename(token)
     for ext in (".js", ".mjs", ".cjs"):
@@ -336,11 +463,14 @@ def build_profile(args, native: list[str]) -> tuple[dict | None, list[str], str]
     inherited = main_kind is not None and kind == main_kind
     spec = KINDS.get(kind)
     warnings: list[str] = []
+    notices: list[str] = []
     if main_kind is None:
         warnings.append(f"main agent's harness unreadable ({err}); model, thinking level and "
                         "setup flags not inherited")
 
     if spec is None:
+        if args.mcc_profile:
+            return None, [], f"--mcc-profile selects a Claude Code profile; the worker kind is '{kind}'."
         if args.model or args.thinking:
             return None, [], (f"no model/thinking flag mapping for kind '{kind}'. Pass its native "
                               f"flag after '--' instead (check '{kind} --help').")
@@ -353,13 +483,15 @@ def build_profile(args, native: list[str]) -> tuple[dict | None, list[str], str]
             "thinking": {"value": "", "source": "not mapped"},
             "flags": [], "flags_source": "not mapped", "without": sorted(set(args.without)),
             "explicit": [stem(t) for t in native if is_flag(t)],
-            "bypass": [], "dropped": [], "warnings": warnings, "argc": len(native),
+            "config": {"value": "", "source": "not applicable", "env": [], "launcher": ""},
+            "bypass": [], "dropped": [], "warnings": warnings, "notices": notices, "argc": len(native),
         }
         return profile, list(native), ""
 
     root_groups: list[dict] = []
     dropped: list[str] = []
     flags_source = "not inherited"
+    tail = None
     if inherited:
         tail, perr = read_root_argv(session, root, spec, main.get("pid"))
         if tail is None:
@@ -374,6 +506,15 @@ def build_profile(args, native: list[str]) -> tuple[dict | None, list[str], str]
             root_groups, dropped = parse_groups(spec, tail, strict=True)
             flags_source = "root argv"
 
+    root_env = read_process_environ(main["pid"]) if tail is not None and main.get("pid") else None
+    config, cerr = resolve_config(args, kind, inherited, root_env)
+    if cerr:
+        return None, [], cerr
+    if args.mcc_profile:
+        notices = mcc_warnings(args.mcc_profile, os.path.abspath(args.cwd or os.getcwd()))
+    elif config["source"].startswith("not inherited"):
+        warnings.append("the worker uses the Claude config that Rex's login shell selects (usually "
+                        "~/.claude), which may be another account than main's; name one with --mcc-profile")
     explicit_groups, _ = parse_groups(spec, native, strict=False)
     env = None
     env_name = spec.get("thinking_env")
@@ -412,8 +553,9 @@ def build_profile(args, native: list[str]) -> tuple[dict | None, list[str], str]
         "flags": sorted({stem(g["name"]) for g in kept if g["key"] not in live_keys}),
         "flags_source": flags_source, "without": sorted(set(args.without)),
         "explicit": [stem(g["name"]) for g in explicit_groups if g["name"]],
+        "config": config,
         "bypass": [label for g in kept if (label := bypass_label(spec, g))],
-        "dropped": dropped, "warnings": warnings, "argc": len(argv),
+        "dropped": dropped, "warnings": warnings, "notices": notices, "argc": len(argv),
     }
     return profile, argv, ""
 
@@ -436,6 +578,9 @@ def summary(profile: dict) -> str:
         else:
             parts.append(f"{field} — ({source})")
     parts.append(f"flags {', '.join(profile['flags']) or 'none'} ({profile['flags_source']})")
+    config = profile.get("config") or {}
+    if config.get("value") or config.get("source", "not applicable") != "not applicable":
+        parts.append(f"config {config.get('value') or '—'} ({config.get('source')})")
     if profile["without"]:
         parts.append(f"without inherited {', '.join(profile['without'])}")
     if profile["explicit"]:
@@ -446,7 +591,15 @@ def summary(profile: dict) -> str:
     if profile["bypass"]:
         lines.append(f"⚠ permission bypass inherited from main: {', '.join(profile['bypass'])}")
     lines.extend(f"warning: {w}" for w in profile["warnings"])
+    lines.extend(f"mcc: {n}" for n in profile.get("notices") or [])
     return "\n".join(lines)
+
+
+def tab_label(name: str, title: str) -> str:
+    """The tab's human label: 'NAME · title', one line, at most TAB_LABEL_MAX characters."""
+    clean = " ".join(rexlib.sanitize(title or "").split())
+    label = f"{name} · {clean}" if clean else name
+    return label if len(label) <= TAB_LABEL_MAX else label[: TAB_LABEL_MAX - 1].rstrip() + "…"
 
 
 def unique_name(session: str, name: str) -> str:
@@ -502,8 +655,9 @@ def start_worker(args, profile: dict, argv: list[str]) -> int:
         print(f"note: '{args.start}' is taken in this session; using '{name}'", file=sys.stderr)
     root_proc = rexlib.block_call(session, root, "process")
     main = {"kind": profile["main_kind"]} if profile["main_kind"] else None
-    binary = worker_binary(profile["kind"], main, root_proc)
-    command = ["env", f"REX_AGENT_ROLE={name}", binary, *argv]
+    config = profile.get("config") or {}
+    binary = config.get("launcher") or worker_binary(profile["kind"], main, root_proc)
+    command = ["env", *config.get("env", []), f"REX_AGENT_ROLE={name}", f"REX_AGENT_FLEET={root}", binary, *argv]
     shell = os.environ.get("SHELL", "")
     if os.path.isabs(shell) and os.path.basename(shell) in POSIX_SHELLS:
         command = [shell, "-ic", 'exec "$0" "$@"', *command]
@@ -513,12 +667,27 @@ def start_worker(args, profile: dict, argv: list[str]) -> int:
     cwd = os.path.abspath(args.cwd or os.getcwd())
     watch = rexlib.Watch(session)
     widths: list[float] = []
+    place = "tab" if args.new_window else args.place
+    label = ""
     try:
-        if args.new_window:
-            made = rexlib.run_json(["window", "new", "-s", session, name, "-c", cwd, "--focus=false",
+        if place == "tab":
+            if not args.title:
+                print(f"warning: tab started without --title, so it reads only '{name}'; rename it with "
+                      "'rex window rename <window_id> \"NAME · task\"'", file=sys.stderr)
+            label = tab_label(name, args.title)
+            made = rexlib.run_json(["window", "new", "-s", session, label, "-c", cwd, "--focus=false",
                                     "--keep-open", "--json", "--", *command])
             block = made["block_ids"][0]
             rexlib.run(["block", "rename", "-s", session, block, name])
+        elif place != "column":
+            anchor = rexlib.resolve(session, args.anchor) if args.anchor else {"block_id": root}
+            made = rexlib.run_json(["split", "-s", session, "-b", anchor["block_id"], f"--split={place}",
+                                    "--ratio", str(args.ratio), "--focus=false", "--label", name, "-c", cwd,
+                                    "--keep-open", "--json", "--", *command])
+            block = made["block_ids"][0]
+            if not made.get("window_id"):
+                made["window_id"] = next((b.get("window_id", "") for b in rexlib.list_blocks(session)
+                                          if b.get("block_id") == block), "")
         else:
             win, _, cols = grid.columns(session, root)
             made = rexlib.run_json(["split", "-s", session, "-b", cols[-1]["block_id"], "--split=right",
@@ -536,7 +705,10 @@ def start_worker(args, profile: dict, argv: list[str]) -> int:
     finally:
         watch.close()
     report = {"name": name, "block_id": block, "window_id": made.get("window_id", ""),
-              "kind": profile["kind"], "outcome": outcome, "widths": [round(w, 4) for w in widths]}
+              "kind": profile["kind"], "place": place, "outcome": outcome,
+              "widths": [round(w, 4) for w in widths]}
+    if label:
+        report["tab_label"] = label
     if outcome == "ready":
         print(json.dumps(report))
         return 0
@@ -578,9 +750,24 @@ def main(argv: list[str]) -> int:
                         help="drop inherited permission-bypass flags, or every inherited setup flag")
     parser.add_argument("--start", metavar="NAME", default="", help="launch worker NAME on the profile")
     parser.add_argument("--cwd", default="", help="worker working directory (with --start; default: current)")
-    parser.add_argument("--new-window", action="store_true", help="open the worker in its own tab, not a column")
+    parser.add_argument("--mcc-profile", default="", metavar="NAME",
+                        help="start a claude worker on this mcc profile the user named (default: main's config dir)")
+    parser.add_argument("--place", choices=PLACES, default="column",
+                        help="column (default: equal-width row), tab, or a split right/left/above/below --anchor")
+    parser.add_argument("--anchor", default="", help="block to split beside for right/left/above/below (default: root)")
+    parser.add_argument("--ratio", type=int, default=50, help="percent of the anchor the new pane takes (1-99, default 50)")
+    parser.add_argument("--title", default="", help="with --place tab: short task title; the tab reads 'NAME · TITLE'")
+    parser.add_argument("--new-window", action="store_true", help="same as --place tab")
     parser.add_argument("--timeout", type=float, default=60.0, help="readiness timeout in seconds (default 60)")
     args = parser.parse_args(own)
+    if not 1 <= args.ratio <= 99:
+        parser.error("--ratio must be between 1 and 99")
+    if args.new_window and args.place not in ("column", "tab"):
+        parser.error("--new-window means --place tab; pass only one placement")
+    if args.anchor and (args.new_window or args.place in ("column", "tab")):
+        parser.error("--anchor applies only to --place right, left, above or below")
+    if args.title and not (args.new_window or args.place == "tab"):
+        parser.error("--title labels a tab; pass it with --place tab")
     try:
         args.session = rexlib.current_session(args.session)
     except RexError as err:

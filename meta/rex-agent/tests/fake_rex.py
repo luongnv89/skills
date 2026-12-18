@@ -144,8 +144,8 @@ def new_block(state: dict, window: str, label: str, command: list[str]) -> str:
         words = words[3:]
     if words[:1] == ["env"]:
         words = words[1:]
-        while words and "=" in words[0] and not words[0].startswith("-"):
-            words = words[1:]
+        while words and (words[0] == "-u" or ("=" in words[0] and not words[0].startswith("-"))):
+            words = words[2:] if words[0] == "-u" else words[1:]
     binary = words[0] if words else "zsh"
     # pids above any pid_max, so no test ever reads a real process's argv or environment
     fg = {"pid": 4200000 + state["next_id"], "user_id": 501, "name": os.path.basename(binary), "argv0": binary}
@@ -262,11 +262,16 @@ def dispatch(state: dict, args: list[str], command: list[str], stdin: str) -> No
         block_or_fail(state, anchor)
         window = state["blocks"][anchor]["window_id"]
         block_id = new_block(state, window, opt(args, "--label"), command)
+        direction = opt(args, "--split", "right")
+        pair = [{"block_id": anchor}, {"block_id": block_id}]
+        if direction in ("left", "above"):
+            pair.reverse()
         for win in state["windows"]:
             if win["window_id"] == window:
                 win["layout"] = replace_leaf(win["layout"], anchor, {"split": {
-                    "split_id": f"split:{block_id[6:14]}", "direction": "horizontal", "ratio": 0.5,
-                    "before": {"block_id": anchor}, "after": {"block_id": block_id}}})
+                    "split_id": f"split:{block_id[6:14]}",
+                    "direction": "horizontal" if direction in ("right", "left") else "vertical",
+                    "ratio": 0.5, "before": pair[0], "after": pair[1]}})
         out({"anchor_block_id": anchor, "block_ids": [block_id], "revision": 2})
     elif head == ["window", "new"]:
         state["next_id"] += 1

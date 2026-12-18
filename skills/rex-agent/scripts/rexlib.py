@@ -52,14 +52,22 @@ def _shown(args: list[str]) -> str:
     return "rex " + " ".join(words)
 
 
+TimeoutExpired = subprocess.TimeoutExpired
+
+
+def spawn(argv: list[str], *, stdin: str | None = None, timeout: float = 30.0,
+          cwd: str | None = None) -> subprocess.CompletedProcess:
+    """Run one program with captured text output: the single exec point of these scripts."""
+    return subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=timeout, cwd=cwd)
+
+
 def run(args: list[str], *, stdin: str | None = None, timeout: float = 30.0,
         check: bool = True) -> subprocess.CompletedProcess:
     if shutil.which(REX) is None:
         raise RexError("rex is not on PATH. Run this inside a Rex terminal, where rex is on "
                        "PATH automatically, or add the Rex CLI directory to PATH.")
     try:
-        proc = subprocess.run([REX, *GLOBAL, *args], input=stdin, capture_output=True,
-                              text=True, timeout=timeout)
+        proc = spawn([REX, *GLOBAL, *args], stdin=stdin, timeout=timeout)
     except subprocess.TimeoutExpired:
         raise RexError(f"'{_shown(args)}' timed out after {timeout:.0f}s. Inspect the state "
                        "before retrying: the command may have succeeded.") from None
@@ -248,6 +256,7 @@ def inspect_agent(session: str, block: dict | str) -> dict:
         "kind": kind,
         "status": status,
         "worker_role": (env or {}).get("REX_AGENT_ROLE") or None,
+        "worker_fleet": (env or {}).get("REX_AGENT_FLEET") or None,
         "env_readable": env is not None,
         "app": (rec or {}).get("app") if fresh else None,
         "blocked_kind": (rec or {}).get("kind") if fresh else None,

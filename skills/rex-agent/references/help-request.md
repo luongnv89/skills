@@ -13,14 +13,18 @@ WHAT YOU CAN ASK FOR
   broadcast  "tell every agent to pull latest main"
   steer      "focus the docs pane so I can type in it"
   teardown   "shut the fleet down"          (asks before closing anything)
-  handoff    "keep driving this run when your context fills up"
+  delegate   "have a new agent write the tests while you keep going"
+  handoff    "hand the rest of this to a new agent" (or when context fills up)
+  placement  "put it in a new tab" · "split it below me" · "beside reviewer"
+  profile    "start it on my work mcc profile"
   help       this summary
 
 HOW IT BEHAVES
   Your pane stays the orchestrator and is never closed by accident.
-  Workers land as equal-width columns in that same tab, not new tabs.
-  New agents mirror yours: same harness, model, thinking level and launch
-  flags, unless you name something else. An inherited permission bypass
+  Workers land as equal-width columns in that same tab unless you ask for
+  a tab (labelled "name · task") or a split right/left/above/below.
+  New agents mirror yours: same harness, model, thinking level, launch
+  flags and mcc profile (account), unless you name something else. An inherited permission bypass
   is announced before any agent starts.
   Agent state comes from the program status each agent CLI reports to Rex.
   A prompt aimed at a busy, blocked or unverifiable agent is refused
