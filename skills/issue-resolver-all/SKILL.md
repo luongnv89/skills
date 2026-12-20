@@ -3,7 +3,7 @@ name: issue-resolver-all
 description: "Run parallel auto-pilot sessions in a Rex fleet on all or listed GitHub issues: triage, dependency waves, merge on local tests. Use for backlogs or lists in waves. Don't use for one issue (issue-resolver), one loop (auto-pilot), or triage only."
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   compatibility: "Requires git, gh with auth and merge permission, python3, asm, and for a run a Rex terminal (rex CLI and a running server). Requires the rex-agent, issue-triage and auto-pilot skills."
@@ -87,13 +87,23 @@ echo "ira_session=$ira_session lease_dir=$lease_dir"
 
 ## Repo Sync Before Edits (mandatory)
 
-Triage writes into this checkout and workers merge into `base`, so sync before Step 1 and again after every WAVE:
+Triage writes into this checkout and workers merge into `base`, so sync before Step 1 and again after every WAVE. The sync touches `base` only: the user may switch this checkout to another branch mid-run, and pulling there would rewrite their work. Assign the recorded `base` first:
 
 ```bash
-branch="$(git rev-parse --abbrev-ref HEAD)"; git fetch origin && git pull --rebase origin "$branch"
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$branch" != "$base" ]; then
+  echo "Repo sync skipped: the checkout is on $branch, not $base" >&2
+else
+  git fetch origin && git pull --rebase origin "$base"
+fi
 ```
 
-If tracked files are modified (`git status --porcelain --untracked-files=no` prints a line), run `git stash push` without `-u`, sync, then `git stash pop`. Untracked files stay in place. If `origin` is missing, or the rebase or the pop conflicts, stop and ask the user.
+On any other branch, a detached HEAD included, no fetch, pull, rebase or stash runs, and the branch and working tree stay as they are. Each sync checks again:
+
+- **Before Step 1:** stop with `Result: BLOCKED — the checkout is on {branch}, not {base}` and ask the user to switch to `base`. Triage syncs the checkout by its own rules and would rewrite that branch.
+- **After a WAVE:** go on. Print `Repo synced` as `×` and name the branch under `Uncertainty:` in the WAVE report and the final report.
+
+On `base`, if tracked files are modified (`git status --porcelain --untracked-files=no` prints a line), run `git stash push` without `-u`, sync, then `git stash pop`. Untracked files stay in place. If `origin` is missing, or the rebase or the pop conflicts, stop and ask the user.
 
 ## Step 1 — Triage
 
@@ -143,7 +153,7 @@ Read `references/wave-loop.md` now and follow it for WAVE `k` = 1, 2, … until 
 | 4.4 | Dispatch | each worker received the prompt built from `references/worker-prompt.md` |
 | 4.5 | Wait | each SESSION is finished (its result file exists and is valid), lost, or over its `--session-minutes` budget |
 | 4.6 | Collect and verify | each issue has a LEDGER outcome backed by a `gh` read |
-| 4.7 | Close the WAVE | the blocks of finished SESSIONS are closed, the repo is synced, the LEDGER is saved |
+| 4.7 | Close the WAVE | the blocks of finished SESSIONS are closed, the repo is synced or the skipped sync is reported, the LEDGER is saved |
 
 A worker that looks idle has not finished: only its result file says so.
 

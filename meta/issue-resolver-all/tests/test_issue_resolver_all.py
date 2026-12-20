@@ -706,5 +706,108 @@ class SkillContracts(unittest.TestCase):
         self.assertLess(len(body.split()), 3000)
 
 
+def sync_block():
+    """The bash block of SKILL.md's *Repo Sync Before Edits* section."""
+    text = SKILL_MD.read_text(encoding="utf-8")
+    section = text.split("## Repo Sync Before Edits (mandatory)", 1)[1].split("\n## ", 1)[0]
+    match = re.search(r"```bash\n(.*?)```", section, re.S)
+    if match is None:
+        raise AssertionError("Repo Sync Before Edits has no bash block")
+    return match.group(1)
+
+
+class RepoSyncGuard(unittest.TestCase):
+    """The repo sync pulls only on `base`; another branch is left byte-identical (#820)."""
+
+    def git(self, cwd, *args):
+        return subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    def commit(self, cwd, name):
+        (Path(cwd) / name).write_text(name, encoding="utf-8")
+        self.git(cwd, "add", name)
+        self.git(cwd, "commit", "-q", "-m", name)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.origin, self.repo, other = root / "origin.git", root / "repo", root / "other"
+        self.git(root, "init", "-q", "--bare", "-b", "main", str(self.origin))
+        self.git(root, "clone", "-q", str(self.origin), str(self.repo))
+        self.git(self.repo, "checkout", "-q", "-b", "main")
+        self.commit(self.repo, "a")
+        self.git(self.repo, "push", "-q", "origin", "main")
+        self.git(self.repo, "checkout", "-q", "-b", "fix/1-work")
+        self.commit(self.repo, "b")
+        self.git(self.repo, "push", "-q", "origin", "fix/1-work")
+        self.git(self.repo, "checkout", "-q", "main")
+        # Someone else moves both branches on origin.
+        self.git(root, "clone", "-q", str(self.origin), str(other))
+        self.commit(other, "c")
+        self.git(other, "push", "-q", "origin", "main")
+        self.git(other, "checkout", "-q", "fix/1-work")
+        self.commit(other, "d")
+        self.git(other, "push", "-q", "origin", "fix/1-work")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sync(self):
+        return subprocess.run(
+            ["bash", "-c", "base=main\n" + sync_block()],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_feature_branch_is_never_pulled(self):
+        self.git(self.repo, "checkout", "-q", "fix/1-work")
+        before = self.git(self.repo, "rev-parse", "HEAD")
+        result = self.sync()
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertIn("fix/1-work", result.stdout + result.stderr)
+
+    def test_dirty_feature_branch_is_left_byte_identical(self):
+        self.git(self.repo, "checkout", "-q", "fix/1-work")
+        (self.repo / "b").write_text("edited", encoding="utf-8")
+        before = (self.git(self.repo, "rev-parse", "HEAD"), self.git(self.repo, "status", "--porcelain"))
+        result = self.sync()
+        after = (self.git(self.repo, "rev-parse", "HEAD"), self.git(self.repo, "status", "--porcelain"))
+        self.assertEqual(before, after)
+        self.assertEqual(self.git(self.repo, "rev-parse", "--abbrev-ref", "HEAD"), "fix/1-work")
+        self.assertEqual((self.repo / "b").read_text(encoding="utf-8"), "edited")
+        self.assertIn("fix/1-work", result.stdout + result.stderr)
+
+    def test_detached_head_is_left_alone(self):
+        self.git(self.repo, "checkout", "-q", "--detach", "HEAD")
+        before = self.git(self.repo, "rev-parse", "HEAD")
+        self.sync()
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), before)
+
+    def test_base_is_synced(self):
+        result = self.sync()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.git(self.repo, "rev-parse", "origin/main"))
+
+    def test_every_sync_names_the_guard(self):
+        loop = (REFS / "wave-loop.md").read_text(encoding="utf-8")
+        step = loop.split("## 4.7 Close the WAVE", 1)[1]
+        self.assertIn("*Repo Sync Before Edits*", step)
+        self.assertIn("`Uncertainty:`", step)
+        edge = (REFS / "edge-cases.md").read_text(encoding="utf-8")
+        self.assertIn("The checkout is not on `base`", edge)
+        # triage syncs by its own rules, so a run on another branch stops before Step 1
+        section = SKILL_MD.read_text(encoding="utf-8").split("## Repo Sync Before Edits (mandatory)", 1)[1]
+        section = section.split("\n## ", 1)[0]
+        self.assertIn("**Before Step 1:** stop with `Result: BLOCKED", section)
+        self.assertIn("**After a WAVE:** go on", section)
+
+
 if __name__ == "__main__":
     unittest.main()
