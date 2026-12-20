@@ -91,5 +91,5 @@ For each issue the WAVE started:
 2. Close only blocks that this run started, whose role is `worker`, and whose SESSION is finished: `rex block close -s "$rex_session" <block_ids...>`. Leave the block of an open SESSION for the user.
 3. Remove a SLOT's marker (`rm -f "$slot/.git/ira-in-use"`) when its SESSION is finished, or is `lost` with a block that shows `exited` or `no-agent`. Keep every other marker: that worker may still use the SLOT.
 4. If `$run_dir/merge.lock` exists, read `$run_dir/merge.lock/owner`. The lock serves the whole run, so the owner can be a worker of an earlier WAVE. Remove the lock (`rm -f "$run_dir/merge.lock/owner"; rmdir "$run_dir/merge.lock"`) only when the owner's SESSION is finished, or is `lost` with a block that shows `exited` or `no-agent`, and name the owner in the WAVE report. Remove it too when no SESSION of this run is open. In every other case leave it: that worker may be merging.
-5. Run the repo sync.
+5. Run the repo sync of *Repo Sync Before Edits* in SKILL.md. It pulls only when `git rev-parse --abbrev-ref HEAD` prints `base`. On any other branch it skips the sync: name that branch under `Uncertainty:` in the WAVE report.
 6. Save the LEDGER to `$run_dir/ledger.json` and print the WAVE report.

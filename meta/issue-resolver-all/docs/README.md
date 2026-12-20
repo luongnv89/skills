@@ -9,7 +9,7 @@
 
 > Clear a repository's open GitHub issues, or a list of them, with a Rex agent fleet: triage once, split them into dependency waves, and run parallel auto-pilot sessions wave by wave.
 
-Version: 1.1.0
+Version: 1.1.1
 
 ## Highlights
 

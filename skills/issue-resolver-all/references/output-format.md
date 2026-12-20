@@ -57,10 +57,12 @@ Use this frame for every step. Each check row names something a command, a file 
 | Preflight | `Git / gh / python3`, `Rex terminal` (RUN only), `Skills acquired` (names and `ira_session`), `Repo synced` |
 | Plan | `Triage fresh` (its `updated` value), `Plan built` (waves · sessions · issues), `Scope` (all open issues, or the `--issues` list and the count left out), `Excluded listed` (count); in PLAN mode also `Lease released` |
 | Launch Gate | `Merge mode balanced`, `Rex check`, `Banner printed`, `Approved` (yes, `--yes`, or declined) |
-| WAVE k of W | `Live gate` (held and dropped), `Slots ready` (usable/needed, skipped classes), `Sessions finished` (finished/started, blocked, lost, timed out), `GitHub verified` (issues read), `Merged` (count, by policy), `Left open` (count with reasons) |
+| WAVE k of W | `Live gate` (held and dropped), `Slots ready` (usable/needed, skipped classes), `Sessions finished` (finished/started, blocked, lost, timed out), `GitHub verified` (issues read), `Merged` (count, by policy), `Left open` (count with reasons), `Repo synced` (`×` when skipped: the checkout was not on `base`) |
 | Close | `Open sessions re-read` (count), `Fleet polled` (time, blocks left open), `Lease released`, `Ledger saved` (path) |
 
 A WAVE is `PASS` when every issue it started is `merged` or `merged_by_policy`, `PARTIAL` when at least one is, and `FAIL` when none is.
+
+When the repo sync was skipped, the WAVE report ends with an `Uncertainty:` line naming the branch the checkout was on: `Uncertainty: repo sync skipped, the checkout is on {branch}, not {base}`.
 
 ## Final report (Step 5, and every earlier stop)
 
@@ -102,6 +104,6 @@ Rules:
 
 - `Evidence:` lists only checks that ran in this run, each with its source. With `--issues`, its `Plan` line names the SCOPE list and the count of open issues left out.
 - `Issues:` has one row per issue in SCOPE (every open issue of the triage payload, or the `--issues` list and nothing else): its LEDGER outcome (`merged`, `merged_by_policy`, `left_open`, `no_pr`, `unknown`), or `held`, `dropped` or `excluded` with the reason, or `not_started (wave k)` for a planned issue whose WAVE never ran (`--waves K`, a stop, an interrupt). No issue is left out. In PLAN ONLY the rows are `planned (wave k)` or `excluded`.
-- `Uncertainty:` always names each POLICY MERGE that overrode CI, and says whether any test ran on `base` after the last merge. Add each listed issue the plan ran ahead of an unlisted open issue (the plan's *Not waited for* lines), every `unknown` outcome, every open SESSION with its block and SLOT (its worker may still merge after this report), and a failed lease release.
+- `Uncertainty:` always names each POLICY MERGE that overrode CI, and says whether any test ran on `base` after the last merge. Add each listed issue the plan ran ahead of an unlisted open issue (the plan's *Not waited for* lines), every `unknown` outcome, every open SESSION with its block and SLOT (its worker may still merge after this report), each skipped repo sync with the branch the checkout was on, and a failed lease release.
 - `Decision:` names each action left to the user (an open pull request to review, an issue to re-run, a blocked block to answer). With none, print `Decision: No approval needed.`
 - **PLAN ONLY** prints the Preflight and Plan reports, then this report. `Evidence:` covers the preflight, the triage and the plan. `Uncertainty:` says that the merge mode and the Rex terminal were not checked, and that a run triages again, so its WAVES can differ. `Decision:` names `/issue-resolver-all` as the way to act on the plan, with the same `--issues` list when the run had one, and what unblocks each excluded group.

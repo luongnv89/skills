@@ -6,7 +6,7 @@ Read the row for the situation you are in. A stop always releases the lease and 
 |---|---|
 | Merge mode is not `balanced`, or only the legacy `autopilot.auto_merge` key is set | Stop with the *Merge mode* block below. Never edit `.idd.yml` |
 | `review.check_ci` is `true` and CI is red or never finishes | auto-pilot's review reports CI as a finding, so those pull requests stay `left_open` and no POLICY MERGE applies. Print the banner warning; the user sets `review.check_ci: false` on `base` to have CI ignored. Never change the config yourself |
-| HEAD is detached, or the current branch is not on `origin` | The repo sync cannot pull. Stop and ask the user to switch to `base` |
+| The checkout is not on `base` (another branch, or a detached HEAD) | No fetch, pull, rebase or stash runs on that branch. Before Step 1, stop with `Result: BLOCKED` and ask the user to switch to `base`: triage would sync that branch by its own rules. After a WAVE, skip the sync, name the branch under `Uncertainty:`, and tell the user that the checkout must be on `base` for the next sync |
 | RUN cannot verify the Rex pane | Stop with the *Rex terminal* block below. Offer `--dry-run`, which needs no Rex |
 | Triage finds no open issue, or the plan has no WAVE | `Result: COMPLETE — no runnable issue`; list the excluded issues and their reasons. With `--issues`, read each `not-found` number once with `gh issue view N --json state`: `Result: COMPLETE — every listed issue is already closed` when every listed number reads `CLOSED`, otherwise `Result: BLOCKED — no listed issue is runnable` |
 | Every issue is excluded | The same, and `Decision:` names what unblocks each group (clarify, close, break the cycle) |
