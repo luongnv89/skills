@@ -1,6 +1,6 @@
 # Skills
 
-Every skill in this catalog lives here, one folder per skill: 56 first-party Agent Skills for
+Every skill in this catalog lives here, one folder per skill: 57 first-party Agent Skills for
 engineering work (code review, tests, docs, diagrams, CI, releases, repository
 hygiene), product planning, marketing and launch, App Store work, design and UX
 audits, SEO, agent fleets and machine setup. Each skill is a `SKILL.md` with
@@ -114,6 +114,7 @@ working in. That is the only network access many skills make.
 | search-optimizer | the target site's page, robots.txt, sitemap.xml and llms.txt; isitagentready.com only through `website-agent-readiness` after you approve; your git remote | the target URL | git fetch/pull; no push | curl, python3, git, asm, delegated audit skills |
 | security-setup | package registries for approved tool installs; Trivy vulnerability DB download; your git remote. Installed hooks then run offline | package names only | writes hook config, scripts and `SECURITY.md` after a dry run and approval; no push | git, pre-commit, gitleaks, trivy, semgrep, bandit, detect-secrets |
 | seo-ai-optimizer | web search for current guidance; your deployed site when needed; isitagentready.com only through `website-agent-readiness` after you approve; your git remote | generic search queries, the URL you supply | edits SEO files after plan approval and per-diff confirmation; no push | python3, git, asm |
+| simulation-showcase | your git remote; whatever your own product contacts when the skill runs it for the capture; the built pages may load web fonts in your browser | none from the skill itself | runs and installs your product in a throwaway folder; asks before a run that needs a real account, costs money or changes anything outside that folder; no commit or push | git, python3, node, headless Chrome or Chromium, asm (optional, for frontend-design), your product |
 | tad-generator | web search/fetch for technology research; your git remote | stack research queries; `tad.md` commits | commit, then push only after you approve | git, mmdc (optional) |
 | tasks-generator | your git remote | `tasks.md` commits | commit, then push only after you approve | git, python3 |
 | test-coverage | npm registry if `npx jest`/`npx vitest` is not installed locally; package registries for coverage tools (pytest-cov, nyc, cargo-tarpaulin); your git remote | package names | creates a feature branch and commits new tests locally; installs missing coverage dev dependencies; no push | your test runner, git |

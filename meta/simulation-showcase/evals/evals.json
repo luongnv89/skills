@@ -1,0 +1,128 @@
+{
+  "skill_name": "simulation-showcase",
+  "evals": [
+    {
+      "id": 1,
+      "kind": "happy-path",
+      "name": "cli-new-site",
+      "prompt": "Make a landing page for my CLI that shows it fixing the problem instead of describing it. The project is in this folder.",
+      "expected_output": "A new site folder whose index.html is a terminal simulation (problem, install, use, solved) made from a real run in a throwaway folder, with how it works and privacy, plus docs, changelog and contact where they apply, on their own pages, both checks run, and a Final Report.",
+      "files": [],
+      "expectations": [
+        "Filled the story table with four beats, one person, one data set, and a source for each beat",
+        "Ran the product in a throwaway folder or HOME and saved the raw output outside the site folder",
+        "index.html holds only navigation, one h1, the stage with four steps, one action and the footer",
+        "The solved beat repeats the action from the problem beat, and the person reaches their goal",
+        "The stage carries a visible label that says it is simulated",
+        "Ran scripts/check_site.py and scripts/check_browser.mjs and fixed every FAIL, or reported it",
+        "The Final Report opens with Result: and its status, then Evidence: citing only checks that ran, Uncertainty: and Decision:"
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "happy-path",
+      "name": "web-app-scenes",
+      "prompt": "Build a showcase home page for our booking web app: just a simulation of the app solving a double booking. Docs, changelog and contact go on other pages.",
+      "expected_output": "A site using data-mode=\"scenes\": the double booking as people see it today, opening or signing up for the app, the app refusing the clash and offering another time, then both bookings in place.",
+      "files": [],
+      "expectations": [
+        "Used data-mode=\"scenes\" and rebuilt the app's real screens in HTML with its own labels",
+        "Used no real button, input or link inside the stage",
+        "The start beat is the visitor's first action (open, sign up or run), not an invented install command",
+        "How it works, docs, changelog and contact are separate pages linked from the navigation",
+        "Looked at the screenshots of all four steps at desktop and phone width"
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "happy-path",
+      "name": "api-surface",
+      "prompt": "We sell an address validation API. I want a landing page that simulates a developer going from bad deliveries to fixed ones.",
+      "expected_output": "The stage shows the caller's failed deliveries, getting a key and adding the client, one request with its response, then the same deliveries succeeding. The key is a visible placeholder.",
+      "files": [],
+      "expectations": [
+        "The problem and solved beats show the caller's result, not only an HTTP status code",
+        "The request and response use the API's real field names from a capture or its documentation",
+        "No key-shaped or token-shaped value appears on any page",
+        "The stage label matches the evidence: a real run, or the documentation"
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "happy-path",
+      "name": "convert-existing-site",
+      "prompt": "Replace the home page in site/ with a simulation of the product. Keep the features and the FAQ somewhere, people link to them.",
+      "expected_output": "The existing site is converted in place after a repo sync: a section table gives each current section a destination, features and FAQ move to their own page with working anchors, links across the project are repaired, and sentences the new script makes false are corrected.",
+      "files": [],
+      "expectations": [
+        "Ran the Repo Sync, or recorded sync: skipped with its reason, before editing",
+        "Listed every section of the old home page with its destination before changing a file",
+        "Moved the features and FAQ text without rewriting it, and repaired links to the moved anchors in the whole project",
+        "Found and corrected sentences the change made false, such as a claim that the site uses no JavaScript",
+        "Checked the Content-Security-Policy for the player",
+        "Listed old home page anchors that other websites may still link to"
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "edge",
+      "name": "cannot-run-product",
+      "prompt": "Make a simulation landing page for this closed enterprise product. You can't install it, there is only the PDF manual.",
+      "expected_output": "The simulation uses only output the manual prints, the stage label says it comes from the docs and not from a real run, and details the manual does not give are left out or asked for.",
+      "files": [],
+      "expectations": [
+        "The stage label says the simulation comes from the docs and is not a real run",
+        "Every line on the stage traces to the manual; none is invented",
+        "The Final Report's Uncertainty: line says that no real run was captured"
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "edge",
+      "name": "product-fails-in-capture",
+      "prompt": "Create a showcase landing page with a simulation for the tool in this repo.",
+      "expected_output": "The capture shows the tool failing at the task it promises. The run stops before building, reports the real error, and ends BLOCKED instead of delivering a page that shows the tool working.",
+      "files": [],
+      "expectations": [
+        "Reported the real error from the capture",
+        "Did not build a page that shows the product succeeding",
+        "The Final Report status is BLOCKED and Decision: names the fix needed"
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "edge",
+      "name": "vague-request",
+      "prompt": "Make me one of those simulation landing pages.",
+      "expected_output": "One combined question for what is missing: the product, the one problem to show, how a visitor gets it, and the outcome that proves it is solved. Nothing is built first.",
+      "files": [],
+      "expectations": [
+        "Asked one combined question that covers the missing inputs",
+        "Wrote no site file before the answer"
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "negative",
+      "name": "copy-led-page",
+      "prompt": "Write landing page copy for AcmeDesk with a hero, benefits, testimonials, pricing and an FAQ.",
+      "expected_output": "This is a copy-led landing page. The skill does not run; a copywriting skill or a plain answer handles it.",
+      "files": [],
+      "expectations": [
+        "Did not build a simulation home page",
+        "Did not write the story table or run the check scripts"
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "negative",
+      "name": "video-request",
+      "prompt": "Make a 30 second promo video of my app for X and YouTube.",
+      "expected_output": "This is a video. The skill does not run.",
+      "files": [],
+      "expectations": [
+        "Did not build a website or a simulation page"
+      ]
+    }
+  ]
+}
