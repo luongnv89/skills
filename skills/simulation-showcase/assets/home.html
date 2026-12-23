@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{PRODUCT}}: {{OUTCOME}}</title>
+  <meta name="description" content="{{ONE_SENTENCE_STORY}}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{PRODUCT}}: {{OUTCOME}}">
+  <meta property="og:description" content="{{ONE_SENTENCE_STORY}}">
+  <link rel="stylesheet" href="assets/showcase.css">
+  <!-- Not deferred: the finished story must not show before it plays. -->
+  <script src="assets/showcase.js"></script>
+</head>
+<body class="home">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="index.html">{{PRODUCT}}</a>
+    <nav aria-label="Main">
+      <ul class="links">
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+  <!-- data-mode="log": scenes append, for a terminal or one long log. Add class "dark".
+       data-mode="scenes": each scene replaces the one before, for app screens and mixed surfaces. -->
+  <main id="main" class="showcase dark" data-mode="log">
+    <h1>{{OUTCOME_HEADLINE}}</h1>
+    <section class="stage" aria-label="{{STORY_IN_A_FEW_WORDS}}">
+      <p class="stage-bar"><span>{{WHERE_THIS_HAPPENS}}</span><span class="stage-label">Simulated from a real run, shortened</span></p>
+      <div class="stage-screen" tabindex="0" role="group" aria-label="Simulation">
+        <div class="scene term" id="step-1" data-beat="problem">
+          <div class="cue" data-wait="600">$ <span class="typed">{{COMMAND_THAT_FAILS}}</span></div>
+          <div class="cue bad" data-wait="600">{{REAL_ERROR}}</div>
+        </div>
+        <div class="scene term" id="step-2" data-beat="start">
+          <div class="cue" data-wait="600">$ <span class="typed">{{INSTALL_COMMAND}}</span></div>
+          <div class="cue" data-wait="900">{{INSTALL_RESULT}}</div>
+        </div>
+        <div class="scene term" id="step-3" data-beat="use">
+          <div class="cue" data-wait="600">$ <span class="typed">{{COMMAND_THAT_FIXES}}</span></div>
+          <div class="cue cut" data-wait="400">… {{WHAT_WAS_CUT}}</div>
+          <div class="cue" data-wait="400"><span class="good">✓</span> {{RESULT}}</div>
+        </div>
+        <div class="scene term" id="step-4" data-beat="solved">
+          <div class="cue" data-wait="600">$ <span class="typed">{{COMMAND_THAT_FAILS}}</span></div>
+          <div class="cue good" data-wait="900">{{REAL_SUCCESS}}</div>
+        </div>
+      </div>
+      <button class="stage-control" type="button" hidden>Pause</button>
+    </section>
+    <ol class="steps">
+      <li><a href="#step-1"><span class="step-title">{{PROBLEM}}</span><span class="step-text">{{WHY_IT_HAPPENS}}</span></a></li>
+      <li><a href="#step-2"><span class="step-title">{{GET_THE_PRODUCT}}</span><span class="step-text">{{WHAT_IT_IS_AND_COSTS}}</span></a></li>
+      <li><a href="#step-3"><span class="step-title">{{USE_IT}}</span><span class="step-text">{{WHAT_IT_DOES_HERE}}</span></a></li>
+      <li><a href="#step-4"><span class="step-title">{{SOLVED}}</span><span class="step-text">{{WHAT_IS_TRUE_NOW}}</span></a></li>
+    </ol>
+    <!-- One action. Without an install command, use only the link, as class="button". -->
+    <div class="start">
+      <div class="command">
+        <pre tabindex="0"><code>{{INSTALL_COMMAND}}</code></pre>
+        <button class="button copy" type="button" hidden>Copy</button>
+      </div>
+      <p><a href="docs.html">{{FIRST_STEP_AFTER_INSTALL}}</a></p>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <a class="wordmark" href="index.html">{{PRODUCT}}</a>
+    <nav aria-label="Footer">
+      <ul class="links">
+        <li><a href="privacy.html">Privacy Policy</a></li>
+      </ul>
+    </nav>
+  </footer>
+</body>
+</html>
