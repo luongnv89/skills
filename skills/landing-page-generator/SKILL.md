@@ -1,12 +1,12 @@
 ---
 name: landing-page-generator
-description: "Write landing pages (PAS, AIDA, StoryBrand) from a brief or README, as HTML with privacy, terms, changelog, setup pages. Use for sales copy, hero sections, CTAs. Don't use for README edits, blogs, release notes, project docs, or coding mockups."
+description: "Write landing pages (PAS, AIDA, StoryBrand) from a brief or README, as HTML with privacy, terms, changelog, setup pages. Use for sales copy, hero sections, CTAs. Don't use for simulation home pages (simulation-showcase), README edits, blogs or docs."
 license: MIT
 effort: high
 dependencies:
   - frontend-design
 metadata:
-  version: 2.3.0
+  version: 2.3.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
