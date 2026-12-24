@@ -7,8 +7,10 @@ Step 1 sends a full release here when HEAD carries a release tag and the request
 ```bash
 TAG="$(git describe --exact-match --tags HEAD)"
 NEW_VERSION="${TAG#v}"
-WORKSPACE="$(mktemp -d "${TMPDIR:-/tmp}/cut-release-XXXXXX")"
+WORKSPACE="$(mktemp -d "${TMPDIR:-/tmp}/cut-release-XXXXXX")"; echo "WORKSPACE=$WORKSPACE"
 ```
+
+A resumed run cleans up this workspace too, at every end (`orchestration.md` → _Clean-up_).
 
 Rebuild the release notes from the history file (`CHANGELOG.md`, `CHANGES.*`, `HISTORY.*`, or `NEWS.*`): copy the section whose heading names `NEW_VERSION`, from that heading through the line before the next `## ` heading, into `$WORKSPACE/release-notes.md`. If no section names the version, create the GitHub release with `--generate-notes` instead, and say so under `Uncertainty`.
 

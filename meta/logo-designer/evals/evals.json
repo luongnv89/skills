@@ -20,7 +20,8 @@
         "No SVG contains <text>; the wordmark is outlined paths",
         "The Final Report opens with a Result: line carrying COMPLETE and the files written",
         "The Final Report has Evidence:, Uncertainty: and Decision: lines; Evidence names the geometry read-back and the svg-reviewer result, and Uncertainty labels each assumption as an assumption",
-        "The Final Report's Decision: line names the pending choice or says No approval needed"
+        "The Final Report's Decision: line names the pending choice or says No approval needed",
+        "The logo-designer.* preview folder is deleted before the Final Report, or Decision: gives its path, size and why it is kept; /assets/logo/ is untouched by the clean-up"
       ]
     },
     {

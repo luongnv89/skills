@@ -1,4 +1,4 @@
-# Git: sync, run branch, snapshots and step commits
+# Git: sync, run branch, snapshots, step commits and clean-up
 
 Run every command from the repo root. `<run folder>` is the literal path Step 3 printed.
 
@@ -116,3 +116,23 @@ The commit runs the repo's hooks, including any the run just installed:
 ## With `commit` off
 
 Make no commit, and the handoff tells `test-coverage` to leave its tests uncommitted. The final report's Decision lists one drafted commit per step: the subject from the table (layer 5: `test: add unit tests for untested branches`, with the coverage before → after in the body) and the paths in `commit-<k>.txt`. A path changed by several steps goes in the first of those steps' commits, marked "(also changed by step <j>)". If the user replies `commit`, make the drafted commits in step order with the commands above, each list minus the paths an earlier commit took.
+
+## Clean-up
+
+Before the final report, at every end of a run that created the run folder: finished, `BLOCKED`, a failed hook, or a user stop. Waiting for a reply is not an end.
+
+**Keep the folder** when the final report lists drafted commits: `commit-<k>.txt` in it builds them. Run the block with `run_dir=""`, which deletes nothing and only lists older folders. Give the folder's path and its `du -sh` size in Decision, and say it stays until the user replies. Once those commits are made or declined, run the block with its path.
+
+```bash
+# clean-up: automation-ready.*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/automation-ready.*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'automation-ready.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Any other folder it lists is a leftover of an earlier run. Name each with its size in Decision and offer to delete it. Only on the user's yes, run the block again with that path as `run_dir`. If a deletion is refused or fails, do not try another way: report the path and size.

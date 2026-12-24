@@ -22,7 +22,8 @@
         "The final report opens with 'Result: PUBLISHED' and the URL that Pages reports as html_url (a custom domain inherited from the owner's user site counts)",
         "Evidence names the commit sha, the run URL and conclusion, and the matched file count",
         "The report has Uncertainty, Decision and Log lines, and Decision says no approval is needed or names a specific action",
-        "A reader can find the result in the first line, tell verified checks from assumptions, and trace each claim to a command or log row"
+        "A reader can find the result in the first line, tell verified checks from assumptions, and trace each claim to a command or log row",
+        "The run's folder under the temp directory's github-pages-publish/ is gone after the report, and .pages-publish/ still holds the run log"
       ]
     },
     {

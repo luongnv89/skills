@@ -9,7 +9,7 @@
 
 > Design professional, modern logos with automatic project context detection and multiple SVG deliverables.
 
-Version: **1.11.0** · Author: Luong NGUYEN · License: MIT
+Version: **1.12.0** · Author: Luong NGUYEN · License: MIT
 
 ## Highlights
 

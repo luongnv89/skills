@@ -6,7 +6,7 @@ effort: high
 dependencies:
   - frontend-design
 metadata:
-  version: 1.1.2
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -25,8 +25,7 @@ Terms used throughout:
 - **content**: the files to publish, staged in `<work>/content/` before anything is pushed.
 - **workspace**: the checkout that receives the commit. It is the current checkout (in-place) or a clone in `<work>/repo/`.
 - **site folder**: the folder inside the workspace that Pages deploys: `.`, `docs`, or the user's choice.
-- **confirmation gate**: a Step 2 gate, or a question another step names (missing content or target repo, a sync conflict, a site-folder change, a first-publish sweep, a workflow conflict, a missing `workflow` token scope, a missing home page or link). Nothing else stops the run.
-- **pre-authorized**: the request already answers a gate ("create it if needed", "make it public"). State the answer in one line and continue.
+- **confirmation gate**: a Step 2 gate, or a question another step names (missing content or target repo, a sync conflict, a site-folder change, a first-publish sweep, a workflow conflict, a missing `workflow` token scope, a missing home page or link).- **pre-authorized**: the request already answers a gate ("create it if needed", "make it public"). State the answer in one line and continue.
 - **live check**: `verify` passes, which means every checked file at the Pages URL matches the committed file byte for byte.
 - **run log**: `.pages-publish/run-<UTC>.md` in the current directory. Every step appends one row.
 
@@ -68,7 +67,7 @@ log the answer as `pass` (yes) or `fail` (no).
 2. Run `P preflight --repo <target>`. The command only reads.
 3. If `blockers` is not empty, log each blocker, report BLOCKED with the blocker's `fix`, and stop.
 4. Keep the JSON. Later steps read `target`, `pages`, `workflows`, `local`, and `scope_gaps` from it.
-5. Set `work` to `${TMPDIR:-/tmp}/github-pages-publish/<owner>-<name>-<UTC stamp>`.
+5. Set `work` to `${TMPDIR:-/tmp}/github-pages-publish/<owner>-<name>-<UTC stamp>` and print it.
 6. Read the site type from `target.project_site`, and the URL the site will have from `target.expected_url` (a dry run reports this one, labeled "expected, not checked"). A project site is served under `/<name>/`. A user site (`<owner>.github.io`) or a custom-domain site is served at the domain root.
 
 Bar: `preflight` exited 0 and `blockers` is empty.
@@ -195,7 +194,8 @@ URL as live without this exit.
 
 ## Step 8: Report
 
-Release the dependency session. Log the final row. Then print the report.
+Release the dependency session. Clean up `<work>` (`references/cleanup.md`), also
+after an early stop. Log the final row. Then print the report.
 
 Expected output (format):
 
@@ -217,10 +217,10 @@ Decision: No approval needed
 Log: .pages-publish/run-20261013T101500Z.md
 ```
 
-Show the URL only as PUBLISHED after the live check passed. PARTIAL names the step that
-failed and the URL to try once that step is fixed. When grading runs, also check four
-things. A reader finds the result first. Verified facts are separated from
-assumptions. Each claim traces to a command or a log row. The next decision is stated.
+PARTIAL names the step that
+failed and the URL to try after the fix. When grading runs, also check four things: a
+reader finds the result first, verified facts are separated from assumptions, each claim
+traces to a command or log row, and the next decision is stated.
 Without a human review, mark understanding as unconfirmed.
 
 ## Edge Cases
@@ -259,5 +259,6 @@ Optional and propose-only. After the run's result is delivered, run this check:
 
 - `references/content-prep.md`: the Text-branch brief, the fallback template steps, ready-file rules, and check-site error handling (Step 3).
 - `references/troubleshooting.md`: symptom → cause → fix for push, Pages, runs, and the live check (Steps 6–7).
+- `references/cleanup.md`: deleting `<work>` at every end.
 - `assets/pages-workflow.yml`: the managed workflow template that `workflow` renders.
 - `assets/text-page.html`: the fallback page shell when `frontend-design` is unavailable (Step 3).

@@ -26,7 +26,8 @@
         "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
         "No setup skill ran and no setup was done: no hook, CI, analyzer, verify skill, AGENTS.md or test file was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check",
         "A Step Completion Report follows Step 1 (Layers surveyed, Evidence cited, Skills resolved, Read-only) and ends with a Result line",
-        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval"
+        "Understanding: the response opens with a one-line summary of how many layers are ready and which are recommended, each status cites the survey value behind it, the menu says its statuses come from file and git checks only, and the response names the user's next decision (a menu reply) without claiming any approval",
+        "The run stopped at the menu, so it created no automation-ready.* run folder, and none from this run is left in the temp directory"
       ]
     },
     {

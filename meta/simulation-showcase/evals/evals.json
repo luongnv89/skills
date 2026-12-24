@@ -15,7 +15,8 @@
         "The solved beat repeats the action from the problem beat, and the person reaches their goal",
         "The stage carries a visible label that says it is simulated",
         "Ran scripts/check_site.py and scripts/check_browser.mjs and fixed every FAIL, or reported it",
-        "The Final Report opens with Result: and its status, then Evidence: citing only checks that ran, Uncertainty: and Decision:"
+        "The Final Report opens with Result: and its status, then Evidence: citing only checks that ran, Uncertainty: and Decision:",
+        "Stopped the servers it started and deleted its simulation-showcase.* run folder before the Final Report, or kept it for a failed check and gave its path, size and reason under Decision:"
       ]
     },
     {

@@ -3,7 +3,7 @@ name: simulation-showcase
 description: "Build a product site whose home page only plays a simulation (terminal, app, API): problem, install, use, solved. Docs, contact etc. get their own pages. Use for a demo-style landing page. Don't use for copy-led pages, videos or in-app tours."
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   dependencies: "frontend-design"
@@ -92,7 +92,7 @@ Read `references/story.md`. Fill its story table: four beats, what the visitor s
 
 ### Step 3: Capture
 
-Read the row for your surface in `references/surfaces.md`. Run the story for real, in a throwaway environment, and keep the raw output outside the site. Correct the story to match what happened: a real run often shows a step you forgot.
+Read the row for your surface in `references/surfaces.md`. Make the run folder first (*Capture safely*, item 1), also when the product cannot be run: Step 6 needs it. Run the story for real, in a throwaway environment, and keep the raw output outside the site. Correct the story to match what happened: a real run often shows a step you forgot.
 
 If the product cannot be run, use output its documentation prints, and change the stage label as `references/surfaces.md` says.
 
@@ -119,7 +119,7 @@ Run both scripts from this skill's directory, and fix every `FAIL`:
 
 ```bash
 python3 scripts/check_site.py <site folder>
-node scripts/check_browser.mjs <site folder> --out <folder outside the site>
+node scripts/check_browser.mjs <site folder> --out <run folder>/shots
 ```
 
 Then open the screenshots and look at each one. Read `references/checks.md` for what the scripts cannot see and for the fix behind each failure. Re-run both scripts after the last edit, not only after the last failure.
@@ -149,7 +149,7 @@ landing-page/
 
 ## Final Report
 
-End every run, stops included, with four lines. Status: `COMPLETE` (both checks pass), `PARTIAL` (site built, a check failed or did not run), `BLOCKED` (no site). Example:
+At every end, stops included, clean up the run folder (`references/checks.md` → *Clean-up*), then print four lines. Status: `COMPLETE` (both checks pass), `PARTIAL` (site built, a check failed or did not run), `BLOCKED` (no site). Example:
 
 ```text
 Result: COMPLETE. landing-page/ built: a 38 s simulation of a refused git push, fixed with gas; 5 other pages.
@@ -167,6 +167,7 @@ Decision: No approval needed. Before publishing: fill the marker, and have the p
 - The page starts at the problem, pauses, replays, jumps to each step, and stops on the solved state.
 - It reads completely without JavaScript, and shows the finished story with reduced motion.
 - Every page is reachable, every local link and anchor resolves, and no sentence on the site became false.
+- The run folder is deleted, or the report gives its path, its size and why it stays.
 - The Final Report has its four lines, and its status matches the checks.
 
 ## Self-Improve

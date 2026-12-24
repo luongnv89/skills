@@ -15,7 +15,7 @@ the actual `.ttf` or `.otf` file, in this order:
 2. An installed font: `fc-list : family style file` lists them (on macOS also look
    in `~/Library/Fonts` and `/Library/Fonts`).
 3. A download, only after the user agrees, from the family's own repository or
-   Google Fonts. Both ship OFL families with a `static/` folder of single-weight files.
+   Google Fonts, into `$preview` (`references/render-inspect.md`, *Setup*). Both ship OFL families with a `static/` folder of single-weight files.
 
 `system-ui` and `sans-serif` are CSS fallbacks, not files. Never outline a platform
 UI font (San Francisco, Segoe UI): its licence covers use on that platform, not in a
@@ -62,7 +62,7 @@ JetBrains Mono, the `[wght]` file outlines weight 400 even when Bold was chosen.
 - With only a variable file, pin the weight first and outline the instance:
 
   ```bash
-  fonttools varLib.instancer "Family[wght].ttf" wght=700 --static -o family-700.ttf
+  fonttools varLib.instancer "Family[wght].ttf" wght=700 --static -o "$preview/family-700.ttf"
   ```
 
   `--static` pins every other axis (`opsz`, `wdth`) to its default; without it a
@@ -73,8 +73,8 @@ The outliner below refuses a variable font.
 
 ## Step 4: Outline the wordmark once
 
-Write this script to a temporary directory outside the project. It is a tool for
-this run, never a deliverable.
+Write this script to `$preview`, outside the project. It is a tool for
+this run, never a deliverable, and goes with that folder.
 
 ```python
 # outline_wordmark.py FONT TEXT [CAP] [GAP]
@@ -149,7 +149,7 @@ print(f"<!-- {FONT.rsplit('/', 1)[-1]}: cap {fmt(CAP)}, baseline y={fmt(CAP)}, "
 print("\n".join(paths))
 ```
 
-`python3 -I outline_wordmark.py Family-Bold.ttf sfm` prints one `<path>` per letter,
+`python3 -I "$preview/outline_wordmark.py" Family-Bold.ttf sfm` prints one `<path>` per letter,
 in SVG units: x offsets are baked in, y is flipped (font units point up, SVG units
 point down), the baseline sits at `y = CAP` and the first letter's ink starts at
 `x = 0`. The comment line gives the ink's right edge, which is the wordmark's
@@ -214,13 +214,13 @@ done
 ## Running fontTools
 
 Check with `python3 -c "import fontTools"`. When it is missing, ask the user before
-installing anything, then use a throwaway virtual environment outside the project,
+installing anything, then use a throwaway virtual environment in `$preview`,
 never the project's own:
 
 ```bash
-python3 -m venv "${TMPDIR:-/tmp}/logo-fonttools"
-"${TMPDIR:-/tmp}/logo-fonttools/bin/pip" install fonttools
-"${TMPDIR:-/tmp}/logo-fonttools/bin/python" -I outline_wordmark.py Family-Bold.ttf sfm
+python3 -m venv "$preview/fonttools"
+"$preview/fonttools/bin/pip" install fonttools
+"$preview/fonttools/bin/python" -I "$preview/outline_wordmark.py" Family-Bold.ttf sfm
 ```
 
 When fontTools cannot be used (the user declines, or there is no network), Inkscape

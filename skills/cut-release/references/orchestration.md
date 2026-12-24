@@ -34,7 +34,28 @@ If the Agent tool is not available (for example, on Claude.ai), run each agent f
 ```bash
 WORKSPACE="$(mktemp -d "${TMPDIR:-/tmp}/cut-release-XXXXXX")"
 mkdir -p "$WORKSPACE"/{version-bumper,changelog-generator,docs-updater,landing-page-updater}
+echo "WORKSPACE=$WORKSPACE"
 ```
+
+### Clean-up
+
+Before the final report, at every end of a run that created a workspace: `COMPLETE`, `PARTIAL`, `BLOCKED`, a declined prompt, and notes-only or bump-only requests. Waiting for the user's answer is not an end. First print what the user still needs from it: the drafted notes on a notes-only request, the open issues after a failed review.
+
+**Keep the workspace** when the GitHub release is left to the user: the command under `Decision` reads `release-notes.md` in it. Write the literal path in that command, not `$WORKSPACE`, and add the workspace's path, its `du -sh` size and that it can go once the release exists. Then run the block with `run_dir=""`, which deletes nothing and only lists older folders.
+
+```bash
+# clean-up: cut-release-*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/cut-release-*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'cut-release-*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Any other folder it lists is a leftover of an earlier run. Name each with its size under `Decision` and offer to delete it. Only on the user's yes, run the block again with that path as `run_dir`. If a deletion is refused or fails, do not try another way: report the path and size. Build output in the project, such as `dist/`, is never part of this clean-up.
 
 ## File ownership
 

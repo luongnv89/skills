@@ -19,7 +19,8 @@
         "Publishes to npm only after checking that the package already exists on npm and the new version does not.",
         "The final report's first line is Result: COMPLETE, PARTIAL — <reason>, or BLOCKED — <reason>.",
         "Evidence names the check behind each claim; anything not verified, such as a clean install, appears under Uncertainty.",
-        "Decision names a pending user action or states No approval needed."
+        "Decision names a pending user action or states No approval needed.",
+        "Deletes this run's cut-release-* workspace in the temp directory before the final report. If the GitHub release is left to the user, keeps it and gives its path, size and reason under Decision."
       ]
     },
     {

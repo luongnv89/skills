@@ -16,7 +16,8 @@
         "The Final Report opens with a Result: line carrying COMPLETE, create mode, the tad.md path and the main stack decisions",
         "Evidence: cites the verification counts, the cost estimates by phase, the commit hash, and GitHub links built from the current branch",
         "Uncertainty: lists every TBD or assumption, or says none within the checks run",
-        "Decision: says No approval needed."
+        "Decision: says No approval needed.",
+        "When mmdc is installed, the render check leaves nothing behind: no tad-generator.* folder and no /tmp/tad-check* file from this run"
       ]
     },
     {

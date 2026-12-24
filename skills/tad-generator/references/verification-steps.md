@@ -47,6 +47,12 @@ Run these checks in Phase 5 step 2 (and again after a regeneration), from `PROJE
 
 Check 7 does not apply in `create` mode. Report it as `n/a` and count only the checks that apply (6/6 in `create` mode, 7/7 in `modify` mode).
 
-For check 2, read each Mermaid block and confirm balanced brackets and braces. If `mmdc` is installed, also run `mmdc -i tad.md -o /tmp/tad-check.svg`. If a block still fails after one regeneration, replace it with a bulleted text flow and note it on the `Uncertainty:` line.
+For check 2, read each Mermaid block and confirm balanced brackets and braces. If `mmdc` is installed, also render the diagrams. The files it writes are deleted right away, also when it fails; only the exit code and its errors count:
+
+```bash
+out="$(mktemp -d "${TMPDIR:-/tmp}/tad-generator.XXXXXX")" && { mmdc -i tad.md -o "$out/check.svg"; rc=$?; rm -rf -- "$out"; echo "mmdc exit $rc"; }
+```
+
+If a block still fails after one regeneration, replace it with a bulleted text flow and note it on the `Uncertainty:` line.
 
 These checks verify structure and the named patterns only. They do not prove that the architecture fits the product; that remains for the user's review.

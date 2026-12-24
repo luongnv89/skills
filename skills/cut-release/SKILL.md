@@ -3,7 +3,7 @@ name: cut-release
 description: "Run a release end to end, autonomous by default: version bump everywhere, changelog, docs, landing page, tag, push, GitHub release, PyPI/npm. Use to ship, cut, or tag a release. Don't use for routine commits, pull requests, or marketplace publishing."
 license: MIT
 metadata:
-  version: 4.0.2
+  version: 4.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
 ---
@@ -162,7 +162,7 @@ A rejected push stops with `BLOCKED — push rejected`; never force-push. If `gi
 
 ## Step 8: GitHub Release (inline)
 
-If `gh auth status` fails or the remote is not GitHub, skip with `PARTIAL` and put the command under `Decision`. If a workflow creates releases on tag push, verify with `gh release view vX.Y.Z` instead (`references/publishing.md`). Interactive mode asks first.
+If `gh auth status` fails or the remote is not GitHub, skip with `PARTIAL` and put the command, with the literal notes path, under `Decision`. If a workflow creates releases on tag push, verify with `gh release view vX.Y.Z` instead (`references/publishing.md`). Interactive mode asks first.
 
 ```bash
 gh release create vX.Y.Z --title "vX.Y.Z" --notes-file "$WORKSPACE/changelog-generator/release-notes.md" --latest
@@ -176,7 +176,7 @@ Follow `references/publishing.md`, using the per-registry decision made in Step 
 
 ## Expected Output
 
-Every run, including one that stops early, ends with: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Mode:`, `Evidence:` (checks that ran, plus each auto decision and its reason), `Uncertainty:` (not verified), and `Decision:` (pending user action, or "No approval needed"). Then the post-release checklist. Status rules, an example report for each status, and the checklist: `references/final-report.md`.
+Every run, including one that stops early, first cleans up its workspace (`references/orchestration.md` → _Clean-up_), then ends with: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Mode:`, `Evidence:` (checks that ran, plus each auto decision and its reason), `Uncertainty:` (not verified), and `Decision:` (pending user action, or "No approval needed"). Then the post-release checklist. Status rules, an example report for each status, and the checklist: `references/final-report.md`.
 
 ## Edge Cases
 
@@ -195,6 +195,7 @@ Every run, including one that stops early, ends with: `Result:` (`COMPLETE`, `PA
 - [ ] The history file has exactly one entry for the release; an existing `## Unreleased` section is promoted, not duplicated
 - [ ] A landing page's report covers version, end-user changelog, feature list, and documentation, each with a status and evidence
 - [ ] The tag is confirmed on origin by `git ls-remote`; the GitHub release exists when `gh` is available
+- [ ] The workspace is deleted at every end, or the final report gives its path, its size and why it stays
 - [ ] The final report passes the reader checks in `references/final-report.md`: result findable first, facts separated from assumptions, claims traceable to evidence, next decision named. Without reviewer feedback, human understanding stays unconfirmed
 
 ## Step Completion Reports
@@ -220,7 +221,7 @@ Optional and propose-only. After the run's result is delivered, run this check:
 ## Reference files
 
 - `references/auto-mode.md`: gate outcomes in both modes, hard stops, version rules
-- `references/orchestration.md`: workspace, two-wave spawn inputs, file ownership, apply order
+- `references/orchestration.md`: workspace and its clean-up, two-wave spawn inputs, file ownership, apply order
 - `references/step-reports.md`: step report templates
 - `references/publishing.md`: per-registry decision, CI-owned publishing, PyPI / npm commands
 - `references/verify-release.md`: release-commit checks before the tag (tests, CI, verify skill, smoke script)

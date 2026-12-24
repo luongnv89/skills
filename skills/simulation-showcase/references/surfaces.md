@@ -21,10 +21,16 @@ Show the place where the user feels the problem and sees it solved, not the plac
 
 Run the product, not your memory of it.
 
-1. Make a throwaway folder. For a tool that reads or writes the home folder, set `HOME` to it for that command. Never run the story in the user's real accounts, repositories or data.
-2. Replace outside services with local stand-ins: a bare git repository, a local server, a test database. Where the real service's own message matters, quote it from that service's documentation and note the source.
+1. Make one throwaway **run folder** and note the path it prints. Later commands use that literal path. `home/` holds the install and the test data, `capture/` the raw output, `shots/` the screenshots of Step 6:
+
+   ```bash
+   run_dir="$(mktemp -d "${TMPDIR:-/tmp}/simulation-showcase.XXXXXX")" && mkdir "$run_dir/home" "$run_dir/capture" "$run_dir/shots" && echo "run_dir=$run_dir"
+   ```
+
+   For a tool that reads or writes the home folder, set `HOME` to `home/` for that command. Never run the story in the user's real accounts, repositories or data.
+2. Replace outside services with local stand-ins: a bare git repository, a local server, a test database. Record the process id of each server you start. Where the real service's own message matters, quote it from that service's documentation and note the source.
 3. Install the way a visitor would when that is safe in the throwaway folder. If installing needs system changes, `sudo` or a paid account, ask first, or take the output from the documentation.
-4. Run all four beats in order, in one go. Save the raw output of each beat to a file outside the site folder.
+4. Run all four beats in order, in one go. Save the raw output of each beat to a file in `capture/`.
 5. If the story breaks, change the story. Never edit the output to fit it.
 6. Read the capture for user names, paths, host names, emails and keys before you copy a line. Replace them with example values, the same value everywhere.
 

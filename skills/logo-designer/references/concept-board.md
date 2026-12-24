@@ -113,7 +113,8 @@ Then print the board's absolute path as a `file://` URL. Over SSH or with no dis
 skip the opener, say why, and print the paths of the board and of each concept's 512 px
 render. Offer to serve the folder through an SSH tunnel:
 `python3 -m http.server 8765 --bind 127.0.0.1 --directory "$preview"` on this machine,
-then `ssh -L 8765:127.0.0.1:8765 <host>` on the user's.
+then `ssh -L 8765:127.0.0.1:8765 <host>` on the user's. Record the server's process id;
+*Clean-up* in `references/render-inspect.md` stops it.
 
 Ask in one message, with a one-line summary of each concept:
 

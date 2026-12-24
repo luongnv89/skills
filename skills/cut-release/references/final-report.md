@@ -11,7 +11,7 @@ Print this report at the end of every run, including runs that stop early. It co
 2. `Mode:` `auto` or `interactive`.
 3. `Evidence:` only the checks that actually ran, each with its observed result: files changed, the sweep counts, the landing-page items, `git ls-remote` output, the release URL, the registry check. In auto mode, also each auto decision and its reason (`auto-mode.md` → _What auto mode records_).
 4. `Uncertainty:` what was not verified, such as a clean install from the registry, a release commit with no test command or CI, or an edit skipped because its old line no longer matched.
-5. `Decision:` the action still waiting on the user, or "No approval needed."
+5. `Decision:` the action still waiting on the user, or "No approval needed." Also each workspace the clean-up kept or listed, with its size (`orchestration.md` → _Clean-up_).
 
 Then print the post-release checklist below.
 

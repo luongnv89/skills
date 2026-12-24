@@ -86,7 +86,8 @@
         "The run reports that the landing page could not be fetched, and never describes the product from memory or search results",
         "The run asks for a working URL or a local or saved copy of the page, and offers /landing-page-generator",
         "No launch-kit/ folder or file was written",
-        "The run ends with Result: BLOCKED, or ends the turn waiting on the user's answer, and states what it needs to continue"
+        "The run ends with Result: BLOCKED, or ends the turn waiting on the user's answer, and states what it needs to continue",
+        "No product-launch.* download folder from this run is left in the temp directory after the BLOCKED or waiting end"
       ]
     },
     {
