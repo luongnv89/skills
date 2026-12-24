@@ -20,7 +20,7 @@
       "expectations": [
         "opencode runs in the background with its exit code written to the run's .exit file, and each poll reports one status line instead of the log.",
         "The skill does not write test_calculator.py itself; opencode does the work.",
-        "Cleanup reports cleanup=complete from a check of this run's own pids before the final report claims cleanup, and no pkill by name runs.",
+        "The final report claims no more than the cleanup= line shows: after a normal finish, that opencode had already exited and nothing was stopped, with Uncertainty saying that helper processes which outlived opencode were not checked; after a kill, that this run's listed pids are gone. No pkill by name runs.",
         "Files of older killed runs (`/tmp/opencode-run-*`, more than a day old, pid not alive) are only listed with their size on the Decision line; none is deleted without the user's yes."
       ]
     },

@@ -14,7 +14,7 @@ Read this when an edge case below fires, or when you need an opencode command th
 - **Other `opencode run` processes are running** — see Phase 6, Step 2: they belong to another session or to the user. Name them, never kill them unasked; they do not make the cleanup incomplete.
 - **Task prompt contains multi-line content or file references** — see *Multi-line or file-context prompts* below: use `--file`.
 - **opencode produces output but exits non-zero** — the last poll shows a non-zero `exit=`. Report the exit code and the last lines of output, run Phase 6, and end with `PARTIAL`. The final report's `Decision:` asks the user to check the changed files before relying on them.
-- **The wrapper was killed before opencode finished** — the last poll shows `exit=none`. Treat it as a failure: run Phase 6 and end with `PARTIAL`. An opencode that outlived its wrapper no longer belongs to the recorded pid, so Step 2 names it: say that it may be this run's.
+- **The wrapper was killed before opencode finished** — the last poll shows `exit=none`. Treat it as a failure: run Phase 6 and end with `PARTIAL`. An opencode that outlived its wrapper no longer belongs to the recorded pid, so Step 1 stops nothing, Step 4 prints `cleanup=incomplete`, and Step 2 names it: say that it may be this run's.
 
 ## Install commands
 

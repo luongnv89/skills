@@ -7,7 +7,7 @@
 
 # OpenCode Runner
 
-> Delegate coding tasks to opencode using free cloud models — zero cost, with a model picker, a pre-run confirmation, low-token monitoring and guaranteed cleanup.
+> Delegate coding tasks to opencode using free cloud models — zero cost, with a model picker, a pre-run confirmation, low-token monitoring and cleanup on every exit path.
 
 ## Highlights
 
@@ -15,7 +15,7 @@
 - Lists the free `opencode/*` cloud models and lets you pick one, with a priority-1 default
 - Shows a one-screen summary (model, working directory, files, prompt) and waits for your confirmation
 - Runs opencode in the background and polls a one-line status, so the full log never floods the context
-- Stops its own opencode process tree and removes its temp files on every exit path, then checks none remain; runs of other sessions are named, never stopped
+- Removes its temp files on every exit path; when it stops a run, it stops only that run's process tree and checks that every listed process is gone. After a normal finish it stops nothing and says that leftover helper processes were not checked. Runs of other sessions are named, never stopped without your yes
 - Ends with a final report: result, evidence, uncertainty and the next decision
 
 ## When to Use
@@ -74,5 +74,5 @@ Then describe the coding task you want to delegate.
 
 - A short status line per poll while opencode runs
 - The changed files (from `git status --porcelain` in a git repository) and the token count opencode printed
-- A cleanup confirmation, checked against the run's own process ids
+- A cleanup confirmation, checked against the run's own process ids when the run was stopped
 - A final report: `Result:` (`COMPLETE`, `PARTIAL` or `BLOCKED`), `Evidence:`, `Uncertainty:` and `Decision:`

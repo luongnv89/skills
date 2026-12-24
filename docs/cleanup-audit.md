@@ -9,7 +9,7 @@ What a run of each skill leaves outside the user's deliverables (temp folders, c
 3. It never deletes a deliverable, a backup, a shared cache, a folder the user chose, or a file the user may still need. What stays is reported with its path, size and reason.
 4. Leftovers of earlier interrupted runs are listed with their size and deleted only after the user's yes.
 
-A skill with a temp folder of its own uses one shared shell block, marked `# clean-up: <glob>` on its first line. `bash scripts/validate-cleanup.sh` (a pre-push hook) runs every such block on a fixture and fails if it deletes anything but the run's own folder.
+A skill with a temp folder of its own uses one shared shell block, marked `# clean-up: <glob>` on its first line. `bash scripts/validate-cleanup.sh` (a pre-push hook) checks that every such block matches one template word for word, runs it on a fixture, and fails if it deletes anything but the run's own folder.
 
 ## Changed for #824
 

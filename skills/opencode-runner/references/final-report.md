@@ -5,11 +5,11 @@ Print the final report once per run, after Phase 6 cleanup. A run that stops bef
 ## Four required parts, in this order
 
 1. **`Result:`** — the status word first, then one line on what happened.
-   - `COMPLETE` — the last poll showed `exit=0` and Phase 6 Step 4 printed `cleanup=complete`.
+   - `COMPLETE` — the last poll showed `exit=0` and Phase 6 Step 4 printed `cleanup=complete`, with or without `(opencode had already exited; nothing to stop)`.
    - `PARTIAL — <reason>` — `opencode run` started, and after that one of these happened: `exit=` was non-zero or `none`, the user approved a kill after a stall, timeout or poll cap, or Phase 6 Step 4 printed `cleanup=incomplete`.
    - `BLOCKED — <reason>` — the run stopped before `opencode run` started: opencode is not installed, opencode does not start after the upgrade, no free-tier eligible model is available, or the user cancelled at the Phase 3 confirmation.
-2. **`Evidence:`** — only checks that ran, each with its command and observed result: `opencode --version`, the model chosen from `opencode models`, the last `status()` line (`status=`, `exit=`, `bytes=`), `git status --porcelain` when the working directory is a git repository, and the Phase 6 Step 4 `cleanup=` line. When the user asked to keep the log, add its path, its `du -h` size and that reason. Never list a check that did not run.
-3. **`Uncertainty:`** — what is unknown or untested, labeled apart from verified facts. The skill never reviews or tests opencode's changes, so `exit=0` and a list of changed files prove that opencode finished and touched those files, not that the change is correct. Mark the file list as opencode's own claim when no `git status --porcelain` ran. Note that free models on OpenCode Zen may use the submitted data for model improvement. Write `none` only when nothing applies.
+2. **`Evidence:`** — only checks that ran, each with its command and observed result: `opencode --version`, the model chosen from `opencode models`, the last `status()` line (`status=`, `exit=`, `bytes=`), `git status --porcelain` when the working directory is a git repository, and the Phase 6 Step 4 `cleanup=` line, copied whole. When the user asked to keep the log, add its path, its `du -h` size and that reason. Never list a check that did not run.
+3. **`Uncertainty:`** — what is unknown or untested, labeled apart from verified facts. The skill never reviews or tests opencode's changes, so `exit=0` and a list of changed files prove that opencode finished and touched those files, not that the change is correct. Mark the file list as opencode's own claim when no `git status --porcelain` ran. Note that free models on OpenCode Zen may use the submitted data for model improvement. When the `cleanup=` line says opencode had already exited, add that helper processes (LSP, MCP, node) which outlived opencode were not checked. Write `none` only when nothing applies.
 4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` Pending approvals include: retrying with the next free model, keeping a stalled run alive, and installing or repairing opencode. Name any other remaining user action on its own line, such as reviewing the changed files before committing them. Name each other `opencode run` process Phase 6 Step 2 listed, with its pid, as one this run did not stop. Also name the leftovers of killed sessions that this block lists, with their size (it skips a run whose pid is still alive), and delete exactly those files only on the user's yes:
 
    ```bash
@@ -32,8 +32,8 @@ Evidence:
   model: opencode/deepseek-v4-flash-free (user accepted the default)
   last poll: status=done exit=0 bytes=7982
   git status --porcelain: M utils/http.py, M tests/test_http.py
-  cleanup: cleanup=complete
-Uncertainty: The changes were not reviewed or tested by this skill; exit 0 shows only that opencode finished.
+  cleanup: cleanup=complete (opencode had already exited; nothing to stop)
+Uncertainty: The changes were not reviewed or tested by this skill; exit 0 shows only that opencode finished. Helper processes that outlived opencode were not checked.
 Decision: No approval needed.
   Remaining action: review the diff and run the tests before committing.
 ```

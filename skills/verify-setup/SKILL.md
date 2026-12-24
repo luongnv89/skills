@@ -68,6 +68,7 @@ If `origin` is missing, HEAD is detached, or the pull, rebase or stash pop fails
 2. Save `git status --porcelain --untracked-files=all` as the **pre-sync list**. Those paths hold the user's own work: never edit, stage or commit them.
 3. Record the **base**: `git rev-parse HEAD`, and the names already in `.verify/tmp` (`ls -A`), if any: *Clean-up* spares them unless the user approves.
 4. Look for an existing verify skill: `.claude/skills/verify*/SKILL.md`, `.agents/skills/verify*/SKILL.md`. If one exists, this run updates it (the plan shows the diff) instead of adding a second one. For "stress-test our verify skill", go to Step 3 with a plan that lists only its commands, `.verify/.gitignore` and what earlier runs left under `.verify/` (default No), then Steps 5 and 7.
+
 ### Step 1: Detect the app and its commands
 
 Follow `references/detection.md`:

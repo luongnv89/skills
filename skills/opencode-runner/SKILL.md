@@ -182,16 +182,16 @@ When `status=done`:
 
 ## Phase 6: Cleanup (mandatory)
 
-Every execution — success, failure, error, or timeout — must end with cleanup. opencode spawns child processes (LSP servers, MCP servers, node workers) that persist after the main process exits.
-### Step 1: Kill the opencode process tree
+Every execution must end with cleanup.
 
-The pidfile is the ownership record:
+### Step 1: Kill the opencode process tree
 
 ```bash
 RUN=/tmp/opencode-run-1234567890   # paste the run= value Phase 4 printed
 pid=$(cat "$RUN.pid" 2>/dev/null); pids=""
 tree() { echo "$1"; for c in $(pgrep -P "$1"); do tree "$c"; done; }
-if [ -n "$pid" ] && [ ! -e "$RUN.exit" ]; then   # .exit: already finished, pid reusable
+if [ -e "$RUN.exit" ]; then pids=exited   # finished: its pid may be reused
+elif [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
   pids=$(tree "$pid")   # listed before any parent dies
   echo "$pids" | xargs kill 2>/dev/null
   sleep 2
@@ -217,9 +217,16 @@ If the user asked to keep the log (Phase 5, *On completion* item 4), drop `"$RUN
 
 ### Step 4: Confirm cleanup
 
-1. Run `ps -p "<Step 1 pids>" >/dev/null 2>&1 && echo cleanup=incomplete || echo cleanup=complete`.
-2. If it prints `cleanup=complete`, report: **Cleanup complete** — no process of this run remains.
-3. If it prints `cleanup=incomplete`, warn: **Warning:** processes of this run are still running. Name their pids for a manual `kill -9`.
+```bash
+case "<Step 1 pids>" in
+  exited) echo "cleanup=complete (opencode had already exited; nothing to stop)" ;;
+  "") echo "cleanup=incomplete (wrapper gone; opencode may still run)" ;;
+  *) ps -p "<Step 1 pids>" >/dev/null && echo cleanup=incomplete || echo cleanup=complete ;;
+esac
+```
+
+1. `cleanup=complete`: report **Cleanup complete** — every process Step 1 listed has stopped. After `exited`, claim no check: say under `Uncertainty:` that helper processes which outlived opencode were not checked.
+2. `cleanup=incomplete`: warn, and name the surviving pids for a manual `kill -9`. With no pid, point to Step 2's list.
 
 ## Final Report
 
@@ -227,7 +234,7 @@ After Phase 6, print one final report in concise text, in this order: `Result:` 
 
 ## Expected Output
 
-See `references/expected-output.md` for the full set of example blocks the user should see at each phase (model picker, confirmation summary, low-token progress polls, cleanup confirmation). On error or timeout, the cleanup confirmation still runs. Final report examples: `references/final-report.md`.
+See `references/expected-output.md` for the example blocks of each phase (model picker, confirmation summary, low-token progress polls, cleanup confirmation).
 
 ---
 

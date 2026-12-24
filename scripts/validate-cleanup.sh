@@ -7,6 +7,9 @@
 # run's own folder and nothing else: a sibling folder, a nested path, a symlink, a
 # folder with another name, the temp directory itself, a missing or an empty path
 # all have to survive. Every block runs in bash, and in zsh when it is installed.
+#
+# A block runs only after it matched the template below word for word (its glob, its
+# indentation and the placeholder aside), so an edited block fails without running.
 # Usage: scripts/validate-cleanup.sh   (no arguments; exit 1 on any failure)
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -17,6 +20,18 @@ shells=(bash)
 if command -v zsh >/dev/null 2>&1; then shells+=(zsh); fi
 
 fail() { echo "FAIL $1" >&2; echo x >>"$work/failures"; }
+
+# The one clean-up block. @NAME@ is the last part of the glob, @PARENT@ the part before
+# it with a leading "/" (empty when the run folder sits directly in the temp directory).
+cat >"$work/template.sh" <<'EOF'
+tmp="$(cd -- "${TMPDIR:-/tmp}@PARENT@" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/@NAME@) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name '@NAME@' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+EOF
 
 # One file per block: block-<n>.sh, with its source file in block-<n>.src.
 count=0
@@ -41,8 +56,8 @@ done < <(git grep --untracked -l '# clean-up: ' -- 'skills/*.md')
 
 if [ "$count" -eq 0 ]; then echo "validate-cleanup: no clean-up block found" >&2; exit 1; fi
 
-# Every block runs behind this rm: a wrong check must fail the test, never delete a
-# real file. "du" on a real folder is skipped too.
+# A second guard behind the template match: this rm refuses every path outside the
+# fixture, so a wrong template fails the test. "du" on a real folder is skipped too.
 sandbox="$(cd "$work" && pwd -P)"
 cat >"$work/shim.sh" <<'EOF'
 rm() {
@@ -73,14 +88,21 @@ run_block() {
 
 # check_block <n>: runs in its own subshell and folder, so the blocks run in parallel.
 check_block() {
-  local block="$work/block-$1.sh" src glob shell name t own other parent bad before out gone
+  local block="$work/block-$1.sh" src glob indent parent shell name t own other bad before out gone
   lab="$work/lab-$1"; mkdir "$lab"
   src="$(cat "$work/block-$1.src")"
   glob="$(sed -n '1s/^[[:space:]]*# clean-up: //p' "$block")"
   case "$glob" in
-    /* | *..* | '*'* | */'*'*/* | '') fail "$src: unsafe glob '$glob'"; return ;;
+    /* | *..* | '*'* | */'*'*/* | '' | *[!A-Za-z0-9._*/-]*) fail "$src: unsafe glob '$glob'"; return ;;
   esac
-  if ! sed -n '2p' "$block" | grep -q 'run_dir="<'; then fail "$src: line 2 must set run_dir to a placeholder"; return; fi
+  if ! sed -n '2p' "$block" | grep -qE '^[[:space:]]*run_dir="<[^"$`]*>"$'; then fail "$src: line 2 must set run_dir to a placeholder"; return; fi
+  indent="$(sed -n '1s/^\([[:space:]]*\).*/\1/p' "$block")"
+  parent="${glob%/*}"; if [ "$parent" = "$glob" ]; then parent=""; else parent="/$parent"; fi
+  sed -e "s|@NAME@|${glob##*/}|g" -e "s|@PARENT@|$parent|g" "$work/template.sh" >"$lab/want.sh"
+  sed -e '1,2d' -e "s/^$indent//" "$block" >"$lab/got.sh"
+  if ! diff "$lab/want.sh" "$lab/got.sh" >"$lab/diff"; then
+    fail "$src: the '$glob' block differs from the template, not run: $(cat "$lab/diff")"; return
+  fi
   for shell in "${shells[@]}"; do
     name="$src ($shell)"
     t="$lab/tmp dir"
@@ -114,8 +136,9 @@ check_block() {
       fail "$name: deleted more than its own folder"
     case "$out" in *other2*) fail "$name: listed a folder used in the last day" ;; esac
 
-    # An idle leftover is listed and kept ("-ctime -0" makes every folder idle).
-    sed 's/-ctime -1 /-ctime -0 /' "$block" >"$lab/idle.sh"
+    # An idle leftover is listed and kept: with a test that matches nothing, every
+    # folder is idle ("-ctime -0" is not portable: GNU find still matches new files).
+    sed 's/-ctime -1 /-name no-such-name /' "$block" >"$lab/idle.sh"
     out="$(run_block "$shell" "$lab/idle.sh" "$t" "$own")"
     case "$out" in *other2*) ;; *) fail "$name: did not list an idle leftover" ;; esac
     [ -e "$other/f" ] || fail "$name: deleted an idle leftover without asking"
