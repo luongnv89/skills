@@ -1,23 +1,27 @@
 ---
 name: test-coverage
-description: "Generate unit tests for untested branches and edge cases. Use when coverage is low, CI flags gaps, or a release needs hardening. Not for integration/E2E suites, framework migrations, or fixing production bugs."
+description: "Generate unit tests for untested branches and edge cases, or purge useless, slow and flaky tests from a suite. Use when coverage is low, CI flags gaps, or tests are junk. Not for integration/E2E suites, framework migrations, or production bugs."
 license: MIT
 metadata:
-  version: 1.11.1
+  version: 1.12.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "low"
 ---
 
 # Test Coverage Expander
 
-Expand unit test coverage by targeting untested branches and edge cases.
+Expand unit test coverage by targeting untested branches and edge cases, or purge the tests that protect nothing.
+
+## Modes
+
+- **expand** (default): this file.
+- **purge**: only when the user asks to remove, trim or clean up tests ("half of these tests are junk"). Do Repo Sync and Step 0, then follow `references/test-purge.md` instead of Steps 1–4. The read-only rule for pre-existing tests and the Acceptance Criteria below are expand mode's; purge changes only tests on a list the user approved.
 
 ## When to Use
 
-- User asks to "increase test coverage", "add more tests", "expand unit tests", or "cover edge cases"
+- User asks to "increase test coverage", "add more tests" or "cover edge cases"
 - CI reports low coverage
-- A code review flags untested error paths or boundary conditions
-- An existing suite needs its gaps filled before a release
+- A review flags untested error paths or boundaries
 
 ## Stack (detect before Step 1 of Workflow)
 
@@ -144,30 +148,21 @@ A run passes when **all** of the following are true:
 - [ ] The full test suite passes locally before committing (`npm test`, `pytest`, `go test ./...`, etc.), judged per test (`references/unit-test-quality.md` → *Reading a test result*), apart from a pre-existing test shown flaky at the base and named under `Decision:`, and the new tests pass when run on their own, twice.
 - [ ] A new test that exposed a suspected bug is left out of the commit and reported under `Decision:`. No assertion was loosened to match the code.
 - [ ] All new tests live on a feature branch (e.g., `feat/test-coverage`), never on `main`/`master`.
-- [ ] Commit message records the before/after coverage percentages and the files newly covered.
-- [ ] The commit holds only files this run wrote, staged by explicit path.
+- [ ] The commit holds only files this run wrote, staged by explicit path, and its message records the before/after coverage and the files newly covered.
 
 If any item fails, the final report says `PARTIAL` or `BLOCKED` and names the reason.
 
-The final report must also be understandable:
-
-- The first line gives `COMPLETE`, `PARTIAL` or `BLOCKED` and the reason.
-- `Evidence:` (commands run and their observed totals) is separate from `Uncertainty:` (assumptions and unchecked behavior).
-- Each coverage number, total or per file, traces to a command output.
-- `Decision:` names the approval needed or says `No approval needed`, and names any remaining user action.
-
-Without reviewer feedback, human understanding of the report stays unconfirmed.
+Each coverage number in the final report traces to a command output. Without reviewer feedback, human understanding of the report stays unconfirmed.
 
 ## Edge Cases
 
 - **No test framework detected**: Check the Stack manifests for test dependencies; if none is found, ask the user which framework to use before writing tests.
 - **Coverage tool not installed**: If the coverage command fails because the tool is missing, install it as a dev dependency (`pytest-cov`, `nyc`, `cargo tarpaulin`, etc.) and rerun the command once. If it fails again, stop and report `BLOCKED` with the error output.
 - **Existing tests are already failing**: If the Step 1 baseline run reports failing tests, do not write new tests. Run the baseline once more, as diagnosis only, to tell a flaky test from a hard failure. Either way, stop and report `BLOCKED` with the failing tests' names, and put each one's visible cause under `Decision:`. Never add a retry to make the baseline pass.
-- **Only trivial code is uncovered**: If every Step 2 gap is trivial code, add no tests. Report `COMPLETE` with the baseline as evidence and list the skipped files under `Uncertainty:`.
-- **100% coverage already reached**: If the Step 1 baseline is 100%, add no tests. Report `COMPLETE` with the baseline as evidence.
+- **100% baseline, or only trivial code is uncovered**: Add no tests. Report `COMPLETE` with the baseline as evidence and list skipped files under `Uncertainty:`.
 - **Generated code or vendored files in coverage report**: Leave auto-generated and third-party paths (e.g., `node_modules/`, `vendor/`, `dist/`, `build/`, files with a generated-code header) out of the Step 2 gap list, and list them under `Uncertainty:`.
 - **Async / concurrent code paths**: Use the framework's async test utilities (for example `unittest.IsolatedAsyncioTestCase`, `pytest-asyncio` if installed, or Jest fake timers). Never use a bare sync wrapper, and never `sleep()` to wait for async work.
-- **Code reads the clock, randomness, or global state directly**: Patch it with a tool the test framework ships: pytest `monkeypatch` on the name the module under test imports, `jest.spyOn` or `vi.spyOn`, or Jest or Vitest fake timers for time, restored as the *Integrity check* says. If no such tool reaches it, do not refactor production code to add a seam. Leave that gap untested and list it under `Uncertainty:`.
+- **Code reads the clock, randomness, or global state directly**: Patch it with a tool the test framework ships: pytest `monkeypatch` on the name the module under test imports, `jest.spyOn` or `vi.spyOn`, or Jest or Vitest fake timers for time, restored as the *Integrity check* says. If no such tool reaches it, do not refactor production code to add a seam. List that gap under `Uncertainty:`.
 
 ## Step Completion Reports
 
@@ -184,8 +179,6 @@ After each major step, print:
   ____________________________
   Result:             PASS | FAIL | PARTIAL
 ```
-
-Adapt the check names to the step. Use `√` for pass, `×` for fail, and `—` for context.
 
 **Branch Setup phase checks:** `Feature branch created`, `Base recorded`, `Base coverage measured`
 

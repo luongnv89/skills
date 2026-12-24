@@ -63,6 +63,9 @@ Get-Command winget, git, node, python, py -ErrorAction SilentlyContinue
 has nothing to do and self-skips. `findings` is sorted high → medium → low; each `fix_ref` points at a
 heading in `optimize.md`.
 
+The `agents` findings (`claude-history-short`, `codex-history-off`, `gemini-history-short`) read one setting from
+each agent's own config file and never open a transcript. An agent with no config directory gets no finding.
+
 The script never writes, never reaches the network, and exits 0 even when probes fail — a probe that
 errors contributes nothing rather than aborting the report.
 

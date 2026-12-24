@@ -16,6 +16,7 @@ corrects it, use the correction and do not ask again.
 | sweep | Prerequisites, 1, 3, 5, 6, 7 | 2, 4 |
 | report-only | Prerequisites, 1, Step 5 up to the table, Step 6 list | 2, 3, 4, Step 5 deletes, 7 |
 | drill-down | Prerequisites, 1, Step 6 for the named branch | 2, 3, 4, 5, 7 |
+| backlog | Inside a repository, then `backlog.md` | 1–7: leave them out of the report |
 
 - **Skipped-phase residue.** In a sweep run on a dirty tree, Step 7 still runs `git status
   --porcelain`. Report the entries as `Working tree: 3 entries — skipped by user`. They do not
@@ -37,6 +38,7 @@ corrects it, use the correction and do not ask again.
 |---|---|---|---|
 | full, review, ignore, sweep | on `main`, status clean (in-scope entries), no unprotected merged ref left (sweep and full) | residue inside the scope, each item with its reason | prerequisite, Step 3, or an error |
 | report-only | table and unmerged list produced; no ref or file changed | none (a check that could not run, such as a failed `gh pr list`, goes under `Unverified:`) | prerequisite or fetch failure |
+| backlog | every approved item closed, or skipped for new activity | something not approved, failed or not reviewed | no `gh` login, or no permission to close items |
 | drill-down | the chosen plan ran and its last check printed the expected result, or Keep | the plan stopped part-way (e.g. archive pushed, delete rejected as `stale info`) | prerequisite, protected branch, or an error |
 
 PARTIAL triggers and their report wording:

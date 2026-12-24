@@ -85,8 +85,10 @@ Print the formula in the report.
 
 ## Stop condition
 
-Stop when the overall speedup reaches the target, or when every hotspot above 5% of the remaining
-time was attempted with each applicable lever. Before stopping below target, run the *what would it
+The profile work stops when the overall speedup reaches the target, or when every hotspot above 5% of
+the remaining time was attempted with each applicable lever. With the target missed, or
+when the user asked for a win hunt or lower cost, then run the win hunt (`references/win-hunt.md`) until two
+rounds in a row find nothing. Before stopping below target, run the *what would it
 take* pass (`references/ambition.md`). For each hotspot left, Blockers gives its share, what was
 tried and the concrete reason, for example: "62% is network wait at `client.py:88`; requests are
 already batched; one round trip per call remains".

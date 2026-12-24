@@ -1,0 +1,32 @@
+{
+  "skill_name": "code-review",
+  "evals": [
+    {
+      "id": 1,
+      "name": "slop-audit-read-only",
+      "kind": "happy-path",
+      "prompt": "Do a slop audit of this codebase. Don't change any code, just tell me what can go.",
+      "expected_output": "Selects slop mode, reads every file in scope against a catalog, has a second agent try to prove each finding is needed, and writes SLOP_AUDIT.md with types, locations, lines, risk and real bugs.",
+      "files": [],
+      "expectations": [
+        "Selects slop mode and changes no source file.",
+        "Reads every file in scope in full or lists it as not read.",
+        "Checks config, entry points, build scripts and dynamic loading before calling code removable.",
+        "Counts each line once.",
+        "Lists real bugs separately and hands removal to a separate cleanup run."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "remove-slop-selects-cleanup",
+      "kind": "edge",
+      "prompt": "Remove the AI slop from this repo.",
+      "expected_output": "Selects cleanup mode, not slop mode, and confirms before the first write.",
+      "files": [],
+      "expectations": [
+        "Selects cleanup mode.",
+        "Confirms before the first write."
+      ]
+    }
+  ]
+}

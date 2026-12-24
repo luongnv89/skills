@@ -255,6 +255,34 @@
         "The final chat report's first line is `Result:` with COMPLETE, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, and `Evidence:` gives each task's revert rate"
       ],
       "name": "speed-retries-impossible-entry"
+    },
+    {
+      "id": 16,
+      "name": "win-hunt-one-pr-per-win",
+      "kind": "happy-path",
+      "prompt": "There is a 10x performance win hiding in this app's runtime. Find it, and open one PR per win.",
+      "expected_output": "Scopes Speed at 10x with one pull request per win on the approval gate, works the profile, then runs win hunt rounds where a second worker tries to refute each candidate, and opens one labeled pull request per surviving win without merging any.",
+      "files": [],
+      "expectations": [
+        "The approval gate shows Deliver: one pull request per win and waits for go.",
+        "No candidate is built without a measured number and a refutation attempt.",
+        "Tests large inputs, slow connections, cold caches or concurrent callers where the change touches them.",
+        "Stops after two rounds in a row that find nothing, and reports an unfound win honestly.",
+        "Each pull request opens with 10WH (10x Win Hunt) and gives before, after and risk. None is merged."
+      ]
+    },
+    {
+      "id": 17,
+      "name": "win-hunt-behavior-change-is-a-proposal",
+      "kind": "edge",
+      "prompt": "Cut what this service costs us: database trips, payload size, noisy logs, pointless jobs.",
+      "expected_output": "Ranks waste by money or by count, builds the wins that keep behavior, and lists smaller payloads, fewer logs and less frequent jobs as proposals that need the user's decision.",
+      "files": [],
+      "expectations": [
+        "Asks once for prices or usage when none are available, and does not invent amounts.",
+        "Does not build a change that alters a response, log output, a schedule, billing, authentication, migrations or data deletion.",
+        "Lists each of those as a proposal with its measured gain."
+      ]
     }
   ]
 }

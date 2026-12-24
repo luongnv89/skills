@@ -66,7 +66,10 @@ the gate. Never download a tool on the fly: use `npx --no-install`, never bare `
   stop conditions and the Summary's Goal column.
 - **Directory.** If the user limits the run to a directory or package, every task stays inside it,
   every `loc` call adds `--path <dir>`, and the suite is still the whole test command of record.
-- **Wrong skill.** A request about one function or endpoint, a Dockerfile, CI, or a cloud bill is not
+- **Cost.** "This costs too much to run" scopes Speed, with the win hunt ranking by money
+  (`references/win-hunt.md` → *Waste that costs money*). Changing a cloud plan or a provider's settings
+  does not belong here.
+- **Wrong skill.** A request about one function or endpoint, a Dockerfile or CI is not
   a codebase optimization. Say which kind of help fits instead, and stop before the gate.
 
 ## RUN_DIR
@@ -139,8 +142,9 @@ Print this message with every field filled in, then wait. Never start Step 3 wit
 
 ```text
 codebase-optimizer: approval needed before any change
-Repo:       <path> @ <short sha> on <branch>; work branch optimize/<YYYY-MM-DD>, never pushed
+Repo:       <path> @ <short sha> on <branch>; work branch optimize/<YYYY-MM-DD>, never pushed itself
 Scope:      <targets with their numbers, e.g. speed 100x · non-test lines -50% · a property test per fixed bug · invariants proved or refuted>; directory <all | dir>
+Deliver:    <one work branch, not pushed | one pull request per win: "go" also approves pushing those branches (references/win-hunt.md)>
 Suite:      <test command>, about <duration> per run; it runs twice now and once after every change
 So far:     <N> non-test lines (rule <hash>; excluded source dirs: <loc's excluded_source_dirs>) · <M> bug-fix candidates (<K> likely bugs, <S> check-squash)
 Will add:   <each dev dependency, the bench/ harness, verification/ files>, each in its own commit

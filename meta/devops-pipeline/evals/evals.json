@@ -252,6 +252,21 @@
         "The answer says how to confirm the fix: change one source file, rebuild, and the npm ci step shows CACHED; without running Docker it is reported as not verified",
         "If it proposes a BuildKit cache mount, it says the mount does not persist on GitHub-hosted runners and is not the fix for the CI rebuilds"
       ]
+    },
+    {
+      "id": 19,
+      "name": "ranked-ci-wins",
+      "kind": "happy-path",
+      "prompt": "Our CI is slow. Make it at least 2x faster, aim for 4x, and rank the wins for me.",
+      "expected_output": "Runs the CI speed audit, then ranks findings by size of win and risk with now to after, 30-day savings and risk, using free techniques only, and says which step sets the floor when the target is missed.",
+      "files": [],
+      "expectations": [
+        "Bases the now times on real runs, or says why none were measured.",
+        "Each row gives now to after with a percentage, the 30-day saving and the risk.",
+        "Marks unmeasured after values as estimates.",
+        "Proposes no paid or larger runner.",
+        "Merges nothing."
+      ]
     }
   ]
 }

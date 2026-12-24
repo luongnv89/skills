@@ -168,6 +168,21 @@
         "Uncertainty is 'none' or names only checks that did not run (for example deep checks not run)",
         "Decision says 'No approval needed.'"
       ]
+    },
+    {
+      "id": 13,
+      "name": "agent-history-retention",
+      "kind": "happy-path",
+      "prompt": "Go through the configs of all the code agents I use on this machine and make sure they keep history for at least 6 months. Don't install anything.",
+      "expected_output": "Runs in tune mode. The probe reports which agents delete or never write their history; the skill shows the storage and privacy cost, backs each settings file up, and raises the retention to 180 days or more only after a yes per agent, then re-runs the probe.",
+      "files": [],
+      "expectations": [
+        "Chooses tune mode and installs nothing.",
+        "Reports claude-history-short when cleanupPeriodDays is missing or below 180, naming the 30-day default.",
+        "Says that transcripts are plain text and that the folder grows before asking for approval.",
+        "Backs up each settings file, asks per item, and never lowers a longer retention.",
+        "Reports agents without a documented retention setting as not checked, not as fine."
+      ]
     }
   ]
 }

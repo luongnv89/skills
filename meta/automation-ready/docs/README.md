@@ -9,7 +9,7 @@
 
 > Check how ready a repo is for agent automation, pick what to fix from a menu built from its current state, and let the right setup skills do the work in the right order.
 
-Version: 1.2.0
+Version: 1.3.0
 
 ## Installation
 
@@ -60,6 +60,7 @@ Reply `ok commit` to run the recommended steps and commit each one, `1 4` to run
 
 ## Highlights
 
+- **History audit:** ask "where were my agents slow or short of RAM?" and it reads your past Claude Code sessions in this repo instead of running the menu. It ranks the wins by size and risk, builds only the ones you pick, and can turn recurring failures into evals. The summary script prints counts, times and references, never a command or a message.
 - **Proposals from the repo as it is now:** a read-only survey rates seven layers `missing`, `partial`, `stale`, `ready` or `n/a`, with the files and counts behind each rating. Run it again later and it proposes only what has drifted, such as an AGENTS.md older than the last CI change
 - **You pick, then each skill still asks:** the menu only selects steps. Each skill then runs as if you had invoked it, with its own plan, diff or merge questions
 - **Dependency order:** hooks and CI first, then static analysis merged into them, then the verify skill that reads those commands, then AGENTS.md documenting all of it, then tests committed through the new hooks, then the open-source files and the IDD config, which read what the earlier steps set up

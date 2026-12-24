@@ -1,30 +1,30 @@
 ---
 name: cleanup-project
-description: "Prepare a git repo before new work: review uncommitted changes, fix .gitignore, delete merged branches, end on clean main, or inspect one branch before deciding. Don't use for dead code, commit-and-push, releases, LICENSE files, or git how-tos."
+description: "Prepare a git repo before new work: review uncommitted changes, fix .gitignore, delete merged branches, end on clean main, or bulk-close useless GitHub issues and PRs. Don't use for dead code, commit-and-push, releases, or triage."
 license: MIT
 metadata:
-  version: 1.1.3
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
 
 # Cleanup Project
 
-Get a repository to a clean foundation before new work: every uncommitted change decided, ignore
-files updated, merged branches deleted locally and on `origin`, and an up-to-date, clean `main`.
+Get a repository clean before new work: every uncommitted change decided, ignore files updated,
+merged branches deleted locally and on `origin`, and an up-to-date, clean `main`.
 
 ## When to use
 
 - "Clean up this repo before I start the next feature."
 - "Delete the branches that are already merged, local and remote."
-- "My working tree is a mess. Help me decide what to keep and get back to main."
+- "My working tree is a mess. Help me get back to main."
 - "Tidy the .gitignore and get rid of stale branches."
+- "Too many open issues and PRs. Close what nobody needs." (`backlog` scope)
 - "Is `spike/llm-cache` worth keeping?" This goes straight to the single-branch drill-down (Step 6).
 
 Don't use it to remove dead code or unused imports (`code-review` mode:cleanup), commit and
-push everything (`auto-push`), cut a release or tag (`cut-release`), or add LICENSE, CONTRIBUTING and other OSS
-files (`oss-ready`). For a git how-to question ("`branch -d` vs `-D`?"), answer it directly and run
-no workflow.
+push everything (`auto-push`), cut a release (`cut-release`), prioritize issues (`/issue-triage`), or
+add OSS files (`oss-ready`). Answer a git how-to question directly and run no workflow.
 
 ## Inputs
 
@@ -44,8 +44,10 @@ no workflow.
 | sweep | "delete the merged branches" | 1, 3, 5, 6, 7 |
 | report-only | "which branches are merged? don't touch anything" | 1, Step 5 up to the table, Step 6 list |
 | drill-down | "is `spike/x` worth keeping?" | 1, then Step 6 drill-down for that branch |
+| backlog | "close the useless issues and PRs" | none: follow `references/backlog.md` |
 
-Step 1 always runs. Steps 3 and 7 run in every scope except report-only and drill-down.
+Backlog closes nothing before one yes to its full plan, and changes no file or branch. In the other
+scopes Step 1 always runs, and Steps 3 and 7 run except in report-only and drill-down.
 Report-only never switches, pulls, discards, or deletes. Residue left by a phase outside the
 scope is reported `— skipped by user` and does not make the run PARTIAL. Per-scope details:
 `references/scopes-and-results.md`.
@@ -243,8 +245,6 @@ Each result applies to the steps in scope (`references/scopes-and-results.md`).
   each item with its reason; join several with `; `.
 - **BLOCKED — stop point**: the run stopped at a prerequisite, at Step 3, or on an error.
 
-A step with nothing to do reports `√ pass (none needed)`.
-
 ## Step Completion Reports
 
 After each step, emit a short `◆ Cleanup (step N of 7 — <name>)` block with one line per check:
@@ -256,8 +256,7 @@ names per step are in `references/scopes-and-results.md`.
 After the per-step blocks, a run ends with a `◆ Cleanup Report` that opens with the result line
 (`Result: PASS | PARTIAL — <reason> | BLOCKED — <stop point>`), then `Verified:`, `Unverified:`,
 `Next:` and the summary fields. Template and field rules: `references/scopes-and-results.md` →
-_Final report fields_. A sample report closes the full worked run in
-`references/example-output.md` → _Step 7 — verify and report_.
+_Final report fields_. Worked run: `references/example-output.md`.
 
 ## Acceptance Criteria
 
@@ -269,18 +268,16 @@ A run is correct when all of these hold:
 - The ignore diff was shown before it was applied; no kept path was ignored.
 - Every deleted branch had recorded merge evidence; `-D` was used only with squash evidence.
 - Destructive steps followed the rules above; protected branches were never deleted.
-- The run ended on `main` with `git status --porcelain` empty and no unprotected merged branch
+- Outside the backlog scope, the run ended on `main` with `git status --porcelain` empty and no unprotected merged branch
   left locally or on `origin`, or it reported PARTIAL or BLOCKED with the reason.
 
 The report must also pass the reader checks in `references/scopes-and-results.md` → _Report
-reader checks_. These are instruction checks. Without reviewer feedback, human understanding of the report stays
-unconfirmed; agent inspection cannot confirm it.
+reader checks_. Human understanding of the report stays unconfirmed.
 
 ## Edge Cases
 
-- **Local-only branch.** No remote delete; the table shows `local`.
 - **Archive with differing tips.** See `references/action-plans.md` D before the lease delete.
-- **User declines everything.** Change nothing and print the report as PARTIAL.
+- **User declines everything.** Change nothing; report PARTIAL.
 
 ## Notes
 

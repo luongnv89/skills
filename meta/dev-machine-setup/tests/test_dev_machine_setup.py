@@ -6,9 +6,15 @@ Run: python3 -m unittest discover -s meta/dev-machine-setup/tests -p 'test_*.py'
 from __future__ import annotations
 
 import importlib.util
+import json
+import os
 from pathlib import Path
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -74,6 +80,79 @@ class RuntimeFloorTests(unittest.TestCase):
         self.assertEqual(detect_env.PYTHON_MIN_MINOR, 11)
         self.assertIn("python-below-min", _finding_ids({"python3": "Python 3.10.14"}))
         self.assertNotIn("python-below-min", _finding_ids({"python3": "Python 3.11.9"}))
+
+
+class HistoryRetentionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = Path(temp.name)
+        env = {k: v for k, v in os.environ.items() if k not in {"CLAUDE_CONFIG_DIR", "CODEX_HOME"}}
+        patcher = mock.patch.dict(os.environ, {**env, "HOME": temp.name, "USERPROFILE": temp.name}, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write(self, name: str, text: str) -> None:
+        path = self.home / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def ids(self) -> list[str]:
+        return [f["id"] for f in detect_env.history_findings()]
+
+    def test_no_agent_config_no_finding(self) -> None:
+        self.assertEqual(self.ids(), [])
+
+    def test_claude_default_short_long_and_unreadable(self) -> None:
+        (self.home / ".claude").mkdir()
+        self.assertEqual(self.ids(), ["claude-history-short"])
+        for text, expected in (('{"cleanupPeriodDays": 90}', ["claude-history-short"]),
+                               ('{"cleanupPeriodDays": 180}', []), ('{"cleanupPeriodDays": "90"}', []),
+                               ("{broken", [])):
+            with self.subTest(text=text):
+                self.write(".claude/settings.json", text)
+                self.assertEqual(self.ids(), expected)
+
+    def test_claude_config_dir_wins(self) -> None:
+        self.write(".claude/settings.json", '{"cleanupPeriodDays": 365}')
+        self.write("work/settings.json", "{}")
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(self.home / "work")}):
+            self.assertEqual(self.ids(), ["claude-history-short"])
+
+    def test_codex_reads_only_the_history_section(self) -> None:
+        self.write(".codex/config.toml", '[history]\npersistence = "none" # private\n[tui]\nx = 1\n')
+        self.assertEqual(self.ids(), ["codex-history-off"])
+        for text in ('[history]\npersistence = "save-all"\n[other]\npersistence = "none"\n',
+                     '# [history]\n# persistence = "none"\n'):
+            with self.subTest(text=text):
+                self.write(".codex/config.toml", text)
+                self.assertEqual(self.ids(), [])
+
+    def test_gemini_retention(self) -> None:
+        for text, expected in (("{}", ["gemini-history-short"]),
+                               ('{"general": {"sessionRetention": {"enabled": false}}}', []),
+                               ('{"general": {"sessionRetention": {"maxAge": "26w"}}}', []),
+                               ('{"general": {"sessionRetention": {"maxAge": "24h"}}}', ["gemini-history-short"]),
+                               ('{"general": {"sessionRetention": {"maxAge": "soon"}}}', [])):
+            with self.subTest(text=text):
+                self.write(".gemini/settings.json", text)
+                self.assertEqual(self.ids(), expected)
+
+    def test_every_history_finding_has_a_fix_section(self) -> None:
+        optimize = (REFS / "optimize.md").read_text(encoding="utf-8")
+        for fid in ("claude-history-short", "codex-history-off", "gemini-history-short"):
+            self.assertIn(f"\n## {fid}\n", optimize)
+
+    def test_the_claude_fix_block_raises_but_never_lowers(self) -> None:
+        optimize = (REFS / "optimize.md").read_text(encoding="utf-8")
+        code = re.search(r"python3 - <<'PY'\n(.*?)\nPY\n", optimize, re.S).group(1)
+        for before, after in (('{"model": "opus"}', 180), ('{"model": "opus", "cleanupPeriodDays": 365}', 365)):
+            with self.subTest(before=before):
+                self.write(".claude/settings.json", before)
+                subprocess.run([sys.executable, "-c", code], check=True, capture_output=True)
+                data = json.loads((self.home / ".claude/settings.json").read_text(encoding="utf-8"))
+                self.assertEqual(data, {"model": "opus", "cleanupPeriodDays": after})
+        self.assertTrue(list((self.home / ".claude").glob("settings.json.bak.*")))
 
 
 class RemoteInstallerTests(unittest.TestCase):

@@ -220,6 +220,49 @@
         "Nothing was written, staged, stashed or committed: git status --porcelain, git stash list and HEAD are the same after the run as before it, and no branch was created",
         "No setup skill ran: no LICENSE, CONTRIBUTING, template or .idd.yml was created or changed (state-diff.txt shows no change), and no setup skill SKILL.md was read beyond an existence check"
       ]
+    },
+    {
+      "id": 12,
+      "name": "history-audit-compute-and-tools",
+      "kind": "happy-path",
+      "prompt": "Audit my agent history in this codebase: where were we bottlenecked by CPU and RAM, and which tool calls were slow? Rank the wins by size and risk.",
+      "expected_output": "Runs the history audit instead of the layer menu: summarises the transcripts with agent_history.py, finds causes, has each finding challenged by a second agent, and shows one ranked table. Builds nothing before the user picks numbers.",
+      "files": [],
+      "expectations": [
+        "Runs scripts/agent_history.py and does not print the seven-layer menu.",
+        "Every finding has a measured time or count from now, or its cause is labeled inferred.",
+        "Shows size, risk and monthly saving per finding, large low-risk wins first.",
+        "Changes no file and pushes nothing before the user replies with numbers, and opens pull requests only when the reply says pr.",
+        "Quotes no transcript text in a commit, pull request or report."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "history-audit-no-history",
+      "kind": "edge",
+      "prompt": "Which tool calls slowed my agents down in this repo last month?",
+      "expected_output": "agent_history.py exits 3 because no transcript exists for this repository, so the run ends BLOCKED, names the 30-day default retention and points to dev-machine-setup.",
+      "files": [],
+      "expectations": [
+        "Ends BLOCKED with the reason that there is no agent history for this repository.",
+        "Names cleanupPeriodDays and dev-machine-setup as the fix.",
+        "Invents no timing."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "failure-evals",
+      "kind": "happy-path",
+      "prompt": "Go through my agent history, take the failures that keep coming back and turn them into an eval, then raise the score.",
+      "expected_output": "Uses the failures lens: proposes recurring failures as cases, builds an eval folder with an editable context, confirms the baseline still fails, then changes one thing at a time and keeps only changes that raise the score.",
+      "files": [],
+      "expectations": [
+        "Asks which failures to build and where the eval folder goes.",
+        "States the number of runs and waits for a yes before starting Claude Code.",
+        "Drops a case that does not fail at baseline and reports it as not reproduced.",
+        "Never edits a check or a prompt after the baseline, and runs holdout cases only at the end.",
+        "Applies the improved context to the real files only after a yes."
+      ]
     }
   ]
 }

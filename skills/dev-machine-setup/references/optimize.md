@@ -344,6 +344,73 @@ head -n1 ~/.config/starship.toml
 ls ~/.config/starship.toml.bak.*
 ```
 
+## claude-history-short
+
+**mutating** (edits a settings file that already works). Claude Code deletes transcripts older than
+`cleanupPeriodDays` when a session starts, 30 days by default, without a message. Past sessions are what an
+audit of slow tool calls, repeated failures or flaky tests reads, so 180 days or more is worth keeping.
+
+Say both costs before asking: transcripts are plain text and hold prompts, file contents and command output,
+and the folder grows. Show its size first:
+
+```bash
+du -sh "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects"
+```
+
+Set 180 days (backs the file up; never lowers a longer period):
+
+```bash
+python3 - <<'PY'
+import json, os, shutil, time
+path = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "settings.json")
+data = {}
+if os.path.exists(path):
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    backup = path + ".bak." + time.strftime("%Y%m%d%H%M%S")
+    shutil.copy2(path, backup)
+    print("backup:", backup)
+data["cleanupPeriodDays"] = max(180, data.get("cleanupPeriodDays", 30))
+with open(path, "w", encoding="utf-8") as fh:
+    json.dump(data, fh, indent=2)
+    fh.write("\n")
+print(path, "cleanupPeriodDays =", data["cleanupPeriodDays"])
+PY
+```
+
+- The minimum is `1`; `0` fails validation. What was already deleted does not come back.
+- **Several profiles:** the probe checks `$CLAUDE_CONFIG_DIR`, or `~/.claude` when it is unset. For each other
+  profile the user names, run the block with `CLAUDE_CONFIG_DIR` set to it.
+- **Several machines:** this is a per-machine setting. List the machines the user names and give them the block
+  to run on each one, or run this skill there. Never copy a whole `settings.json` between machines.
+- A project, local or managed settings file that also sets the key overrides this one. Name it if you find one.
+
+Verify: re-run `detect_env.py`; the finding is gone.
+
+## codex-history-off
+
+**mutating.** `[history] persistence = "none"` stops Codex from writing `history.jsonl`. Someone may have chosen
+that for privacy, so ask why before proposing a change. To keep history, back up the file, then set the line under
+`[history]` to `persistence = "save-all"` (the default):
+
+```bash
+config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+cp "$config" "$config.bak.$(date +%Y%m%d%H%M%S)"
+grep -n -A4 '^\[history\]' "$config"
+```
+
+`max_bytes` in the same section drops the oldest entries once the file is larger. Mention it when it is set.
+
+## gemini-history-short
+
+**mutating.** Gemini CLI deletes chats after 30 days by default. In `~/.gemini/settings.json`, set
+`general.sessionRetention.maxAge` to `"180d"`, after a backup, and keep every other key. `maxCount` in the same
+object also deletes chats, whatever their age: name it when it is set.
+
+**Other agents.** The probe checks only settings their vendors document. Antigravity documents `historySize`,
+which counts prompt entries and not days (`-1` keeps all of them). No documented age limit was found for OpenCode
+or Pi. Report these as `not checked`, never as fine.
+
 ## no-sudo
 
 **not fixable from here.** Report it. Only user-level installs are possible: `uv`, `nvm`, npm with a

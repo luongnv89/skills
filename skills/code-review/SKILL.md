@@ -1,11 +1,11 @@
 ---
 name: code-review
-description: "Review or improve code in four modes: bug/security review (default), performance, clean-code audit, slop cleanup (mode:review|perf|clean|cleanup). Don't use for features, tests (test-coverage) or a full comment audit (comment-audit)."
+description: "Review or improve code in five modes: bug/security review (default), performance, clean-code audit, slop audit, slop cleanup (mode:review|perf|clean|slop|cleanup). Don't use for features, tests (test-coverage) or comment audits (comment-audit)."
 license: MIT
 metadata:
-  version: 2.11.1
+  version: 2.12.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
-  architecture: "router (4 modes, each a self-contained workflow in references/)"
+  architecture: "router (5 modes, each a self-contained workflow in references/)"
   effort: "high"
 ---
 
@@ -22,11 +22,12 @@ mode you need — this protects the agent's context budget.
 | **review** (default) | find bugs, security holes, quality issues, or weakened tests and gates in a diff/PR | read-only | prioritized findings, each introduced or pre-existing | `references/review-mode.md` |
 | **perf** | make code faster — bottlenecks, leaks, algorithmic waste | read-only | performance findings report | `references/perf-mode.md` |
 | **clean** | audit readability/standards vs the bbv Clean Code cheat sheet | read-only | `CLEAN_CODE_AUDIT.md` | `references/clean-mode.md` |
+| **slop** | know how much AI slop a codebase holds, and what can go, before anything changes | read-only | `SLOP_AUDIT.md` | `references/slop-mode.md` |
 | **cleanup** | actually refactor out AI slop, dead code, duplication, cruft | **WRITES CODE** | modified source files | `references/cleanup-mode.md` |
 
 ## Selecting the mode
 
-1. **Explicit wins.** If the request carries `mode:review|perf|clean|cleanup` (or `--mode <name>`), use it.
+1. **Explicit wins.** If the request carries `mode:review|perf|clean|slop|cleanup` (or `--mode <name>`), use it.
 2. **Otherwise infer** from the request. When one matched phrase sits inside a longer matched
    phrase, only the longer one counts, so "clean code review" is a **clean** phrase only, not also
    a **review** phrase. Phrases that do not overlap all count, whatever their length (step 3).
@@ -34,23 +35,24 @@ mode you need — this protects the agent's context budget.
    - "slow", "faster", "optimize", "bottleneck", "memory leak", "performance" → **perf**
    - "clean code audit" (or "clean-code audit"), "clean code review", "check this against clean code" → **clean**
      (user-invoked only — a bare "readability" or "audit against standards" ask is ambiguous: use step 3)
+   - "slop audit", "find the slop", "how much of this is junk" → **slop**
    - "remove slop", "clean up the codebase", "refactor out cruft / dead code / duplication" → **cleanup**
-3. **No match, or phrases from more than one mode?** Ask which mode, naming the four options. For
+3. **No match, or phrases from more than one mode?** Ask which mode, naming the five options. For
    example, "review and optimize" matches **review** and **perf**, so ask. Use **review** without
    asking only when the request contains a review phrase and no other mode's phrase.
 
-## Safety: cleanup writes code — the other three do not
+## Safety: cleanup writes code — the other four do not
 
-`review`, `perf`, and `clean` are **source-read-only**: they analyze and report without touching
-source files. Review and perf may write only the named report artifact their mode specifies
-(`CODE_REVIEW.md` for review; perf returns its report in the response). During review/perf analysis,
+`review`, `perf`, `clean`, and `slop` are **source-read-only**: they analyze and report without touching
+source files. Review, perf and slop may write only the named report artifact their mode specifies
+(`CODE_REVIEW.md`, `SLOP_AUDIT.md`; perf returns its report in the response). During their analysis,
 they must not otherwise mutate the index, refs, stash, branch, worktree, or remote state.
 `clean` retains its own report-writing and sync contract. `cleanup` **modifies files**. Therefore:
 
 - **Never enter `cleanup` by weak inference.** Run it only when the user explicitly asks to
   refactor / clean up the codebase (or passes `mode:cleanup`). A plain "review my code" must never
   rewrite files — stay in a read-only mode.
-- Review and perf analysis record `git rev-parse HEAD`, `git status`, and local tracking
+- Review, perf and slop analysis record `git rev-parse HEAD`, `git status`, and local tracking
   observations without claiming remote freshness. They do not fetch, stash, pull, rebase,
   checkout/switch, create or delete branches/worktrees, or apply source fixes. A separately
   approved mutation workflow owns its own freshness check and sync gates.
@@ -69,8 +71,8 @@ they must not otherwise mutate the index, refs, stash, branch, worktree, or remo
 
 ## Repo Sync Before Edits (mandatory)
 
-Applies to `clean` (writes `CLEAN_CODE_AUDIT.md`) and `cleanup` (writes source) only. `review` and
-`perf` never sync (see the Safety section). Before the first write in either mode:
+Applies to `clean` (writes `CLEAN_CODE_AUDIT.md`) and `cleanup` (writes source) only. `review`,
+`perf` and `slop` never sync (see the Safety section). Before the first write in either mode:
 
 ```bash
 branch="$(git rev-parse --abbrev-ref HEAD)"
@@ -93,18 +95,19 @@ uses (already colocated under this skill):
 - **review** → `references/review-mode.md` — agents `agents/reviewer.md`, `agents/file-reviewer.md`, `agents/report-assembler.md`; refs `references/subagent-architecture.md`, `references/code-smells.md`
 - **perf** → `references/perf-mode.md` — ref `references/language-checks.md`
 - **clean** → `references/clean-mode.md` — refs `references/clean-code-checklist.md`, `references/tdd-checklist.md`, `references/html-report-guide.md`
+- **slop** → `references/slop-mode.md`
 - **cleanup** → `references/cleanup-mode.md` — the 8 cleaner agents in `agents/` (`deduplicator.md`, `type-consolidator.md`, `unused-code-killer.md`, `circular-dep-untangler.md`, `weak-type-strengthener.md`, `defensive-programming-remover.md`, `legacy-code-remover.md`, `slop-comment-cleaner.md`)
 
 ## Environment Check
 
-If the Agent tool is available, modes that use subagents (**review**, **cleanup**) spawn them per
+If the Agent tool is available, modes that use subagents (**review**, **slop**, **cleanup**) spawn them per
 their workflow — fresh-context validation and parallel work. If it is unavailable (e.g., Claude.ai),
 execute each mode's phases inline (less rigorous, but functional).
 
 ## Chaining modes
 
 Modes compose: a common flow is **clean** (audit → `CLEAN_CODE_AUDIT.md`) then **cleanup** (apply the
-refactors), or **review**/**perf** to find issues before fixing. Run one mode at a time; confirm with
+refactors), **slop** then **cleanup** on the approved groups, or **review**/**perf** to find issues before fixing. Run one mode at a time; confirm with
 the user before switching into the code-writing `cleanup` mode.
 
 ## Prerequisites
@@ -169,7 +172,7 @@ criterion, expected output, required test, or safety guardrail is unresolved.
 
 ## Edge Cases
 
-- Unknown `mode:` value → reject it and list the four valid modes.
+- Unknown `mode:` value → reject it and list the five valid modes.
 - Mixed intents across modes → ask which mode to run first; never merge workflows implicitly.
 - Missing target or inaccessible files → stop and request a concrete scope instead of guessing.
 - Agent tool unavailable → use the selected reference's inline fallback and disclose reduced coverage.
