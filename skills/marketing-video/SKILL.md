@@ -159,7 +159,7 @@ At every end, early stops included, follow `references/production.md` → Clean-
 3. What was checked: `check`, the frame-0 look, the voice listen.
 4. What wasn't checked: real watch time, which only posting shows.
 5. The post copy file.
-6. What clean-up deleted and kept (paths, sizes).
+6. What clean-up deleted and kept (paths, sizes, reasons).
 7. Any decision left: platform label toggles, older leftovers to delete.
 
 ## Step Completion Reports

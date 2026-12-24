@@ -249,7 +249,7 @@ Next:        <remaining user action> | No approval needed
   Ablation:         keep <A|B|C> (A=<s> B=<s> C=<s>, margin <m>); <n> runs, <x> excluded | not run
   Deleted by rule:  <files> | none
   Never opened:     <files> | none
-  Work dir:         <path>, <size> kept, <size> of copies deleted
+  Work dir:         <path>, <size> kept (<why>), <size> of copies deleted
 ```
 
 Field rules and the PARTIAL wording: `references/report-format.md`.

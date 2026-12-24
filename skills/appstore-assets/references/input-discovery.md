@@ -173,7 +173,10 @@ done
 - **Keep** `src/captures/`, a harness under `tool/`, every `.bak-<timestamp>` backup and
   `creative/.kit-outputs.json`. If restoring the simulator failed, skip the block: the
   scratch folder is the only record of its settings.
-- List in the report what you deleted, and each file or folder kept on purpose with its path and size.
+- List in the report what you deleted, and each file or folder kept on purpose with its path, size and
+  reason: captures and a harness (a re-render needs them), a `.bak-<timestamp>` backup (it restores the
+  earlier version), `.kit-outputs.json` (the kit replaces only files it lists) and, after a video render,
+  the lock folder `${APPSTORE_ASSETS_LOCK_DIR:-$HOME/.cache/appstore-assets}` (later renders reuse it).
 - **Older leftovers**: the folders the block lists (one with `sim-*.txt` means an earlier
   run may not have restored its simulator: quote the values), `/tmp/aa-sim-*.txt` from
   before 1.7.0 and idle `aa-chrome-*` folders in the temp directory. Offer them on the

@@ -82,8 +82,8 @@ Decision: Resolve the conflict on the branch or tell me to continue without sync
 - `Uncertainty:` lists each check that could not run and each assumption made where the
   user was silent. Label assumptions as assumptions.
 - `Decision:` names the one action the user must take, or says `No approval needed.`
-  Add each preview folder *Clean-up* kept or listed, with its size
-  (`references/render-inspect.md`). Name a remaining user action (for example, installing a rasterizer when none was
+  Add each preview folder *Clean-up* kept or listed, with its path and size, and why a kept
+  one stays (`references/render-inspect.md`). Name a remaining user action (for example, installing a rasterizer when none was
   found) in the same line after `No approval needed.`, or as the action itself. A
   proposed design-rules line (`references/design-principles.md`, *Design-rules file*)
   goes last on this line, marked optional and quoted with its file; it is never written

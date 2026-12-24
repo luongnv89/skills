@@ -23,7 +23,8 @@ Next step: Review Sprint 1 and Wave 1 tasks before kickoff.
 ```
 Result: PARTIAL. /Users/me/ideas/2026_10_06_habit_tracker_for_nurses/tasks.md regenerated: 4 sprints, 28 tasks.
         Stopped in Phase 8 step 5: user declined the push.
-Evidence: self-test 7/7 passed. Backup: tasks_backup_2026_10_06_141502.md (14 KB). Critical path 6 tasks (14 days).
+Evidence: self-test 7/7 passed. Backup: /Users/me/ideas/2026_10_06_habit_tracker_for_nurses/tasks_backup_2026_10_06_141502.md
+          (14 KB), kept to restore the earlier tasks.md. Critical path 6 tasks (14 days).
           Commit 4b7d0aa (local only).
 Uncertainty: The remote does not have this commit; GitHub links are omitted until it is pushed.
 Decision: No approval needed.
@@ -45,7 +46,7 @@ Next step: Answer the decision, then re-run tasks-generator.
 | Line | Fill rule |
 |------|-----------|
 | `Result:` | Status first, then the absolute `tasks.md` path, the sprint count, the task count per sprint and the MVP scope as written in `tasks.md`. For `PARTIAL` or `BLOCKED`, name the phase and step where the run stopped and the `references/edge-cases.md` row or status rule that stopped it. A `BLOCKED` run writes `No new tasks.md written`. |
-| `Evidence:` | Each Phase 6 check that ran, with its observed count. The task count, edge count, critical path, `effort_days` and bottlenecks copied from the script's JSON, never recomputed. The backup file name and size, or `no prior tasks.md`. The commit hash, marked `local only` when not pushed. One GitHub link per pushed file, built from the current branch. Omit a link or hash that does not exist and say why. |
+| `Evidence:` | Each Phase 6 check that ran, with its observed count. The task count, edge count, critical path, `effort_days` and bottlenecks copied from the script's JSON, never recomputed. The backup's absolute path and size, and that it is kept to restore the earlier `tasks.md`; or `no prior tasks.md`. The commit hash, marked `local only` when not pushed. One GitHub link per pushed file, built from the current branch. Omit a link or hash that does not exist and say why. |
 | `Uncertainty:` | Every ambiguity flagged in `tasks.md` and the assumption behind it. Every missing supporting document that would have changed the plan (for example, no `tad.md`). Every agent that ran inline or was re-run. Every skipped phase. Write `none within the checks run` only when the list is empty. |
 | `Decision:` | `No approval needed.` when nothing waits on the user. Otherwise the exact question the run waits on (an input choice, a Repo Sync conflict, a push confirmation, a dependency the PRD leaves open). |
 | `Next step:` | One action for the user, tied to the stop reason or to the first wave of tasks. |

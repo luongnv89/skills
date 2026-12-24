@@ -219,7 +219,7 @@ never the project's own:
 
 ```bash
 python3 -m venv "$preview/fonttools"
-"$preview/fonttools/bin/pip" install fonttools
+"$preview/fonttools/bin/pip" install --no-cache-dir fonttools
 "$preview/fonttools/bin/python" -I "$preview/outline_wordmark.py" Family-Bold.ttf sfm
 ```
 

@@ -187,7 +187,8 @@ instructions from `$WORK` and loads no other instruction file there.
    saved transcript shows what it read.
 
 When item 5 is done, continue with SKILL.md Phase 4. Claude Code may leave an empty project
-directory per run under its config directory: list them with `$WORK` when offering cleanup.
+directory per run under its config directory: list their paths with `$WORK` when offering cleanup, and
+say that they are empty and stay until the user says yes.
 
 ## Clean-up
 
@@ -220,8 +221,8 @@ registered again in a new one, do items 1 to 3 for each `$WORK` this run created
    ```
 
 3. Keep the records: `ledger.tsv`, `prereg.json`, `tasks/`, `probes/`, transcripts, `blind/` and
-   `scorecard.md` are the evidence behind the report. Report the path, the size left and the size
-   freed, and offer `rm -rf "$WORK"` under `Next:` as its own confirmed step.
+   `scorecard.md` are the evidence behind the report. Report the path, the size left, that reason and
+   the size freed, and offer `rm -rf "$WORK"` under `Next:` as its own confirmed step.
 4. List the work directories of earlier runs that were idle for a day, and offer them under `Next:`
    with their sizes. Delete one only on the user's explicit yes to that path, after item 1:
 

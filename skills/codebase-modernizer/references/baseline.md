@@ -37,8 +37,11 @@ not reproducible. Do not revert it silently and do not let it pass unremarked.
 
 ## Clean-up
 
-**Byproducts stay**, because the user may want the build output. Give each one's `du -sh` size in the
-Artifacts section. On the `Decision:` line, offer to delete only a directory this run created: no line
+**Byproducts stay**, because the user may want the build output. Give each one's `du -sh` size and that
+reason in the Artifacts section. Do the same for a report backup, `CODE_REVIEW.md` and a shared cache a
+probe filled (for example `~/.m2` or trivy's database): take the folder from the tool's cache setting or
+the default its `--help` shows, else write `location unknown`, and never offer to delete it. When the run
+stops before the report is written, put these on the `Evidence:` line. On the `Decision:` line, offer to delete only a directory this run created: no line
 of `<snapshot>.ignored` names it, a parent or anything inside it, and `git ls-files -- <dir>` prints
 nothing. Offer no directory when that file is missing or could not be written (not a git repo).
 Delete one only on the user's yes. Never offer a report, a report backup or `CODE_REVIEW.md`.

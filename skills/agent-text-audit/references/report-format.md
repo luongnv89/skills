@@ -57,8 +57,8 @@ Several triggers join with `; `.
   measure only or the full audit to test the text that remains`; and,
   after a prerequisite stop, the fix it names (`commit or stash your changes, then run again`).
   Otherwise `No approval needed`. Invent no new gates.
-- **Work dir** gives the path, the size of the records left there and the size of the copies
-  deleted (`references/ablation.md` → _Clean-up_). When copies are kept (a stop to be
+- **Work dir** gives the path, the size of the records left there, why they stay (`the evidence
+  behind this report`) and the size of the copies deleted (`references/ablation.md` → _Clean-up_). When copies are kept (a stop to be
   resumed, or runs not yet blinded), it says so and why.
 - **Agent text** counts the confirmed inventory. In inventory only and measure only, the bytes
   after equal the bytes before.

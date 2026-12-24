@@ -107,7 +107,7 @@ Before the first render, run `preview` and read each `out/preview/<format>-sheet
 
 Captures of the running product (its sandbox `HOME`, config and output) go in one folder per run, `<dir>/work/<YYYYMMDD-HHMM>/`: create it before the first capture and print its path. It isn't needed once the capture is in `scenes.html` or saved as an image in `<dir>`.
 
-Run this at every end: the package is done, the run is plan-only, the user stops or rejects the script for good, or a step fails and the run ends. Waiting at the script gate is not an end. If the user will resume the run, keep the folder and give its path and size.
+Run this at every end: the package is done, the run is plan-only, the user stops or rejects the script for good, or a step fails and the run ends. Waiting at the script gate is not an end. If the user will resume the run, keep the folder and give its path, size and that reason.
 
 ```bash
 dir="<the project folder>"; run="<the YYYYMMDD-HHMM name this run created>"
@@ -123,6 +123,9 @@ esac
 while IFS= read -r old; do [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"; done
 ```
 
-- **Kept, never deleted here:** everything else in `<dir>` (`audio/`, `out/` and `voice.wav` are outputs), and the shared caches: `chrome.json` (the path `preflight` prints as `chrome_cache`; later runs skip the Chrome search) and the whisper model, when `transcribe` downloaded one. Name both in the final reply.
+- **Kept, never deleted here:** everything else in `<dir>` (`audio/`, `out/` and `voice.wav` are outputs), and the shared caches. In the final reply, give the path, `du -sh` size and reason of `<dir>` and of each cache this run used:
+  - `chrome.json`, the path `preflight` prints as `chrome_cache` (none when it is `null`): later runs skip the Chrome search.
+  - The whisper model, when `transcribe` downloaded one: later checks reuse it. It is the `models--*faster-whisper-<model>` folder in `$HF_HUB_CACHE`, else in `hub/` under `${HF_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/huggingface}`. If it isn't there, write `location unknown`.
+  - uv's cache, when `uv run` or `uvx` ran: the folder `uv cache dir` prints. The size is the whole folder's, because all uv projects share it.
 - **Older leftovers:** a `work/` of an earlier run (in a project folder elsewhere, only its dated subfolders, since other `work/` folders there may be the user's), or a `mvideo-chrome-*` profile a killed render left. Offer them with their sizes in the final reply and delete one only on the user's explicit yes.
 - A denied or failed deletion is not tried another way: report the path and size.

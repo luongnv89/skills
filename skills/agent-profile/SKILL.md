@@ -114,6 +114,8 @@ model, thinking, permissions, scope.
    [--thinking …] --permissions … --scope … [--typed-model]`.
    - An "exists" error → ask whether to replace it; on yes, re-run with `--replace`.
    - Any other error names the bad value: re-ask that one question.
+   - After a save, name the lock folder it leaves,
+     `${XDG_CACHE_HOME:-$HOME/.cache}/agent-profile/locks/`, with its `du -sh` size: later saves reuse it.
 
 **Done when** `save` prints the new profile's brief.
 
@@ -183,7 +185,7 @@ For a new worktree: run Repo Sync, then
 `git worktree add -b agent/<profile>-<stamp> ../<repo>-agent-<stamp> HEAD`, and use that
 path as `--cwd`. If `run` stops with an `agent_profile: error:` and no `run_dir`, and you will
 not retry it in that worktree, remove the worktree: `git worktree remove <path> && git branch -d agent/<…>`. Never
-add `--force` or `-D` here: if git refuses, keep it and report its path and size.
+add `--force` or `-D` here: if git refuses, keep it and report its path, its size and git's reason.
 
 `$AP run <name> --prompt-file <file> --cwd <dir> --project "$PWD" [--background] [--confirm-full]`.
 
@@ -208,9 +210,9 @@ used: get their sizes with `du -sh`. List what earlier runs left with
 
 ```
 Result:      <done | failed (exit N) | timeout | interrupted | stopped | running in background>
-Evidence:    profile <brief>; exit <code> in <duration>; <N> files changed; log <run_dir>/output.log; run folder kept, <size>
+Evidence:    profile <brief>; exit <code> in <duration>; <N> files changed; log <run_dir>/output.log; run folder kept for its log and result, <size>
 Uncertainty: <the agent's claims are unverified; untested adapter; typed model>
-Decision:    <review the diff; keep, merge or delete worktree <path> (<size>) and branch agent/…; delete older leftovers: <path, size>; or "No approval needed.">
+Decision:    <review the diff; keep, merge or delete worktree <path> (<size>, kept: it holds the agent's work) and branch agent/…; delete older leftovers: <path, size>; or "No approval needed.">
 ```
 
 Quote the harness's final answer from the log (at most 20 lines). Never commit, merge or
@@ -235,7 +237,7 @@ Expected output after the run:
 
 ```
 Result:      done
-Evidence:    profile cc-sonnet — claude/twmaisie · sonnet · thinking low · permissions edits · global; exit 0 in 48.2s; 1 file changed; log ~/.cache/agent-profile/runs/20261110-091233-cc-sonnet-3fa2c1/output.log; run folder kept, 16K
+Evidence:    profile cc-sonnet — claude/twmaisie · sonnet · thinking low · permissions edits · global; exit 0 in 48.2s; 1 file changed; log ~/.cache/agent-profile/runs/20261110-091233-cc-sonnet-3fa2c1/output.log; run folder kept for its log and result, 16K
 Uncertainty: the agent says the test passes; this skill did not run the tests
 Decision:    review the diff in tests/dates.test.ts. No other approval needed.
 ```

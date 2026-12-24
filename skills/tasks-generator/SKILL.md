@@ -212,7 +212,7 @@ Every run, stops included, ends with one summary in concise chat text. The full 
 
 The summary carries these lines, in order:
 - `Result:` the status, the absolute `tasks.md` path, the sprint count, the task count per sprint, and the MVP scope; for `PARTIAL` or `BLOCKED`, the phase where the run stopped and why.
-- `Evidence:` the Phase 6 checks with their observed counts, the critical path and its `effort_days` and the bottlenecks from the script's JSON, the backup file name or `no prior tasks.md`, the commit hash, and the GitHub links to `tasks.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
+- `Evidence:` the Phase 6 checks with their observed counts, the critical path and its `effort_days` and the bottlenecks from the script's JSON, the backup's path, size and reason it stays or `no prior tasks.md`, the commit hash, and the GitHub links to `tasks.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
 - `Uncertainty:` each ambiguous PRD item flagged in `tasks.md`, each assumption, each agent that ran inline or was re-run, and each skipped phase. Write `none within the checks run` when there are none.
 - `Decision:` the question the run waits on, or `No approval needed.`
 - `Next step:` one action for the user, such as reviewing Sprint 1 and Wave 1 tasks.
