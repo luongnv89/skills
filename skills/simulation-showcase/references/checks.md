@@ -58,4 +58,15 @@ find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'simulation-showcase.*' -user 
 done
 ```
 
-Any other folder it lists is a leftover of an earlier run. Name each with its size under `Decision:` and offer to delete it. Only on the user's yes, run the block again with that path as `run_dir`. If a deletion is refused or fails, do not try another way: report the path and size.
+Any other folder it lists is a leftover of an earlier run. Name each with its size under `Decision:` and offer to delete it. Only on the user's yes, run the block again with that path as `run_dir`.
+
+A killed `check_browser.mjs` also leaves its Chrome profile (`showcase-chrome-*`), and a run without `--out` its screenshots (`showcase-shots-*`). List those too:
+
+```bash
+# Older leftovers, idle for a day: listed only.
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d \( -name 'showcase-chrome-*' -o -name 'showcase-shots-*' \) -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Offer them under `Decision:` in the same way. The clean-up block refuses these names: on the user's yes, delete only that exact path. If any deletion is refused or fails, do not try another way: report the path and size.

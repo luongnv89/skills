@@ -111,6 +111,18 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
    # Log out and back in
    ```
 
+### Leftover Download Folders
+A CUDA or ROCm download block above that was killed leaves its folder behind. On Linux, list such folders once per run, before the final summary:
+
+```bash
+# Older leftovers, idle for a day: listed only.
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'ollama-optimizer.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Name each listed folder with its size on the `Decision:` line and offer to delete it. Delete only that exact path, and only on the user's yes. If a deletion is refused or fails, do not try another way: report the path and size.
+
 ### Systemd Service Optimization
 Prefer a dedicated drop-in file over editing the unit: write the `[Service]` `Environment=` lines to `/etc/systemd/system/ollama.service.d/zz-ollama-optimizer.conf`, and roll back by removing that file (commands in [Environment Variables](environment_variables.md) → *Linux (systemd service)*). Do not use `sudo systemctl revert ollama`, which deletes the user's other drop-ins too. The full unit file below shows where `Environment=` lines sit in `/etc/systemd/system/ollama.service`:
 
