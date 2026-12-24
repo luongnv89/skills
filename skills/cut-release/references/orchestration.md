@@ -59,7 +59,7 @@ Any other folder it lists is a leftover of an earlier run. Name each with its si
 
 ### Build output and caches
 
-When the run built, checked or published anything, resumed runs and failed builds included, report what it left. Run `git status --porcelain --ignored` again and compare it with `$WORKSPACE/before-build.txt`. A new `??` or `!!` entry was created by this run. One that was already listed was refreshed when `find <path> -newer "$WORKSPACE/before-build.txt" | head -n 1` prints something. Under `Evidence`, give each one's full path, `du -sh` size and reason:
+When the run built, checked or published anything, resumed runs and failed builds included, report what it left. Run `git status --porcelain --ignored --untracked-files=normal` again and compare it with `$WORKSPACE/before-build.txt`. A new `??` or `!!` entry was created by this run. One that was already listed was refreshed when `find <path> -newer "$WORKSPACE/before-build.txt" | head -n 1` prints something. Under `Evidence`, give each one's full path, `du -sh` size and reason:
 
 - **Release artifacts** (`dist/`, a packed file): what was uploaded, or what a pending upload needs.
 - **Other build and check output** (`build/`, `*.egg-info`, `target/`, `node_modules/`, a test cache): the project's next build or test run reuses it.

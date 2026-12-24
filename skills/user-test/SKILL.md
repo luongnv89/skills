@@ -85,7 +85,7 @@ the step inline one area at a time, and run `UT update --run-dir <run_dir> --not
 ### Step 1: Preflight
 
 1. Run `UT init --root <root> --branch <local|local-reuse|remote> --scope <all|"a,b"> --fix <on|off> [--url <url>]`. Record `run_dir`. Then run the Repo Sync.
-2. Run `UT doctor` and `UT detect --root <root>`. Prefer a command the README documents over a detected one. Unless Remote, save what exists for the clean-up: `git -C <root> status --porcelain --ignored > <run_dir>/logs/before.txt` (no git repo: `ls -A <root>`).
+2. Run `UT doctor` and `UT detect --root <root>`. Prefer a command the README documents over a detected one. Unless Remote, save what exists for the clean-up: `git -C <root> status --porcelain --ignored --untracked-files=normal > <run_dir>/logs/before.txt` (no git repo: `ls -A <root>`).
 3. Pick a driver every subagent can use: Playwright MCP or a Playwright script with a fresh profile for a web UI, never the user's own browser profile; `curl` for an API; the shell or `tmux` for a CLI or TUI. Record it: `UT update --run-dir <run_dir> --json '{"driver": "<driver>"}'`.
 
 Bar: `run.json` names the branch, scope, fix mode and driver.

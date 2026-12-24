@@ -119,7 +119,7 @@ Validate the result: frontmatter holds `name` (equal to its folder) and a quoted
 
 ### Step 5: Stress-test the harness
 
-Follow `references/stress-test.md`. Before the first install or run, save `git status --porcelain --ignored` to `.verify/logs/before.txt`: *Clean-up* uses it to name what the run leaves outside `.verify/`.
+Follow `references/stress-test.md`. Before the first install or run, save `git status --porcelain --ignored --untracked-files=normal` to `.verify/logs/before.txt`: *Clean-up* uses it to name what the run leaves outside `.verify/`.
 
 Run the verify skill exactly as written, three times, each run from boot to teardown with fresh state. For each step, record status (`PASS`, `FAIL`, `UNVERIFIED`), exit code, the observation compared against the expected result, and duration.
 

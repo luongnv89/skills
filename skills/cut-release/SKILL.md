@@ -121,7 +121,7 @@ Run the same sweep for each drifted `current` value in `version_sources`. Use on
 [ -f pyproject.toml ] && grep -q '^\[build-system\]' pyproject.toml && echo "python -m build"
 ```
 
-Before the build, or before Step 7 when there is none, run `git status --porcelain --ignored > "$WORKSPACE/before-build.txt"`: the clean-up uses it to name what this run leaves in the project (`references/orchestration.md` → _Build output and caches_).
+Before the build, or before Step 7 when there is none, run `git status --porcelain --ignored --untracked-files=normal > "$WORKSPACE/before-build.txt"`: the clean-up uses it to name what this run leaves in the project (`references/orchestration.md` → _Build output and caches_).
 
 Interactive mode asks first; auto mode runs it. A failed build stops the run: `BLOCKED — build failed`. No build step → skip and say so.
 
