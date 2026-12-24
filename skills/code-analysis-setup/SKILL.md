@@ -136,7 +136,7 @@ Expected output of a full run:
 
 ```text
 Result: COMPLETE. 2 repos: api (ruff, bandit, gitleaks merged into .pre-commit-config.yaml; semgrep + osv-scanner in .github/workflows/code-analysis.yml) and web (eslint via .husky/pre-commit; osv-scanner weekly).
-Evidence: setup 41 s (warm-up); hook 2.3 s on 4 files (budget 10 s); gitleaks CI command and hook-side tree scan exit 0 with .gitleaksignore (3 fingerprints, values REDACTED); write-tree and status unchanged; sync: api pulled main, web skipped (no origin); temporary folder deleted (4.2M).
+Evidence: setup 41 s (warm-up); hook 2.3 s on 4 files (budget 10 s); gitleaks CI command and hook-side tree scan exit 0 with .gitleaksignore (3 fingerprints, values REDACTED); write-tree and status unchanged; sync: api pulled main, web skipped (no origin); temporary folder deleted (4.2M); kept: pre-commit environments in <folder> (<size>), which the hook reuses.
 Uncertainty: semgrep CI time not measured locally; gitleaks hook not measured (staged-diff scanner); 1 bandit finding baselined in tests/ needs review.
 Decision: Review and commit the changes in both repos; rotate nothing (no real secret found).
 ```

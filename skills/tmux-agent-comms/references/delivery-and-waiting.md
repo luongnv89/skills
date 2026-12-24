@@ -95,7 +95,7 @@ find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -name 'tac_*' -user "$(id -un)" 
 [ ! -f /tmp/agent_msg.txt ] || du -h /tmp/agent_msg.txt   # message file of versions before 2.6.0
 ```
 
-Name them under `Decision:`. Delete only the exact paths the user says yes to.
+Name them under `Decision:`. Delete only the exact paths the user says yes to: a file with `rm -f -- "<path>"`, a `tac_broadcast.*` folder with `find "<path>" -mindepth 1 -maxdepth 1 -type f -delete; rmdir "<path>"`.
 
 ### Wait modes
 

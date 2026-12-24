@@ -69,12 +69,16 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
 
 2. **Install CUDA (optional, for development)**
    ```bash
-   # Download from NVIDIA into a temporary folder. Run the next four lines as one
-   # command, so the folder is removed even when the install fails.
-   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")"
-   wget -P "$deb_dir" https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
-   sudo dpkg -i "$deb_dir/cuda-keyring_1.1-1_all.deb"
-   rm -rf -- "$deb_dir"
+   # Download from NVIDIA into a temporary folder. Run this block as one command: the
+   # folder is removed even when a step fails, and the block exits with that step's code.
+   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")" &&
+     wget -P "$deb_dir" https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb &&
+     sudo dpkg -i "$deb_dir/cuda-keyring_1.1-1_all.deb"
+   rc=$?; rm -rf -- "$deb_dir"; (exit "$rc")
+   ```
+
+   Only when that block exited 0:
+   ```bash
    sudo apt update
    sudo apt install cuda-toolkit-12-4
    ```
@@ -88,12 +92,16 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
 
 1. **Install ROCm**
    ```bash
-   # Ubuntu 22.04. Run the next four lines as one command, so the temporary
-   # folder is removed even when the install fails.
-   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")"
-   wget -P "$deb_dir" https://repo.radeon.com/amdgpu-install/latest/ubuntu/jammy/amdgpu-install_6.0.60000-1_all.deb
-   sudo apt install "$deb_dir/amdgpu-install_6.0.60000-1_all.deb"
-   rm -rf -- "$deb_dir"
+   # Ubuntu 22.04. Run this block as one command: the temporary folder is removed
+   # even when a step fails, and the block exits with that step's code.
+   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")" &&
+     wget -P "$deb_dir" https://repo.radeon.com/amdgpu-install/latest/ubuntu/jammy/amdgpu-install_6.0.60000-1_all.deb &&
+     sudo apt install "$deb_dir/amdgpu-install_6.0.60000-1_all.deb"
+   rc=$?; rm -rf -- "$deb_dir"; (exit "$rc")
+   ```
+
+   Only when that block exited 0:
+   ```bash
    sudo amdgpu-install --usecase=rocm
    ```
 

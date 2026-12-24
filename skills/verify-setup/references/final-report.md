@@ -59,22 +59,22 @@ After each step, print a compact block: one `√` or `×` line per check, then `
 | 4 Write | `Sync done or skipped with reason`, `Only approved files written`, `Copies identical`, `No <…> placeholder left`, `Nothing outside the repo` |
 | 5 Stress test | `3 runs completed`, `Per-step comparison done`, `Flaky steps reported`, `Teardown after every run` |
 | 6 Pointer | `AGENTS.md exists`, `Approved`, `At most one line added` (or skipped, with the reason) |
-| 7 Report | `.verify/tmp emptied`, `Files and statuses listed`, `Final Report printed` |
+| 7 Report | `.verify/tmp cleaned`, `Files and statuses listed`, `Final Report printed` |
 
 A skipped optional step reports `— skipped` with the reason and `Result: PASS`.
 
 ## Clean-up
 
-Run it after the last teardown, before the Final Report, at every end of a run that reached Step 4: a full run, a failed or declined install, a port conflict, a user stop. A run that stopped earlier created no `.verify/`: do nothing and never create one. A question waiting for the user is not an end.
+Run it after the last teardown, before the Final Report, at every end of a run that started executing commands (Step 4, or Step 5 when only stress-testing): a full run, a failed or declined install, a port conflict, a user stop. A run that stopped earlier wrote nothing under `.verify/`: do nothing and never create it. A question waiting for the user is not an end.
 
-1. **Empty `.verify/tmp`**, and nothing else. It holds only temp files of the harness's own commands:
+1. **Empty `.verify/tmp`**, and nothing else, only when the list saved in Step 0 is empty or the user approved deleting every entry on it:
 
    ```bash
    V="$(git rev-parse --show-toplevel)/.verify"
    [ -d "$V/tmp" ] && [ ! -L "$V" ] && find "$V/tmp" -mindepth 1 -delete
    ```
 
-   When the plan listed entries that earlier runs left there and the user did not approve deleting them, skip this command and delete only the entries this run added, by name.
+   Otherwise skip this command: delete only the entries missing from that list (this run's) and those the user approved, each by its exact path, and report the rest under `Decision:`.
 2. **Keep the rest of `.verify/`:** `cache/` and `data/`, because the verify skill reuses them on every run; `runs/` and `logs/`, because they are the evidence for the report. Installs the user approved (`node_modules/`, `.venv/`) stay too: the verify skill needs them.
 3. **Report** what stays under `Evidence:` with its full path, its `du -sh` size and the reason.
 4. **Earlier runs:** Step 3 lists their `.verify/runs/` folders and `.verify/tmp` entries with sizes. Delete, by exact path, only the items the user approved; the others stay.

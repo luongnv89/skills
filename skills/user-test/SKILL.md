@@ -173,13 +173,13 @@ Use this template. The first line of the message is the `Result:` line: no greet
 Result: <COMPLETE | PARTIAL | BLOCKED> · <the headline `report` printed>
 
 Evidence: <report.md and report.html paths; journey counts; each fixed finding with its files
-and verifier evidence; baseline and final check exits>
+and verifier evidence; baseline and final check exits; run dir size and reason>
 
 Uncertainty: <journeys not tested and why; dev-build performance numbers; checks you could not
 run; requested fixes left in the plan; suspicions kept as notes>
 
 Decision: <the decision lines from `report`, e.g. "review and commit the verified fixes",
-or "No approval needed.">
+or "No approval needed."; older work/ folders, sizes>
 ```
 
 ## Step Completion Reports

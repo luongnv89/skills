@@ -112,7 +112,7 @@ Cleaner subagents delete the tests of the code they delete, so a wave's test gat
 
 ### 1. Prepare
 
-If `.slop-cleanup/` already exists, an earlier run left it, or it is the user's. Show its path and `du -sh` size with the confirmation before the first write, and ask whether to delete it. Delete it only on a yes, with the command in *Delete the Scratch*. Otherwise stop: this run would read its old reports as its own.
+If `.slop-cleanup/` already exists, an earlier run left it, or it is the user's. Show its path and `du -sh` size with the confirmation before the first write, and ask whether to delete it. Delete it only on a yes, with the command in *Delete the Scratch*. Otherwise stop: this run would read its old reports as its own. Subagent worktrees an earlier run kept are not searched for: the Agent tool names them, so nothing ties one to this skill; that run's stop report or `SLOP_CLEANUP.md` lists them.
 
 ```bash
 # Refuse if working tree is dirty

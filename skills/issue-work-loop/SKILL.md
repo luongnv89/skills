@@ -229,7 +229,7 @@ Start `round = 1`; a ROUND counts when REVIEW completes.
 
 Unless `--no-cleanup`, follow `references/cleanup.md`:
 
-- ISSUE: close this run's implementer/reviewer panes and remove its worktrees.
+- ISSUE: close its implementer/reviewer panes and remove its clean worktrees.
 - PR: close reviewer and the optional FIXER; no FIXER pane/worktree exists on a CLEAN-first path.
 - Never close the root pane, delete the remote PR branch, force-push, or discard user work.
 
@@ -284,7 +284,7 @@ Read `references/edge-cases.md` when the runtime, a dependency, linked PR, verdi
 - Call `/issue-resolver` anywhere in PR mode or during an ISSUE fix ROUND
 - Let PR FIXER mutate the primary checkout
 - Convert notes to CLEAN or invent a canonical issue from multiple links
-- Leave tracked panes/worktrees behind when cleanup is enabled
+- Leave tracked panes/clean worktrees behind when cleanup is enabled
 
 ## Step Completion Reports
 

@@ -166,7 +166,7 @@ When `status=done`:
 1. **Read the tail only**, not the whole log: `tail -n 40 "$RUN.log"`. That's the summary opencode prints at the end (files changed, tokens used, errors).
 2. Classify the run. `exit=0` is a success. Any other `exit=` value is a failure. `exit=none` means the wrapper was killed before opencode finished: treat it as a failure.
 3. If the working directory is a git repository, run `git status --porcelain` to list the files that changed. This is a read only: never edit, stage, or revert those files.
-4. Do not paste the full log. If the user asks to keep it, skip deleting `"$RUN.log"` in Phase 6 Step 3 and give its path in the final report.
+4. Do not paste the full log. If the user asks to keep it, skip deleting `"$RUN.log"` in Phase 6 Step 3 and report its path and size.
 5. If the task failed, suggest retrying with the next free model from the Phase 2 list.
 6. **Run Phase 6 cleanup** — mandatory, even on success.
 7. Print the final report (*Final Report*).

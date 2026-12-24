@@ -61,7 +61,7 @@ Decision: Provide the product name, product type, and one-sentence purpose.
 Result: BLOCKED. No files written: Repo Sync stopped on a rebase conflict.
 Evidence: git pull --rebase origin main conflicted in assets/logo/logo-mark.svg; ran git rebase --abort and restored the stash.
 Uncertainty: The confirmed decisions and casing are unchanged; no file was written.
-Decision: Resolve the conflict on the branch or tell me to continue without syncing.
+Decision: Resolve the conflict on the branch or tell me to continue without syncing. Kept /tmp/logo-designer.k3Xq9a (1.8M): the confirmed concepts exist only there.
 ```
 
 ## Fill rules

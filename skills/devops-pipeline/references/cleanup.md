@@ -10,13 +10,18 @@ keeps everything and reports the paths and sizes. Skip each part the run did not
 Once the pull request is ready, or the trials stopped. Run it from the user's repository:
 
 ```bash
-wt="<the worktree path this run printed>"
-git -C "$wt" log --oneline HEAD --not --remotes   # must print nothing: every commit is pushed
-git worktree remove "$wt"                         # never --force: git refuses a dirty tree
+wt="<the worktree path this run printed>"; unpushed=""
+# Removed only when every commit is pushed. Never --force: git refuses a dirty tree.
+if [ -d "$wt" ] && unpushed="$(git -C "$wt" log --oneline HEAD --not --remotes)" &&
+  [ -z "$unpushed" ] && git worktree remove "$wt"; then
+  echo "removed $wt"
+else
+  echo "kept $wt"; printf '%s\n' "$unpushed"; du -sh "$wt"
+fi
 ```
 
-If the first command prints a commit or fails, or git refuses the removal, keep the worktree: name
-its path, its `du -sh` size and the unpushed commits. The branch `ci/minutes-<yyyymmdd>` always stays.
+If it prints `kept`, leave the worktree: name its path, its size and the unpushed commits, or git's
+error. The branch `ci/minutes-<yyyymmdd>` always stays.
 
 ## 2. The Dockerfile check's images
 

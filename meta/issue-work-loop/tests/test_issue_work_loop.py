@@ -225,6 +225,70 @@ class DependencyLeaseTests(unittest.TestCase):
         self.assertIn('asm deps release --session "$iwl_session" --json', cleanup)
 
 
+class SweepWorktreeTests(unittest.TestCase):
+    """SWEEP removes clean loop worktrees and keeps any that hold unsaved work."""
+
+    # A git hook exports GIT_DIR and friends; inherited, they point at the real repository.
+    ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def git(self, *args, cwd=None):
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", *identity, *args], cwd=cwd or self.repo, check=True, capture_output=True, env=self.ENV)
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.repo = self.tmp / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q")
+        (self.repo / "f").write_text("a\n", encoding="utf-8")
+        self.git("add", "f")
+        self.git("commit", "-qm", "one", "--no-verify")
+        text = section(CLEANUP.read_text(encoding="utf-8"), "## B — Remove loop worktrees")
+        block = next(b for b in re.findall(r"```bash\n(.*?)```", text, re.S) if b.startswith("wt="))
+        self.snippet = block.split("\n", 1)[1]
+
+    def sweep(self, name):
+        wt = self.tmp / name
+        result = subprocess.run(
+            ["bash", "-c", self.snippet], cwd=self.repo, capture_output=True, text=True,
+            env={**self.ENV, "repo_root": str(self.repo), "wt": str(wt)},
+        )
+        listed = subprocess.run(
+            ["git", "worktree", "list", "--porcelain"], cwd=self.repo, capture_output=True, text=True, env=self.ENV
+        ).stdout
+        return wt, result.stdout, f"/{name}\n" in listed
+
+    def test_clean_worktree_is_removed(self):
+        self.git("worktree", "add", "-qb", "clean", "../clean wt")
+        wt, out, listed = self.sweep("clean wt")
+        self.assertFalse(wt.exists() or listed, out)
+
+    def test_missing_folder_only_drops_the_record(self):
+        self.git("worktree", "add", "-qb", "gone", "../gone")
+        shutil.rmtree(self.tmp / "gone")
+        self.assertFalse(self.sweep("gone")[2])
+
+    def test_unsaved_work_is_kept_and_reported(self):
+        self.git("worktree", "add", "-qb", "modified", "../modified")
+        (self.tmp / "modified" / "f").write_text("b\n", encoding="utf-8")
+        self.git("worktree", "add", "-qb", "untracked", "../untracked")
+        (self.tmp / "untracked" / "new").write_text("b\n", encoding="utf-8")
+        self.git("worktree", "add", "-q", "--detach", "../detached")
+        self.git("commit", "-q", "--allow-empty", "-m", "two", "--no-verify", cwd=self.tmp / "detached")
+        # The user's config must not hide the untracked file.
+        self.git("config", "status.showUntrackedFiles", "no")
+        for name in ("modified", "untracked", "detached"):
+            with self.subTest(name):
+                wt, out, listed = self.sweep(name)
+                self.assertTrue(wt.exists() and listed, out)
+                self.assertRegex(out, rf"kept: .*{name}")
+
+    def test_no_reference_tells_the_agent_to_force_removal(self):
+        for path in [SKILL_MD, *(SKILL_DIR / "references").glob("*.md")]:
+            self.assertNotRegex(path.read_text(encoding="utf-8"), r"worktree remove[^\n]*--force", path.name)
+
+
 class FinalReportContractTests(unittest.TestCase):
     def test_every_final_report_opens_with_the_four_review_lines(self):
         text = OUTPUT_FORMAT.read_text(encoding="utf-8")

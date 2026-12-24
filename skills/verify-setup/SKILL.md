@@ -20,7 +20,7 @@ Every command in the verify skill comes from the repo: a manifest script, a Make
 |---|---|
 | "Set up a verify skill for this repo", "codify how to run and check this app" | The full workflow |
 | "Write a feature map we can grade the app against" | The full workflow; the feature map is part of it |
-| "Our verify skill is flaky, stress-test it" | Steps 0 and 3 (a plan with only the existing verify skill's commands and `.verify/.gitignore`), then Steps 5 and 7 |
+| "Our verify skill is flaky, stress-test it" | Steps 0 and 3 (a plan with only the existing verify skill's commands, `.verify/.gitignore` and leftovers under `.verify/`), then Steps 5 and 7 |
 
 Not for: writing unit or integration tests (`test-coverage`), testing an app once as a user and fixing what breaks (`user-test`), pre-commit hooks and CI (`devops-pipeline`). A library with nothing to boot or run gets no verify skill: say so and stop.
 
@@ -66,9 +66,8 @@ If `origin` is missing, HEAD is detached, or the pull, rebase or stash pop fails
 
 1. Confirm a git repository (`git rev-parse --show-toplevel`); none → `BLOCKED`.
 2. Save `git status --porcelain --untracked-files=all` as the **pre-sync list**. Those paths hold the user's own work: never edit, stage or commit them.
-3. Record the **base**: `git rev-parse HEAD`.
-4. Look for an existing verify skill: `.claude/skills/verify*/SKILL.md`, `.agents/skills/verify*/SKILL.md`. If one exists, this run updates it (the plan shows the diff) instead of adding a second one. For "stress-test our verify skill", go to Step 3 with a plan that lists only its commands and `.verify/.gitignore`, then Steps 5 and 7.
-
+3. Record the **base**: `git rev-parse HEAD`, and the names already in `.verify/tmp` (`ls -A`), if any: *Clean-up* spares them unless the user approves.
+4. Look for an existing verify skill: `.claude/skills/verify*/SKILL.md`, `.agents/skills/verify*/SKILL.md`. If one exists, this run updates it (the plan shows the diff) instead of adding a second one. For "stress-test our verify skill", go to Step 3 with a plan that lists only its commands, `.verify/.gitignore` and what earlier runs left under `.verify/` (default No), then Steps 5 and 7.
 ### Step 1: Detect the app and its commands
 
 Follow `references/detection.md`:
@@ -139,7 +138,7 @@ Skip it when a line already points there. Never create AGENTS.md or CLAUDE.md fo
 
 ### Step 7: Report
 
-First do the clean-up in `references/final-report.md` → *Clean-up*: it empties `.verify/tmp` and reports the path, size and reason for the rest of `.verify/`, which stays. Any stop after Step 4 began does it too.
+First do the clean-up in `references/final-report.md` → *Clean-up*: it deletes this run's files in `.verify/tmp` and reports the path, size and reason for the rest of `.verify/`, which stays. Any stop after Step 4 or 5 began does it too.
 
 Then summarize the files written, the feature count by status, the flaky steps, and what waits on the user. Do not commit, push or open a pull request unless the user asks. Close with the Final Report.
 

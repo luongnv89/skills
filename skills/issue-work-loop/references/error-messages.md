@@ -328,14 +328,14 @@ No error. Report exactly `issue_context: none` or all de-duplicated links such a
            then restore the stash manually before retrying
 ```
 
-### Worktree removal failed
+### Worktree kept or removal failed
 ```text
-⚠ Could not remove loop worktree {wt_dir}
+⚠ Loop worktree kept: {wt_dir} ({size})
 
-  To fix:  git worktree list
-           git worktree remove {wt_dir} --force
-           git worktree prune
-  Safety:  remote PR branch was not deleted
+  Reason:  {uncommitted or untracked files | commit on no branch | git refused: ...}
+  To fix:  git -C {wt_dir} status, then commit and push, or copy, what you need
+           git worktree remove {wt_dir}
+  Safety:  nothing in it was deleted; remote PR branch was not deleted
 ```
 
 ### Pane close failed

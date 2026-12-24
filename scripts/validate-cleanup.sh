@@ -28,12 +28,15 @@ while IFS= read -r md; do
       if (line ~ /^# clean-up: /) { keep = 1; n++; file = out "-" n } }
     inside && keep { print > file }
   ' "$md"
+  # A marker outside an extracted block (another fence, not the first line) must not pass unseen.
+  markers="$(grep -cE '^[[:space:]]*# clean-up: ' "$md")"; found=0
   for piece in "$work"/new-*; do
     [ -e "$piece" ] || continue
-    count=$((count + 1))
+    found=$((found + 1)); count=$((count + 1))
     mv "$piece" "$work/block-$count.sh"
     printf '%s\n' "$md" >"$work/block-$count.src"
   done
+  [ "$found" -eq "$markers" ] || fail "$md: $markers clean-up marker(s) but $found block(s) extracted; the marker must be the first line of a \`\`\`bash fence"
 done < <(git grep --untracked -l '# clean-up: ' -- 'skills/*.md')
 
 if [ "$count" -eq 0 ]; then echo "validate-cleanup: no clean-up block found" >&2; exit 1; fi

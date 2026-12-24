@@ -214,8 +214,9 @@ Decision:    <review the diff; keep, merge or delete worktree <path> (<size>) an
 ```
 
 Quote the harness's final answer from the log (at most 20 lines). Never commit, merge or
-push. Remove a worktree the agent used, or an older leftover, only on the user's yes:
-`git worktree remove <path> && git branch -D agent/<…>`.
+push. Remove a worktree this run used only on the user's yes:
+`git worktree remove <path> && git branch -D agent/<…>`. Delete an older leftover, also only on
+a yes, with the commands in *Older leftovers*.
 
 ## Example
 

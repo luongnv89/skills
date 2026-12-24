@@ -120,7 +120,7 @@ if [ -f "$d/plan.json" ]; then
   find "$d/cands" -mindepth 1 -maxdepth 1 -type f \( -name '[0-9][0-9].json' -o -name '[0-9][0-9]_[0-9]*.jpg' -o -name 'sheet_[0-9][0-9]-[0-9][0-9].jpg' -o -name '*.jpg.part' \) -delete
   for k in base txt thumb fit ph bg; do find "$d/frames" -mindepth 1 -maxdepth 1 -type f -name "[0-9][0-9]_$k.png" -delete; done
   rmdir "$d/cands" 2>/dev/null   # stays when it holds a file of the user's
-  du -sh "$d" "$d/src"
+  du -sh "$d"; du -sh "$d/src"
 fi
 ```
 

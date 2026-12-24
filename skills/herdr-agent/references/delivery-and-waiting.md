@@ -167,6 +167,20 @@ Name every file a worker writes for you or reads from you `herdr-agent-<name>-<e
 find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type f -name 'herdr-agent-*.md' -user "$(id -un)" -mmin +1440 -exec du -h {} +
 ```
 
+- **Older folders:** `broadcast.sh` and the fan-out loop above work in a `herdr-agent.*` folder that an EXIT trap removes; only a killed run leaves one. List the idle ones with this block and `run_dir=""`, which deletes nothing, and name each with its size under `Decision:`. Delete one only on the user's yes, by running the block again with that path as `run_dir`.
+
+```bash
+# clean-up: herdr-agent.*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/herdr-agent.*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'herdr-agent.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
 ## Blocked is not success
 
 Typical causes: workspace trust, a missing API key, a permission prompt, a

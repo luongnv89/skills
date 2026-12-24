@@ -126,7 +126,7 @@ A CLEAN-first PR report must show `FIXER pane: ○ not spawned` and `Isolated wo
 ◆ SWEEP (cleanup, {ISSUE|PR})
 ··································································
   Worker panes:       √ closed {spawned_names} | ○ none | ⚠ partial
-  Worktrees removed:  √ {paths} | ○ none | ⚠ partial
+  Worktrees removed:  √ {paths} | ○ none | ⚠ partial, kept {path} ({size}, {reason})
   Issue-resolver wt:  √ removed | ○ not applicable (PR mode)
   On default branch:  √ {default_branch}
   Working tree:       √ clean
@@ -145,7 +145,7 @@ Every final report (CLEAN, MAX_ROUNDS, push-safety stop, FAILED, ALREADY_RESOLVE
 | `Result:` | `COMPLETE` (CLEAN verdict, PR open, SWEEP PASS or skipped by `--no-cleanup`), `PARTIAL — {reason}` (CLEAN or MAX_ROUNDS with a SWEEP or release failure, or MAX_ROUNDS with FINDINGS left), or `BLOCKED — {reason}` (any stop before CLEAN: preflight, push safety, failure, decline) |
 | `Evidence:` | Only checks that ran this run: the fresh `gh pr view` (state, branch, head SHA), `reviewed_head_sha`, `herdr agent list` (app: `agent.py fleet --json`), `git worktree list`. A worker's claim alone is not evidence. |
 | `Uncertainty:` | What was not verified: CI not observed, context UNKNOWN fallbacks, a fork push fact unknown, a failed `asm deps release`, workers left open by `--no-cleanup` or `auto_cleanup: false` (both runtimes), and for a pi worker in the Herdr desktop app `pi app worker: inherited environment not verifiable (hc-agent has no env readback); accepted by operator`. Write `none` only when every handoff fact has a check under `Evidence:`. |
-| `Decision:` | The user's next decision. Merge is always the user's; also name any other approval (switch mode, fix on a fork). If no approval is needed (BLOCKED before any PR exists), write "No approval needed." and name the remaining user action. |
+| `Decision:` | The user's next decision. Merge is always the user's; also name any other approval (switch mode, fix on a fork) and each kept worktree with its path, size and reason. If no approval is needed (BLOCKED before any PR exists), write "No approval needed." and name the remaining user action. |
 
 Map Step Completion Report results to `Result:` this way: all phases PASS → `COMPLETE`; any PARTIAL → `PARTIAL — {phase}: {reason}`; any FAIL or stop → `BLOCKED — {phase}: {reason}`.
 
@@ -156,7 +156,7 @@ Map Step Completion Report results to `Result:` this way: all phases PASS → `C
   Result:        COMPLETE
   Evidence:      gh pr view #{M}: OPEN, {head_ref} @ {sha_short}; reviewed_head_sha
                  matches; herdr agent list (app: agent.py fleet): worker panes
-                 absent; worktrees removed
+                 absent; worktrees removed | kept {path}
   Uncertainty:   {none | CI not observed | context UNKNOWN fallback for {role} | ...}
   Decision:      merge PR #{M} is yours — inspect and merge manually if ready
 
@@ -164,7 +164,7 @@ Map Step Completion Report results to `Result:` this way: all phases PASS → `C
   Issue context: {#N | none | #N,#K}
   PR:            #{M}
   {pr_url}
-  Branch:        {head_ref} (remote open; local loop worktree removed)
+  Branch:        {head_ref} (remote open; local loop worktree removed | kept)
   Head:          {sha}
   Rounds:        {r}/{K}
   Spawned roles: {IMPLEMENTER, REVIEWER | REVIEWER | REVIEWER, FIXER}

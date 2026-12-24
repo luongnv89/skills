@@ -40,7 +40,8 @@ failed=()
 while IFS= read -r key; do
   echo "== meta/$key/tests"
   # unittest exits 5 when it ran no test: a broken suite must not pass as green.
-  (cd "meta/$key" && python3 -m unittest discover -s tests -p 'test_*.py') || failed+=("$key")
+  # /dev/null: a test's child (ffmpeg) would otherwise read the suite names from this loop's stdin.
+  (cd "meta/$key" && python3 -m unittest discover -s tests -p 'test_*.py' </dev/null) || failed+=("$key")
 done <<<"$selected"
 
 if [ ${#failed[@]} -gt 0 ]; then

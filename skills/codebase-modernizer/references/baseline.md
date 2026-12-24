@@ -47,7 +47,7 @@ Delete one only on the user's yes. Never offer a report, a report backup or `COD
 ```bash
 rm -f -- "<printed snapshot path>" "<printed snapshot path>.ignored"
 # Leftovers of earlier interrupted runs, more than a day old: listed only.
-find "${TMPDIR:-/tmp}/" -maxdepth 1 -type f -name 'codebase-modernizer-status.*' -user "$(id -un)" -ctime +1 -exec du -h {} +
+find "${TMPDIR:-/tmp}/" -maxdepth 1 -type f -name 'codebase-modernizer-status.*' -user "$(id -un)" -mmin +1440 -exec du -h {} +
 if [ -f /tmp/pre_baseline.txt ]; then du -h /tmp/pre_baseline.txt; fi   # the name older versions used
 ```
 

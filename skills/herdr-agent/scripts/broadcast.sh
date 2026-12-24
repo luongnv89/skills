@@ -111,7 +111,7 @@ for i in "${!panes[@]}"; do
   esac
 done
 
-tmpdir="$(mktemp -d)"
+tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/herdr-agent.XXXXXX")"
 trap 'rm -rf "$tmpdir"' EXIT
 
 # Phase 3 — dispatch every safe target concurrently. Each job submits and waits

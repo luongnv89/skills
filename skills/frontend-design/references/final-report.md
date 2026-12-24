@@ -44,7 +44,7 @@ Decision: Resolve the conflict on main or tell me to continue without syncing.
 ## Fill rules
 
 - `Result:` comes first. The first word after `Result:` is the status. Name each file written, or say `No code written`.
-- `Evidence:` names each verification check that ran and its observed result: the widths and modes screenshotted (dark mode, production build) and the ban-table result, the lowest contrast ratio found, and the build, lint, or test command with its exit result. Cite a `file:line` for each failure. Cite only checks that ran.
+- `Evidence:` names each verification check that ran and its observed result: the widths and modes screenshotted (dark mode, production build) and the ban-table result, the lowest contrast ratio found, and the build, lint, or test command with its exit result. Name an output folder the build created, with path, size and why it stays. Cite a `file:line` for each failure. Cite only checks that ran.
 - `Uncertainty:` lists each check that could not run (for example `Visual check untested: no browser available`), a `sync: failed (...)` or `sync: skipped (...)` record, and each assumption made where the brief was silent. Label assumptions as assumptions.
 - `Decision:` names the one action the user must take, or says `No approval needed.` Name a remaining user action (for example, adding real images) in the same line after `No approval needed.` A proposed design-rules line (`references/system-defaults.md`) goes last on this line, marked optional and quoted with its file; it is never written without the user's reply.
 

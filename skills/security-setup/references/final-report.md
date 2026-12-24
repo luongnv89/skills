@@ -36,6 +36,7 @@ Evidence:
   python3 scripts/security_check.py --all --no-fail-on-missing-tools: exit 0
   pre-commit run security-check --all-files: exit 0
   Reports: security/security-report.json (valid, has summary), security/security-report.md
+  Kept: trivy database, <folder trivy shows> (<du -sh size>), because the offline hook reads it
   Findings: 0
 Uncertainty:
   Staged-file scoping was not exercised by a real commit; verification used --all.

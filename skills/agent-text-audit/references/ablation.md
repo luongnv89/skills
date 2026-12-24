@@ -32,8 +32,9 @@ instructions from `$WORK` and loads no other instruction file there.
    any ancestor (macOS: `/Users/Shared/agent-text-audit/`, the default there, because a copy under
    the home directory loads `~/.claude/CLAUDE.md`), create it with `mkdir -p -m 700`
    because the copies hold the repository's source, and repeat once. Nothing is registered yet,
-   so nothing needs copying. If the file still loads, name it under `Unverified:` as a constant every
-   condition shares.
+   so nothing needs copying. On every OS the new base is a dedicated `agent-text-audit/` folder and
+   `$WORK` keeps its `<repo>-<YYYYMMDD-HHMM>` name: *Clean-up* finds older folders by that name.
+   If the file still loads, name it under `Unverified:` as a constant every condition shares.
 5. If the transcript's first event lists a skill, plugin or MCP server from the user's own
    setup, add the flag that removes it, or name it under `Unverified:` the same way. Skills and
    plugins that ship with the CLI are the same in every condition: ignore them. `opens` leaves
@@ -226,7 +227,8 @@ registered again in a new one, do items 1 to 3 for each `$WORK` this run created
 
    ```bash
    base="<the base directory>"
-   find "$base" -mindepth 1 -maxdepth 1 -type d -user "$(id -un)" | while IFS= read -r old; do
+   stamp='[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9]'
+   find "$base" -mindepth 1 -maxdepth 1 -type d -name "*-$stamp" -user "$(id -un)" | while IFS= read -r old; do
      [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
    done
    ```

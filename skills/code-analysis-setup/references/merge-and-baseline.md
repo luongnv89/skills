@@ -110,7 +110,7 @@ If a `--baseline-path <report.json>` file is used instead, that report must have
 
 ### Warm-up
 
-Build environments and caches before timing, and report this as setup time:
+Build environments and caches before timing, and report this as setup time. Name each cache it fills in the final report, as *Clean-up* says, even when no temporary folder exists:
 
 - pre-commit: `pre-commit install-hooks`
 - Node: none beyond the approved dependency install
@@ -140,7 +140,7 @@ Tracked files that are not in the pre-sync dirty list, not written in Step 4, an
 
 ## Clean-up (every end)
 
-Run this last, at every end once the temporary folder exists: success, a failed scan or check, a stopped sync, a user stop. Waiting for the user's answer is not an end. Approved baselines and config in the repo, installed tools and their shared caches stay. The block reuses the name `tmp` for the system temp directory, so run nothing that needs `$tmp` after it.
+Run this last, at every end once the temporary folder exists: success, a failed scan or check, a stopped sync, a user stop. Waiting for the user's answer is not an end. Approved baselines and config in the repo, installed tools and their shared caches stay. In `Evidence:`, name each cache or hook environment this run filled, with its folder, `du -sh` size and reason (the hook reuses it). Take the folder from the tool: `$PRE_COMMIT_HOME`, else `pre-commit` under `${XDG_CACHE_HOME:-$HOME/.cache}`; for another tool, its cache setting in the repo or the default its `--help` shows. If the tool shows none, write `location unknown`. The block reuses the name `tmp` for the system temp directory, so run nothing that needs `$tmp` after it.
 
 ```bash
 # clean-up: code-analysis-setup.*
