@@ -5,7 +5,7 @@ license: MIT
 compatibility: "macOS, Linux (Debian/Ubuntu/Fedora/Arch), Windows (winget/PowerShell). Needs network and a package manager or permission to install one. Additive by default; anything that changes a working install needs an explicit per-item yes."
 effort: high
 metadata:
-  version: 0.11.1
+  version: 0.11.2
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -175,7 +175,7 @@ Example (a tune run with one fix awaiting a new shell):
   Machine:     darwin / arm64 / macOS 15.4   Mode: tune
   ...
   Evidence:    detect_env.py re-run in the same shell: 1 high still listed (the PATH fix);
-               export line confirmed in ~/.zshrc, backup ~/.zshrc.bak.20260820094533
+               export line confirmed in ~/.zshrc, backup ~/.zshrc.bak.20260820094533 (4 KB)
   Uncertainty: npm-global-bin-not-on-path fixed — needs new shell (not re-checked in a login shell)
   Decision:    No approval needed.
     Remaining action: open a new terminal, then run `claude --version`

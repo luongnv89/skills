@@ -69,9 +69,12 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
 
 2. **Install CUDA (optional, for development)**
    ```bash
-   # Download from NVIDIA
-   wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
-   sudo dpkg -i cuda-keyring_1.1-1_all.deb
+   # Download from NVIDIA into a temporary folder. Run the next four lines as one
+   # command, so the folder is removed even when the install fails.
+   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")"
+   wget -P "$deb_dir" https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
+   sudo dpkg -i "$deb_dir/cuda-keyring_1.1-1_all.deb"
+   rm -rf -- "$deb_dir"
    sudo apt update
    sudo apt install cuda-toolkit-12-4
    ```
@@ -85,9 +88,12 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
 
 1. **Install ROCm**
    ```bash
-   # Ubuntu 22.04
-   wget https://repo.radeon.com/amdgpu-install/latest/ubuntu/jammy/amdgpu-install_6.0.60000-1_all.deb
-   sudo apt install ./amdgpu-install_6.0.60000-1_all.deb
+   # Ubuntu 22.04. Run the next four lines as one command, so the temporary
+   # folder is removed even when the install fails.
+   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")"
+   wget -P "$deb_dir" https://repo.radeon.com/amdgpu-install/latest/ubuntu/jammy/amdgpu-install_6.0.60000-1_all.deb
+   sudo apt install "$deb_dir/amdgpu-install_6.0.60000-1_all.deb"
+   rm -rf -- "$deb_dir"
    sudo amdgpu-install --usecase=rocm
    ```
 

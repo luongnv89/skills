@@ -20,7 +20,8 @@
         "The original Options, Configuration (~/.logtailrc), Development and License content is all present after the landing section, and the run lists where each original section went",
         "The options table includes --since, with its description taken from src/cli.js",
         "Printed a Step Completion Report after each step, ending with a Self-review report of 8 checks",
-        "The Final Report opens with `Result:` and a status matching the checks, cites the install and Quick start sources as path:line on `Evidence:`, labels assumptions on `Uncertainty:`, and its `Decision:` line names the pending choice or says No approval needed"
+        "The Final Report opens with `Result:` and a status matching the checks, cites the install and Quick start sources as path:line on `Evidence:`, labels assumptions on `Uncertainty:`, and its `Decision:` line names the pending choice or says No approval needed",
+        "The Final Report names `README.backup.md` with its size, and the run does not delete the backup"
       ]
     },
     {

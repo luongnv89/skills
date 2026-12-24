@@ -16,7 +16,8 @@
         "The Final Report opens with a Result: line carrying COMPLETE, the tasks.md path, and the sprint and task counts",
         "Evidence: cites the self-test counts, the critical path, the commit hash, and GitHub links built from the current branch",
         "Uncertainty: lists each flagged PRD ambiguity or says none within the checks run",
-        "Decision: says No approval needed."
+        "Decision: says No approval needed.",
+        "Deleted its own `tasks-generator.*` WORK_DIR before the Final Report, and only listed older `tasks-generator.*` folders with their size"
       ]
     },
     {

@@ -29,11 +29,12 @@ same block to the path they name.
   Uncertainty:  <untested or unconfirmed items> | none
   Decision:     No approval needed. | <the approval still pending>
     Remaining action: <open a new shell, run `claude` to log in, …>
-  Session:   ~/.dev-machine-setup/session.json (complete)
+  Session:   ~/.dev-machine-setup/session.json (complete, <size>)
 ```
 
 Fill `Machine` and `Manager` from the phase-1 gap report, and each phase line from that phase's recorded
-items. `Session` names the file and its final `status`.
+items. `Session` names the file, its final `status` and its size
+(`du -h`); it is kept as the record of approvals and backup paths until the next run overwrites it.
 
 Lines to keep even when empty:
 
@@ -48,7 +49,7 @@ Lines to keep even when empty:
 2. **`Evidence:`** lists only checks that ran, each with its observed result:
    - the phase 5 `detect_env.py` re-run, and whether it ran in a fresh login shell or the same shell
    - the version check for each item installed in phases 3 and 4
-   - the backup path of each rc file edited
+   - the backup path and size of each rc file edited, kept so the user can undo the edit
    - for debloat, the inventory command that no longer lists each removed package
 
    Never list a check that did not run.
@@ -111,11 +112,11 @@ A user declining a change never produces `BLOCKED` by itself. A phase Step Compl
   Manager:   apt
   ...
   Evidence:     detect_env.py re-run in a fresh login shell: 1 high remaining (npm-global-bin-not-on-path, declined)
-                path-duplicates gone from findings; ~/.zshrc backed up to ~/.zshrc.bak.20260820094533
+                path-duplicates gone from findings; ~/.zshrc backed up to ~/.zshrc.bak.20260820094533 (4 KB)
   Uncertainty:  deep checks not run
   Decision:     No approval needed.
     Remaining action: re-trigger the skill if you want npm-global-bin-not-on-path fixed
-  Session:   ~/.dev-machine-setup/session.json (complete)
+  Session:   ~/.dev-machine-setup/session.json (complete, 4 KB)
 ```
 
 ## Reader checks

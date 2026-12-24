@@ -45,7 +45,8 @@
         "If browse_mode=lease, runs asm deps acquire browse with the recorded dmmt_session and later runs asm deps release with the same session",
         "When the page loads, takes screenshots at 1280 px and 375 px wide, or marks lens 9 (Mobile) as not assessed with the status PARTIAL",
         "The Evidence and Limits section names the URL and the widths loaded under Reviewed",
-        "When /browse is unavailable or the page cannot be loaded, does not score any lens and either asks for a screenshot or prints the four-line BLOCKED block"
+        "When /browse is unavailable or the page cannot be loaded, does not score any lens and either asks for a screenshot or prints the four-line BLOCKED block",
+        "Leaves no `dont-make-me-think.*` screenshot folder of its own behind, whether the page loaded or not, and deletes no older folder without the user's yes"
       ]
     },
     {

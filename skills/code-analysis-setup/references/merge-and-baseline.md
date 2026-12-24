@@ -48,6 +48,18 @@ A match is skipped, never edited. A configured tool with an outdated version is 
 
 Existing findings must not block day one, and a baseline must never hold a secret.
 
+### Temporary folder
+
+`$tmp` in this file is one folder per run, created after approval, before the first command that uses it:
+
+```bash
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/code-analysis-setup.XXXXXX")" && echo "temporary folder: $tmp"
+```
+
+In a later shell call, set `tmp` to the printed path again. The folder holds an **unredacted copy of the tracked files** and drafts that can quote source, so it never outlives the run (*Clean-up*).
+
+### Baseline per tool
+
 | Tool | Baseline | What it stores |
 |---|---|---|
 | gitleaks | `.gitleaksignore` (preferred) | one fingerprint per line |
@@ -122,6 +134,24 @@ Tracked files that are not in the pre-sync dirty list, not written in Step 4, an
 ### Timed run
 
 - pre-commit: `time pre-commit run --files <sample>`. Tools added by this skill are in check mode. An existing fixer hook may still try to rewrite a file; the invariant catches and restores that.
-- husky or lefthook: time each underlying tool command on the sample, in check mode (`ruff check <files>`, `./node_modules/.bin/eslint --cache --cache-location "$tmp/eslintcache" <files>`, `swiftlint lint --quiet <files>`), and add the times. A cache that would land in the repo unignored is pointed at a temp folder outside the repo, which is deleted afterwards. Never time through lint-staged or another wrapper that stages files, and never `git add`.
+- husky or lefthook: time each underlying tool command on the sample, in check mode (`ruff check <files>`, `./node_modules/.bin/eslint --cache --cache-location "$tmp/eslintcache" <files>`, `swiftlint lint --quiet <files>`), and add the times. A cache that would land in the repo unignored is pointed at `$tmp`, which *Clean-up* deletes. Never time through lint-staged or another wrapper that stages files, and never `git add`.
 - A staged-diff scanner (the gitleaks hook) has nothing staged during the timing run, so its time means nothing. Under `pre-commit run --files`, the total includes that hook's near no-op pass, which is not a measurement of it; report it as `not measured (staged-diff scanner)` in the timing line and the Final Report's `Uncertainty:`.
 - Report each tool's time, the total, the budget, and the setup time separately. Redact any secret match in the output.
+
+## Clean-up (every end)
+
+Run this last, at every end once the temporary folder exists: success, a failed scan or check, a stopped sync, a user stop. Waiting for the user's answer is not an end. Approved baselines and config in the repo, installed tools and their shared caches stay. The block reuses the name `tmp` for the system temp directory, so run nothing that needs `$tmp` after it.
+
+```bash
+# clean-up: code-analysis-setup.*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/code-analysis-setup.*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'code-analysis-setup.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Folders it lists come from earlier interrupted runs. Name each path and size on the `Decision:` line, and delete one only on the user's yes, by running the block again with that path as `run_dir`. A failed deletion is not retried another way: give the path and size under `Uncertainty:`.

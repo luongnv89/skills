@@ -6,7 +6,7 @@ effort: medium
 dependencies:
   - browse
 metadata:
-  version: 1.8.0
+  version: 1.8.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -91,6 +91,7 @@ Use the script's stdout JSON for every numeric claim. Never present a visual est
 2. Click or hover the primary call to action, the main navigation, and one form field when present. Record what each one does.
 3. Load the page at 375 px wide and take a screenshot. If the width cannot be set, mark lens 9 (Mobile) as not assessed.
 4. Review from these screenshots and interactions; list each one not exercised under **Not tested**.
+5. Screenshots the browser tool writes to disk go in one folder outside the repo, made with `mktemp -d "${TMPDIR:-/tmp}/dont-make-me-think.XXXXXX"`. Delete that folder when the run ends (after Redesign Mode if it runs), stops included; never delete an `evidence-dir`, an `output-dir` or the user's images. Under **Next Decision** (`Decision:` in a `BLOCKED` block), name day-old `dont-make-me-think.*` folders from earlier runs, or a folder that could not be deleted, with path and size; delete an old one only on the user's yes.
 
 ## Orchestrated Runs
 
@@ -169,7 +170,7 @@ Expected output: the `Usability Review` report from `references/report-format.md
 - [ ] The report opens with a `**Result:**` line and ends with Evidence and Limits and Next Decision; **Measured** cites only script output
 - [ ] The output passes the four reader checks in `references/report-format.md`; without a human reviewer's answer, human understanding is unconfirmed
 - [ ] Redesign Mode writes nothing before confirmation and ends with the Redesign summary
-- [ ] A leased `/browse` is released at every terminal outcome
+- [ ] A leased `/browse` is released, and the run's own screenshot folder deleted, at every terminal outcome
 - [ ] Report is skimmable in 30 seconds: tables and bullets, no paragraphs
 
 ## Step Completion Reports

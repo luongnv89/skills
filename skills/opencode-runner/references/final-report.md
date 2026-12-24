@@ -10,7 +10,16 @@ Print the final report once per run, after Phase 6 cleanup. A run that stops bef
    - `BLOCKED — <reason>` — the run stopped before `opencode run` started: opencode is not installed, opencode does not start after the upgrade, no free-tier eligible model is available, or the user cancelled at the Phase 3 confirmation.
 2. **`Evidence:`** — only checks that ran, each with its command and observed result: `opencode --version`, the model chosen from `opencode models`, the last `status()` line (`status=`, `exit=`, `bytes=`), `git status --porcelain` when the working directory is a git repository, and the Phase 6 Step 4 `cleanup=` line. Never list a check that did not run.
 3. **`Uncertainty:`** — what is unknown or untested, labeled apart from verified facts. The skill never reviews or tests opencode's changes, so `exit=0` and a list of changed files prove that opencode finished and touched those files, not that the change is correct. Mark the file list as opencode's own claim when no `git status --porcelain` ran. Note that free models on OpenCode Zen may use the submitted data for model improvement. Write `none` only when nothing applies.
-4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` Pending approvals include: retrying with the next free model, keeping a stalled run alive, and installing or repairing opencode. Name any other remaining user action on its own line, such as reviewing the changed files before committing them.
+4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` Pending approvals include: retrying with the next free model, keeping a stalled run alive, and installing or repairing opencode. Name any other remaining user action on its own line, such as reviewing the changed files before committing them. Also name the leftovers of killed sessions that this block lists, with their size (it skips a run whose pid is still alive), and delete exactly those files only on the user's yes:
+
+   ```bash
+   find -H /tmp -maxdepth 1 -type f \( -name 'opencode-run-*.log' -o -name 'opencode-run-*.pid' -o -name 'opencode-run-*.exit' \) \
+     -user "$(id -un)" -mmin +1440 | while IFS= read -r f; do
+     pid="$(cat "${f%.*}.pid" 2>/dev/null)"
+     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then continue; fi
+     du -h "$f"
+   done
+   ```
 
 The step reports do not set the status on their own. A run that stopped in Phases 1–3 is `BLOCKED`. A run that reached Phase 4 is `COMPLETE` or `PARTIAL` by the `exit=` and `cleanup=` rules above. A Phase 1 step report that is `PARTIAL` only because `opencode upgrade` failed, while `opencode --version` still works, does not stop the run; list the failed upgrade under `Uncertainty:`.
 

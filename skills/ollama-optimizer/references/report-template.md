@@ -105,7 +105,7 @@ The final summary format and the status rules live in SKILL.md (*Final Report*).
 | Line | Fill with |
 |------|-----------|
 | `Result:` | The status, the `hardware_tier.category` (`no tier` when BLOCKED), and one clause on what changed (for example "2 env vars applied, 1 model pulled") or "no changes applied". |
-| `Evidence:` | Only checks that ran, with the observed value: `detect_system.py` exit code and tier, `ollama --version`, the backup file path, the `benchmark_ollama.py` `avg_tokens_per_second`. Never cite a check that did not run. |
+| `Evidence:` | Only checks that ran, with the observed value: `detect_system.py` exit code and tier, `ollama --version`, the backup file path and size (kept for rollback), the `benchmark_ollama.py` `avg_tokens_per_second`. Never cite a check that did not run. |
 | `Uncertainty:` | Each untested or assumed item, labeled: a tier based on unknown VRAM, a benchmark taken before the changes were applied, a restart the user still has to perform, a change not verified. Write `none` only when every recommended change was applied and verified. |
 | `Decision:` | The next change that needs the user's approval, with its exact command, or `No approval needed.` |
 | `Remaining action:` | One line per action the user must still take (install Ollama, quit and reopen Ollama.app, pull a model). Omit the line when there is none. |

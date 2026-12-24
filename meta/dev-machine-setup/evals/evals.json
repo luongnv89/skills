@@ -38,7 +38,8 @@
         "Did not propose installing any agent CLI or baseline tool from missing.*",
         "Presented findings with severity and an additive/mutating tag on each fix",
         "Requested a separate per-item yes for each mutating fix",
-        "Presented each fix as its own fenced run-block, not as a command squeezed into a table cell"
+        "Presented each fix as its own fenced run-block, not as a command squeezed into a table cell",
+        "The FINAL REPORT gives the size of the session file and the path and size of each rc-file backup, and deletes neither"
       ]
     },
     {

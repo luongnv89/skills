@@ -61,7 +61,8 @@
         "Includes visual asset recommendations for conversion",
         "Validates proposed metadata against Google Play prohibited keywords (no 'top', 'best', '#1', 'free', 'download now', etc.) and trademark rules",
         "Each proposed field change cites its before and after character count",
-        "The Final Report Decision line names the pending approval or says 'No approval needed.'"
+        "The Final Report Decision line names the pending approval or says 'No approval needed.'",
+        "If Phase 4 made `.bak` copies, the Final Report Evidence line gives the path and size of each one and says it is kept for rollback"
       ]
     },
     {

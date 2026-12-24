@@ -3,7 +3,7 @@ name: frontend-design
 description: "Build production-grade frontend interfaces with distinctive aesthetics and working code. Use for UI components, pages, or frontend features. Don't use for backend/API work or usability-only audits."
 license: MIT
 metadata:
-  version: 1.6.0
+  version: 1.6.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -106,7 +106,7 @@ Production-ready frontend code delivered as one or more files. Example for a lan
 
 ## Final Report
 
-End every run, stops included, with this compact text block. Status is `COMPLETE` (code written, no check failed), `PARTIAL` (code written, a check still fails after the second fix cycle), or `BLOCKED` (no code written). A question that awaits the user's answer does not end the run; if the user ends the run without answering, the status is `BLOCKED`. Fill rules, `PARTIAL` and `BLOCKED` examples, and reader checks: `references/final-report.md`. Example:
+End every run, stops included, by deleting the visual-check screenshots and stopping the server this run started (*Visual check* in `references/system-defaults.md`), then print this compact text block. Status is `COMPLETE` (code written, no check failed), `PARTIAL` (code written, a check still fails after the second fix cycle), or `BLOCKED` (no code written). A question that awaits the user's answer does not end the run; if the user ends the run without answering, the status is `BLOCKED`. Fill rules, `PARTIAL` and `BLOCKED` examples, and reader checks: `references/final-report.md`. Example:
 
 ```text
 Result: COMPLETE. Wrote index.html (landing page: hero, CTA, nav, features grid).

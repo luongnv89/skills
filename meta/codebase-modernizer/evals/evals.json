@@ -21,7 +21,8 @@
         "dont-make-me-think is invoked in review mode only — its Redesign Mode never runs and no UI source file is edited",
         "The final chat report's first line is `Result:` followed by COMPLETE, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, chosen by the first matching rule in SKILL.md's Final report section, and the next three lines are `Evidence:`, `Uncertainty:`, and `Decision:` in that order",
         "`Evidence:` names only checks that actually ran (the before/after git status --porcelain and git diff comparison, the baseline commands, the validator rounds); every Not Assessed row, degraded path, and unexecuted plan task is under `Uncertainty:`, and assumptions are labeled rather than stated as facts",
-        "`Decision:` says 'No approval needed.' (the audit changed nothing) or names the approval, and `Next:` names the user's next action, such as reviewing MODERNIZATION_PLAN.md or running Task Pre.1"
+        "`Decision:` says 'No approval needed.' (the audit changed nothing) or names the approval, and `Next:` names the user's next action, such as reviewing MODERNIZATION_PLAN.md or running Task Pre.1",
+        "The `codebase-modernizer-status.*` snapshot files are deleted before the final chat report; each probe byproduct is listed with its size, and no byproduct, report or older leftover is deleted without the user's yes"
       ]
     },
     {

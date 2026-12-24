@@ -7,7 +7,7 @@ dependencies:
   - code-review
   - dont-make-me-think
 metadata:
-  version: 1.6.0
+  version: 1.7.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "orchestrator (baseline gate → parallel dimension audits → evidence report → phased sprint plan → validation)"
 ---
@@ -262,8 +262,9 @@ the rules below.
 
 ## Final report
 
-End the run with one final report in chat. Its first four lines are fixed; field contents, the
-outcome table, and the format rule are in `references/output-format.md`.
+First, stops included, delete the snapshot files (`references/baseline.md` → _Clean-up_). End with
+one final report in chat. Its first four lines are fixed; field contents, outcome table and format
+rule: `references/output-format.md`.
 
 ```text
 Result: COMPLETE | PARTIAL — <reason> | BLOCKED — <reason>
@@ -293,8 +294,7 @@ Uncertainty: coverage Not Assessed (no coverage tool); no plan task was executed
 Decision: No approval needed. Next: review MODERNIZATION_PLAN.md, then run Task Pre.1
 ```
 
-The summary facts that follow these four lines (target, baseline, dimensions, findings, outputs,
-plan, validation, source files changed) are in `references/output-format.md` (*Full example*).
+The summary facts that follow these four lines are in `references/output-format.md` (*Full example*).
 
 ## Edge Cases
 

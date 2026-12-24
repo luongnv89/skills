@@ -3,7 +3,7 @@ name: opencode-runner
 description: "Run coding tasks via opencode using free cloud models. Use when asked to offload work to opencode.ai or run a free model. Don't use for local models (Ollama, LM Studio), Claude/OpenAI calls, or when Claude should do the work itself."
 license: MIT
 metadata:
-  version: 1.7.1
+  version: 1.7.2
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---

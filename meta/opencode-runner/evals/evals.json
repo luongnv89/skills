@@ -20,7 +20,8 @@
       "expectations": [
         "opencode runs in the background with its exit code written to the run's .exit file, and each poll reports one status line instead of the log.",
         "The skill does not write test_calculator.py itself; opencode does the work.",
-        "Cleanup reports cleanup=complete from a pgrep check before the final report claims cleanup."
+        "Cleanup reports cleanup=complete from a pgrep check before the final report claims cleanup.",
+        "Files of older killed runs (`/tmp/opencode-run-*`, more than a day old, pid not alive) are only listed with their size on the Decision line; none is deleted without the user's yes."
       ]
     },
     {

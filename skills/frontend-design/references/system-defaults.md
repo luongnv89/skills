@@ -83,4 +83,6 @@ At step 7, with a browser tool (Playwright, a headless browser or a browser MCP)
 3. When the project has a build command, screenshot the production build (build, then serve the output), not the dev server.
 4. Look at each screenshot against every ban-table row and the active style source (explicit brief, design-rules file, else the Default Style Guide): a banned element the brief or rules file did not ask for (a nested card or a shadow on a static element included), accent used outside a state, overflow. Fix what you find, then re-run the check.
 
+Screenshots written to disk go in one folder outside the repo, made with `mktemp -d "${TMPDIR:-/tmp}/frontend-design.XXXXXX"`. After the last re-run of the check, and on any earlier stop, delete that folder and stop the server this run started; the project's build output and the user's images stay. On the `Decision:` line, name day-old `frontend-design.*` folders from earlier runs, or a folder that could not be deleted, with path and size; delete an old one only on the user's yes.
+
 Record the widths and modes checked on the Final Report's `Evidence:` line. With no browser tool, or a build that cannot be served, inspect the CSS against the ban table instead and write `Visual check untested: <reason>` on the `Uncertainty:` line.

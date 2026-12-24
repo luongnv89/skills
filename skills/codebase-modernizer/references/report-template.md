@@ -123,7 +123,7 @@ complete.
 | `MODERNIZATION_PLAN.md` | the derived plan |
 | `MODERNIZATION_REPORT_backup_<YYYY_MM_DD_HHMMSS>.md` | report backup — only when an earlier report was overwritten |
 | `CODE_REVIEW.md` | declared artifact — written by `code-review` mode `review` |
-| `obj/`, `.dart_tool/` | probe byproducts — created by `dotnet list package` / `flutter pub outdated` |
+| `obj/`, `.dart_tool/` | probe byproducts — created by `dotnet list package` / `flutter pub outdated`; kept, `<du -sh size>` each |
 
 **Tracked files modified: 0** — `git status --porcelain` and `git diff` match the pre-run snapshot once declared artifacts are set aside. On a clean tree that is also `git diff --stat` empty.
 

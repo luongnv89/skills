@@ -32,7 +32,7 @@ the Phase 4-7 criteria as not applicable.
 
 ```text
 Result: COMPLETE. Optimized the iOS and Android listings for FocusFlow; wrote 4 metadata files; Phase 3 compliance PASS.
-Evidence: Phase 1 baseline iOS keywords 29/100; after Phase 4 iOS title 29/30, keywords 99/100, Android short description 74/80; Phase 5 re-scan found 0 prohibited terms and 0 competitor names; .bak copies made for 2 overwritten files.
+Evidence: Phase 1 baseline iOS keywords 29/100; after Phase 4 iOS title 29/30, keywords 99/100, Android short description 74/80; Phase 5 re-scan found 0 prohibited terms and 0 competitor names; 2 .bak copies kept for rollback: metadata/app-info/en-US.json.bak (1 KB), fastlane/metadata/android/en-US/title.txt.bak (1 KB).
 Uncertainty: Search volumes are heuristic estimates (no keyword tool was available); ranking and conversion effects are untested until the listing is live.
 Decision: No approval needed. Upload the metadata to App Store Connect and Google Play Console, then re-check the tracked keywords weekly against the Phase 1 baseline.
 ```
@@ -62,7 +62,8 @@ Decision: Run the skill from the app's repository, or use seo-ai-optimizer for t
   say `No Analysis Report`.
 - `Evidence:` names each check that ran and its observed result: before and after character
   counts for each indexed field, the Phase 3 and Phase 5 prohibited-keyword and trademark scan
-  counts, and the backups made. Cite only checks that ran.
+  counts, and the path and size of each `.bak` copy (kept for rollback) and of each report or
+  notes file the agents saved. Cite only checks that ran.
 - `Uncertainty:` lists each check that could not run (no competitor access, no keyword volume
   data, no live listing) and each assumption made. Label assumptions as assumptions. A clean
   compliance scan proves the metadata text only; it does not prove store approval, ranking,
