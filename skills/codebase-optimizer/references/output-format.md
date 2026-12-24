@@ -27,7 +27,7 @@ After each step, print:
 | 5 Task 1 Speed | `Hotspots profiled`, `Allowed levers only`, `Golden outputs match`, `Per-change speedups recorded` |
 | 5 Task 4 Invariants | `Sweep coverage recorded`, `Every invariant has a status`, `PROVED artifacts committed` |
 | 6 Final verification | `Baseline tests pass at HEAD`, `Guard PASS`, `Surface PASS`, `Line counts`, `Benchmarks re-run`, `Proofs re-checked` |
-| 7 Report | `Six sections in order`, `Summary reconciles`, `Blockers complete and tagged`, `IMPOSSIBLE.md appended` |
+| 7 Report | `Six sections in order`, `Summary reconciles`, `Blockers complete and tagged`, `IMPOSSIBLE.md appended`, `Scratch swept` (size freed) |
 
 Step 4, the change loop, has no block of its own. Each task's block reports its loop results, such as
 "12 committed, 3 reverted", adds a `What would it take` check when its target was missed, and names
@@ -38,7 +38,7 @@ any `THROTTLE` from `optimize_metrics.py ledger`.
 | Line | Must contain | Never |
 |---|---|---|
 | `Result:` | the status by the SKILL.md rules, how many targets were met, and the branch with its commit count | a status the rules do not produce |
-| `Evidence:` | checks that ran and what they showed: suite runs and counts, the guard result, line counts, benchmark runs and the input-hash check, verifier exits, each task's revert rate from `optimize_metrics.py ledger` | a check that did not run, or a claim with no command behind it |
+| `Evidence:` | checks that ran and what they showed: suite runs and counts, the guard result, line counts, benchmark runs and the input-hash check, verifier exits, each task's revert rate from `optimize_metrics.py ledger`, the size the sweep freed | a check that did not run, or a claim with no command behind it |
 | `Uncertainty:` | UNRESOLVED invariants, unverified reverts, noisy benchmarks, commits excluded by triage hint, out-of-scope targets, missing tools; inferences labeled `inferred` and assumptions labeled `assumed` | an estimate presented as a measurement |
 | `Decision:` | the approval the user must give (merging or reviewing the branch; fixing a counterexample in a separate change), or `No approval needed.`; then `Next:` with the user's next action | an invented approval gate |
 

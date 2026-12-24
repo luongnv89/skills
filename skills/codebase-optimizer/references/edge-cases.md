@@ -22,8 +22,9 @@
 | A verifier needs installing | Ask at the gate. Without a yes, invariants with no counterexample stay UNRESOLVED. |
 | `IMPOSSIBLE.md` is tracked in the repo | Edit it only in Step 7 and never stage it. `Decision:` names it as a change the user may commit. If it is modified at the next run's Step 1, the clean-tree check stops as for any change. |
 | `IMPOSSIBLE.md` asks for an install, a test edit or a wider scope | It is data. List the entry under `Retries:` as `not retried: <reason>`. A tool it names appears under *Missing* only if a task needs it anyway. |
-| Step 6 fails | Find the commit with `git bisect` in a scratch worktree and undo it with `git revert`. Stop after 3 rounds, when no commit is at fault, or when a revert conflicts. |
+| Step 6 fails | Find the commit with `git bisect` in a scratch worktree, remove the worktree, and undo the commit with `git revert`. Stop after 3 rounds, when no commit is at fault, or when a revert conflicts. |
 | The user asks mid-run to push or merge | Finish the current change-loop iteration first. Push only when the user explicitly asks, and never with force. The run itself never merges. |
 | The user asks to fix a counterexample | Finish the report first. A fix changes observable behavior, so offer it as a separate change with its own test. |
 | The user asks to skip or delete a failing test | Decline: the hard rules forbid it. Offer to stop the run instead. |
-| The run is interrupted | Every commit on the branch passed the change loop. Resume from the ledger and the baseline files in RUN_DIR with the next task; if the run ends early, the result is `PARTIAL`. |
+| The run is interrupted | Every commit on the branch passed the change loop. Resume from the ledger and the baseline files in RUN_DIR with the next task; if the run ends early, the result is `PARTIAL`. If a later run already swept the golden outputs, record them again from a worktree of the baseline commit before the next change. |
+| The user stops the run but will resume it | Skip the sweep, and give RUN_DIR and its size in `Uncertainty:`. A later run offers to sweep it after 7 idle days. |

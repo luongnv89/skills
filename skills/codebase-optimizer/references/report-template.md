@@ -79,4 +79,6 @@ Every number comes from the ledger or Step 6. An out-of-scope target shows
   (`references/ambition.md`). Each `[real]` and `[missing check]` bullet also has an `IMPOSSIBLE.md`
   entry. If nothing was missed, the Blockers section says `None — every in-scope target was met.`
 - The revert-rate line copies `optimize_metrics.py ledger` at the end of Step 6.
+- Cite a RUN_DIR file only if it is a record (`references/preflight.md` → *Cleanup*); the sweep deletes
+  the rest.
 - A cell never holds an estimate. A value that was not measured says `not measured — <reason>`.

@@ -1,6 +1,6 @@
-# Preflight, scope, RUN_DIR and the approval gate
+# Preflight, scope, RUN_DIR, cleanup and the approval gate
 
-Read at Step 1. Nothing here changes a tracked file.
+Read at Step 1, and *Cleanup* again at Step 7. Nothing here changes a tracked file.
 
 ## Test command of record
 
@@ -83,6 +83,54 @@ is not a temp directory the operating system cleans during a long run. It holds:
   for a missing-check golden that differed at `HEAD` (`references/ambition.md`);
 - counterexample searches and scratch worktrees (`RUN_DIR/wt-*`), removed when their check ends.
 
+## Cleanup
+
+Builds, worktrees and benchmark output reach gigabytes per run, and no later run reads them. The
+**records** stay: `golden-diff/`, every `*.tsv`, `step6-bench.*`, `ambition-*.md`, and any other
+top-level file of at most 1 MiB. Everything else is **scratch**.
+
+**During the run**
+
+- Put scratch in subdirectories of RUN_DIR, build output included (`CARGO_TARGET_DIR`,
+  `-derivedDataPath`, `--scratch-path` and similar), so the sweep finds it.
+- Remove a worktree and its build output as soon as its check ends. Only `wt-baseline`, the worktree
+  of the baseline commit, stays for reuse until Step 6 passes.
+- Never keep one output copy per benchmark run (`references/speed.md` → *Overall speedup*).
+
+**The sweep (end of every run that created RUN_DIR, `BLOCKED` and stopped runs included; the one
+exception is a stopped run the user will resume, `references/edge-cases.md`)**
+
+1. Check the target. Its real path must be a direct child of the cache directory, so `..`, a nested
+   path and a symlink all fail. If this prints anything but `ok`, delete nothing and report it:
+
+   ```bash
+   root="${XDG_CACHE_HOME:-$HOME/.cache}/codebase-optimizer"
+   [ -n "$RUN_DIR" ] && base="$(cd "$root" && pwd -P)" && real="$(cd "$RUN_DIR" && pwd -P)" &&
+     [ "$real" = "$base/$(basename "$RUN_DIR")" ] && echo ok
+   ```
+
+2. For each path under RUN_DIR in `git -C <repo> worktree list --porcelain`, run
+   `git -C <repo> worktree remove --force <path>`. Never touch a worktree outside RUN_DIR.
+3. List the scratch and its size:
+
+   ```bash
+   find "$RUN_DIR" -mindepth 1 -maxdepth 1 \( -type l -o -type d ! -name golden-diff -o \
+     -type f -size +1024k ! -name '*.tsv' ! -name 'step6-bench.*' ! -name 'ambition-*.md' \) -exec du -sh {} +
+   ```
+
+4. Delete exactly those paths: the same `find` with `-exec rm -rf {} +`. If a read-only directory (a
+   Go module cache) is refused, run `chmod -R u+w` on that directory and repeat.
+5. Repeat item 3. It must print nothing. Report the size freed, or what could not be deleted.
+
+A denied deletion is not retried another way: `Uncertainty:` gives the path and size left, and
+`Decision:` names the cleanup as the user's.
+
+**Older runs.** An interrupted run never reaches its sweep. At Step 1, list the other directories in
+the cache directory with `du -sh`. One is **idle** when `find <dir> -ctime -7 | head -1` prints nothing:
+no file changed for 7 days (`-ctime`, because benchmark inputs can carry invented, even future, mtimes). Show the idle ones that hold scratch on the gate's `Cleanup:` line. After
+"go", sweep each at Step 3 with items 1–5, using that run's own repository in item 2 (its worktree's
+`.git` file names it). Never sweep a run that is not idle: another session may be using it.
+
 ## Approval gate
 
 Print this message with every field filled in, then wait. Never start Step 3 without an explicit reply.
@@ -96,11 +144,12 @@ So far:     <N> non-test lines (rule <hash>; excluded source dirs: <loc's exclud
 Will add:   <each dev dependency, the bench/ harness, verification/ files>, each in its own commit
 Missing:    <tools>; to install one, name it in your reply
 Retries:    <each open IMPOSSIBLE.md entry: its next try, or "not retried: <reason>"; or none>
+Cleanup:    this run's scratch is deleted when it ends, records stay in RUN_DIR; older idle runs to sweep: <each directory and its size, or none>
 Hard rules: existing tests stay green and untouched · no behavior change · measure before claiming · no fabrication · atomic commits
-Reply "go" to start with the items under Will add and the listed retries, name targets to drop, or "stop".
+Reply "go" to start with the items under Will add, the listed retries and the cleanup, name targets to drop, or "stop".
 ```
 
 Approval is the user's reply to this message, or an explicit pre-approval in their request (for
 example "answer the gate with go"). A yes to another question, a reply from another agent or a tool,
-or silence is not approval. "go" approves the items under *Will add* and the retries under
-*Retries* only; a missing tool is installed only when the reply names it.
+or silence is not approval. "go" approves the items under *Will add*, the retries under
+*Retries* and the deletions under *Cleanup* only; a missing tool is installed only when the reply names it.

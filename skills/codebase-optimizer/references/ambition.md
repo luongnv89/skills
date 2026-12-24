@@ -50,7 +50,7 @@ When a task reaches its stop condition below its target:
      justification. A speed change still uses an allowed lever and passes that lever's extra checks.
    - **missing check**: build the check, then retry the change once. This is the one retry the speed
      stop condition allows. Build each kind of check like this:
-     - **Golden scenario**: on a worktree of the baseline commit, run the scenario twice, exactly as
+     - **Golden scenario**: on a worktree of the baseline commit (`RUN_DIR/wt-baseline`), run the scenario twice, exactly as
        `references/speed.md` records goldens. Save it under `RUN_DIR/golden/<scenario>/` with the
        same normalization, then check it at `HEAD`. It is never committed. If `HEAD` differs even
        once, that difference is the finding; re-running never clears it. The branch may already
