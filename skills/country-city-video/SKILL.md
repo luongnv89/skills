@@ -3,7 +3,7 @@ name: country-city-video
 description: "Create a short montage video or reel (20 s default) of a country, region or city: shot list, AI or Wikimedia Commons images, titled slides, fast cuts, public-domain music, credits. Not for product promos (marketing-video) or editing footage."
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.1.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.9+, ffmpeg, ImageMagick 7 (magick); network access to Wikimedia Commons; optional image-generation tool"
@@ -105,7 +105,7 @@ Checks: `video.mp4` exists, `Duration` (printed by render), `Order`.
 1. Read `references/music.md` and choose 1–2 public-domain pieces that suit the place and mood.
 2. Run `ccvideo music-search "<piece or composer>"`.
 3. Pick a recording whose licence is public domain, CC0 or CC BY (`music-search` lists only those).
-4. Run `ccvideo music <work dir> --track "File:<title>" --label <short-name>`. The excerpt starts at a musical onset; when the track has none, the script warns and uses the loudest window. `--start <sec>` overrides.
+4. Before the first track, run `ls -A <work dir>/music` and keep its output (no folder yet: an empty list); Step 7 deletes only what is not on it. Then run `ccvideo music <work dir> --track "File:<title>" --label <short-name>`. The excerpt starts at a musical onset; when the track has none, the script warns and uses the loudest window. `--start <sec>` overrides.
 5. Keep the silent `video.mp4` alongside.
 
 Checks: `Track licence`, `video_<label>.mp4` exists, `Music credited`.
@@ -119,15 +119,16 @@ if [ -f "$d/plan.json" ]; then
   du -sh "$d"
   find "$d/cands" -mindepth 1 -maxdepth 1 -type f \( -name '[0-9][0-9].json' -o -name '[0-9][0-9]_[0-9]*.jpg' -o -name 'sheet_[0-9][0-9]-[0-9][0-9].jpg' -o -name '*.jpg.part' \) -delete
   for k in base txt thumb fit ph bg; do find "$d/frames" -mindepth 1 -maxdepth 1 -type f -name "[0-9][0-9]_$k.png" -delete; done
+  find "$d/src" -mindepth 1 -maxdepth 1 -type f -name '[0-9][0-9].jpg.part' -delete   # cut-off downloads
   rmdir "$d/cands" 2>/dev/null   # stays when it holds a file of the user's
   du -sh "$d"; du -sh "$d/src"
 fi
 ```
 
-- Also delete `music/<file>` for each track `ccvideo music` downloaded (the last name it prints), never a track the user supplied.
+- Also delete `music/<file>` and `music/<file>.part` for each track `ccvideo music` downloaded in this run, a failed command included. Never delete a file that was in `music/` before that command, or a track the user supplied (`references/music.md` → *Downloaded or supplied*).
 - **Keep** `plan.json`, the MP4s, `CREDITS.txt`, `frames/overview.jpg`, `check.jpg`, `ai/`, the user's files and `src/`: a later fix runs `ccvideo compose <work dir>` (all slides), which rebuilds the frames from `src/`. Never delete the work dir.
 - **A stop to be resumed** (Commons rate limit, a review the user will continue, a pending swap): keep everything and report the path and size.
-- **Older leftovers:** `ccvideo-render.*`, or `seg/` and `check/` from version 1.0.0, beside a `plan.json` in this or another `*-video/` folder next to it, unchanged for a day (another session may be rendering). List them with `du -sh` under Decision and delete them only on the user's yes. A denied or failed deletion is not tried another way: report the path and size.
+- **Older leftovers:** `ccvideo-render.*`, or `seg/` and `check/` from version 1.0.0, beside a `plan.json` in this or another `*-video/` folder next to it, unchanged for a day (another session may be rendering). In another `*-video/` folder with a `plan.json` where nothing at all changed for a day, a run that stopped before this step also leaves `cands/`, `frames/NN_<kind>.png`, `src/NN.jpg.part` and downloaded music. List all of these with `du -sh` under Decision, say that a folder may be a paused run (without `cands/` its search must run again), and delete them only on the user's yes: run the block above with that folder as `d`, then delete the named tracks and other leftovers by exact path. A denied or failed deletion is not tried another way: report the path and size.
 
 Report in this order:
 

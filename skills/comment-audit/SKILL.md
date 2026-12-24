@@ -3,7 +3,7 @@ name: comment-audit
 description: "Audit every code comment in a repo or path: sort as Tautology, Excuse, Stale or Decision Record, act on each after approval, ratchet a comment ban, and estimate lines shed. Don't use for slop cleanup (code-review) or writing docs."
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.1.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -93,7 +93,7 @@ fi
 3. Set the **scope**: the paths or globs the user named; otherwise the current folder (the whole repository when run at its root). List the files with `git ls-files -z -- <scope>`, keep the languages in `references/comment-syntax.md`, and drop the groups it lists as left out by default. Record each dropped group and its count.
 4. Find the project's test, lint, type-check and build commands (manifest scripts, Makefile, CI) in check-only form, never `--fix` or a formatter's write mode. Note any linter rule that requires doc comments (`references/comment-syntax.md`).
 5. Create and print the **audit folder**, outside the repository: `${TMPDIR:-/tmp}/comment-audit-<repo>-<HEAD 7 chars>/`. All lists and drafts go there.
-6. Full mode, **Gate 0**: plan the sync, the branch (`chore/comment-audit`, or the prefix the repo's contributing docs name), and the check commands with what they may write or install. After approval: sync, record the **base** (`git rev-parse HEAD`), create the branch, and run each check once, recording its exit status and tests passed: the **baseline checks**. List files the checks created (compare `git status`) and leave them alone. On skip, no user, or Read-only: no sync, no branch, no checks; the base is the current `HEAD`.
+6. Full mode, **Gate 0**: plan the sync, the branch (`chore/comment-audit`, or the prefix the repo's contributing docs name), and the check commands with what they may write or install. After approval: sync, record the **base** (`git rev-parse HEAD`), create the branch, and run each check once, recording its exit status and tests passed: the **baseline checks**. Before the first check, save `git status --porcelain --ignored --untracked-files=normal` as `before-checks.txt` in the audit folder. Leave what the checks create alone and report it (`references/final-report.md` → *Check output*). On skip, no user, or Read-only: no sync, no branch, no checks; the base is the current `HEAD`.
 
 ### Step 1: Inventory
 

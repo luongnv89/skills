@@ -15,7 +15,7 @@ A gate that waits for the user's answer in a live conversation does not end the 
 ## Fill rules
 
 - `Result:` the status, the scope, the counts per kind (and unsure), and what changed: comments deleted, ADRs written, issues filed or drafted, ratchet added.
-- `Evidence:` each check that ran, with its result: the deletion check, the baseline checks before and after with test counts, each ratchet probe, and the ADR paths and issue numbers. Then the sync line. Cite only checks that ran.
+- `Evidence:` each check that ran, with its result: the deletion check, the baseline checks before and after with test counts, each ratchet probe, and the ADR paths and issue numbers. Then what the checks left (*Check output*) and the sync line. Cite only checks that ran.
 - `Uncertainty:` approximations (a scanner instead of a tokenizer, or the degraded sort with its agreement rate; label the estimate as resting on them), comment-like lines left out inside embedded programs, languages left out, unsure entries, pre-sync paths, an unverified deletion, the ratchet's known gaps, and the two figures: the estimate if every comment went, and the comment lines deleted this run (blank lines and inline edits apart). With nothing else to say, still give the two figures.
 - `Decision:` what waits on the user (unsure kinds, unapproved groups, issue drafts to file, checks to run elsewhere), or "No approval needed". Then the remaining user action, such as reviewing the branch or opening a pull request. Last, the audit folder's full path and size, and why it is kept, plus any older scratch *Clean-up* listed.
 
@@ -44,6 +44,12 @@ done
 ```
 
 Older scratch it lists comes from interrupted runs. Name it with its size under `Decision:` and offer to delete it. Only on the user's yes, run the block with that folder as `audit` and its own repository as `repo` (`ratchet-base/.git` names it). If a deletion is refused or fails, do not try another way: report the path and size.
+
+### Check output
+
+The project's test, lint, type-check and build commands write files of their own. They stay, because the project's next build or test run reuses them. At every end after the first check ran, find them: run `git status --porcelain --ignored --untracked-files=normal` again and compare it with `before-checks.txt`. A new `??` or `!!` entry was created by this run. An entry already listed was refreshed when `find <path> -newer <audit folder>/before-checks.txt | head -n 1` prints something. Leave out the files the approved plans wrote.
+
+Give each one under `Evidence:` with its full path, `du -sh` size and that reason, or write `checks left no files`. When a check downloaded packages, also name the shared cache it filled, which the user's other projects use: take the folder from the tool (`npm config get cache`, `pnpm store path`, `uv cache dir`, `pip cache dir`), or write `location unknown`.
 
 ## PARTIAL example
 

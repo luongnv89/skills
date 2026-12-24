@@ -4,7 +4,7 @@ description: "Review website/app UX for humans and AX for AI/search; produce an 
 license: MIT
 effort: high
 metadata:
-  version: 1.4.0
+  version: 1.5.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -32,7 +32,7 @@ indexing, AI citations, or conversion uplift from an audit.
 
 ## Safety boundary
 
-**Review-first**: write only the report artifacts, and only to the chosen output directory.
+**Review-first**: write only the report artifacts and evidence files, and only to the chosen output directory.
 
 - Do not change application, source or config files. Do not install tools, file issues,
   commit, push, submit forms, purchase or publish during the review.

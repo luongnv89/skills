@@ -24,7 +24,8 @@ and a validator exit 0 alone never makes a run `PASS`: an audit with honest gaps
 Result: PARTIAL — <one-line reason>; <n> findings, <n> plan tasks
 Top priorities: T1 <title> (P1) · T2 <title> (P2) · T3 <title> (P2)
 Evidence: <output-dir>/UX_AX_REVIEW.md, <output-dir>/ux-ax-findings.json; validator exit 0 | not run;
-          <n> surfaces inspected, <n> E records; target state unchanged | <disclosed change>
+          <n> surfaces inspected, <n> E records; target state unchanged | <disclosed change>;
+          captures kept: <evidence folder> (<size>), cited by the E records | no captures
 Uncertainty: not-tested <aspect ids>; hypotheses <F ids>; <tool limits, missing field data>
 Decision: Would you like me to implement any of these fixes? Choose the finding/task IDs and scope.
 ```

@@ -3,7 +3,7 @@ name: code-review
 description: "Review or improve code in four modes: bug/security review (default), performance, clean-code audit, slop cleanup (mode:review|perf|clean|cleanup). Don't use for features, tests (test-coverage) or a full comment audit (comment-audit)."
 license: MIT
 metadata:
-  version: 2.11.0
+  version: 2.11.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "router (4 modes, each a self-contained workflow in references/)"
   effort: "high"
@@ -65,7 +65,7 @@ they must not otherwise mutate the index, refs, stash, branch, worktree, or remo
   `self-review, not independent` (*Independent Review*).
 - **Confirm before the first write** in `cleanup`, and follow that mode's own gating.
 - `cleanup` deletes its `.slop-cleanup/` scratch once `SLOP_CLEANUP.md` is complete. After an early
-  stop it keeps that folder and reports its path, size and why (*Delete the Scratch*).
+  stop it keeps a folder that holds a report, with its path, size and why (*Delete the Scratch*).
 
 ## Repo Sync Before Edits (mandatory)
 

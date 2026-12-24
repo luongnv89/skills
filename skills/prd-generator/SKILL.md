@@ -4,7 +4,7 @@ description: "Generate Product Requirements Documents from `idea.md` and `valida
 license: MIT
 effort: max
 metadata:
-  version: 1.7.0
+  version: 1.7.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -161,7 +161,7 @@ Every run, stops included, ends with one summary in concise chat text. The full 
 
 The summary carries these lines, in order:
 - `Result:` the status, the run mode, and the `prd.md` path; for `PARTIAL` or `BLOCKED`, the phase where the run stopped and why.
-- `Evidence:` the verification checks run with their observed counts, the backup file name or `no prior prd.md`, the commit hash, and the GitHub links to `prd.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
+- `Evidence:` the verification checks run with their observed counts, the backup's path, size and reason it stays or `no prior prd.md`, the commit hash, and the GitHub links to `prd.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
 - `Uncertainty:` each `TBD` placeholder, each Phase 3 question left unanswered, each value inferred instead of read from the inputs, and each skipped phase. Write `none within the checks run` when there are none.
 - `Decision:` the question the run waits on, or `No approval needed.`
 - `Next step:` one action for the user, such as reviewing §3 with stakeholders or running `tad-generator`.

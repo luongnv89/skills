@@ -120,7 +120,9 @@ exception is a stopped run the user will resume, `references/edge-cases.md`)**
 
 4. Delete exactly those paths: the same `find` with `-exec rm -rf {} +`. If a read-only directory (a
    Go module cache) is refused, run `chmod -R u+w` on that directory and repeat.
-5. Repeat item 3. It must print nothing. Report the size freed, or what could not be deleted.
+5. Repeat item 3. It must print nothing. Report the size freed, or what could not be deleted. Then
+   report what stays: RUN_DIR's full path, its `du -sh` size, and that its records are the evidence
+   behind the report's numbers. Do the same for each older run swept.
 
 A denied deletion is not retried another way: `Uncertainty:` gives the path and size left, and
 `Decision:` names the cleanup as the user's.

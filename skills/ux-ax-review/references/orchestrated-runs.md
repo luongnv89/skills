@@ -39,7 +39,8 @@ still writes the `not-tested` / `skipped — owned by <owner>` entries and check
 
 ## What does not change
 
-- Review-first: only the two report artifacts are written.
+- Review-first: only the two report artifacts and the evidence folder
+  (`references/evidence-rules.md` → *Evidence folder*) are written.
 - Repo Sync still applies when `output-dir` lies inside a git worktree.
 - The validator runs as usual; a skipped aspect passes it because `not-tested` needs no
   evidence ids.
