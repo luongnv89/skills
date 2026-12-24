@@ -65,7 +65,7 @@ they must not otherwise mutate the index, refs, stash, branch, worktree, or remo
   `self-review, not independent` (*Independent Review*).
 - **Confirm before the first write** in `cleanup`, and follow that mode's own gating.
 - `cleanup` deletes its `.slop-cleanup/` scratch once `SLOP_CLEANUP.md` is complete. After an early
-  stop it keeps that folder and reports its path, size and why (*Delete the Scratch*).
+  stop it keeps a folder that holds a report, with its path, size and why (*Delete the Scratch*).
 
 ## Repo Sync Before Edits (mandatory)
 

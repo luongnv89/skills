@@ -29,7 +29,7 @@ For a country with a living folk tradition and no public-domain recording found,
 
 `ccvideo music` saves a Commons track in `music/`. A user's track is read from its own path, never copied, but the user may keep it in `music/` too. Before deleting a file there, decide which it is:
 
-- **Downloaded in this run:** you passed its `File:` title. The file name is the title without `File:`, with every character other than a letter, digit, `_`, `.` or `-` replaced by `_`, plus `.mp3` when Wikimedia's MP3 copy was used. A command that failed after the download leaves the file too, and a cut-off download leaves the same name plus `.part`.
-- **Downloaded in an earlier run:** an entry under `music_credits` in `plan.json` has a Commons page as `url`, and its `work` gives the file name by the same rule.
+- **Downloaded in this run:** you passed its `File:` title, and the file was not in the `ls -A <work dir>/music` list taken before the first `ccvideo music` command. The command reuses a file that already has the name, so the title alone proves nothing. The file name is the title without `File:`, with every character other than a letter, digit, `_`, `.` or `-` replaced by `_`, plus `.mp3` when Wikimedia's MP3 copy was used. A command that failed after the download leaves the file too, and a cut-off download leaves the same name plus `.part`.
+- **Probably downloaded in an earlier run:** an entry under `music_credits` in `plan.json` has a Commons page as `url`, and its `work` gives the file name by the same rule. The user may have put it there, so name the file with its size under Decision and delete it only on the user's yes.
 - **Supplied by the user:** its entry has an empty `url`. Never delete it.
 - **No entry matches:** origin unknown. List it as that, and delete it only when the user names it.

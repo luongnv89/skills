@@ -105,7 +105,7 @@ Checks: `video.mp4` exists, `Duration` (printed by render), `Order`.
 1. Read `references/music.md` and choose 1–2 public-domain pieces that suit the place and mood.
 2. Run `ccvideo music-search "<piece or composer>"`.
 3. Pick a recording whose licence is public domain, CC0 or CC BY (`music-search` lists only those).
-4. Run `ccvideo music <work dir> --track "File:<title>" --label <short-name>`. The excerpt starts at a musical onset; when the track has none, the script warns and uses the loudest window. `--start <sec>` overrides.
+4. Before the first track, run `ls -A <work dir>/music` and keep its output (no folder yet: an empty list); Step 7 deletes only what is not on it. Then run `ccvideo music <work dir> --track "File:<title>" --label <short-name>`. The excerpt starts at a musical onset; when the track has none, the script warns and uses the loudest window. `--start <sec>` overrides.
 5. Keep the silent `video.mp4` alongside.
 
 Checks: `Track licence`, `video_<label>.mp4` exists, `Music credited`.
@@ -125,7 +125,7 @@ if [ -f "$d/plan.json" ]; then
 fi
 ```
 
-- Also delete `music/<file>` and `music/<file>.part` for each track `ccvideo music` downloaded, a failed command included, never a track the user supplied (`references/music.md` → *Downloaded or supplied*).
+- Also delete `music/<file>` and `music/<file>.part` for each track `ccvideo music` downloaded in this run, a failed command included. Never delete a file that was in `music/` before that command, or a track the user supplied (`references/music.md` → *Downloaded or supplied*).
 - **Keep** `plan.json`, the MP4s, `CREDITS.txt`, `frames/overview.jpg`, `check.jpg`, `ai/`, the user's files and `src/`: a later fix runs `ccvideo compose <work dir>` (all slides), which rebuilds the frames from `src/`. Never delete the work dir.
 - **A stop to be resumed** (Commons rate limit, a review the user will continue, a pending swap): keep everything and report the path and size.
 - **Older leftovers:** `ccvideo-render.*`, or `seg/` and `check/` from version 1.0.0, beside a `plan.json` in this or another `*-video/` folder next to it, unchanged for a day (another session may be rendering). In another `*-video/` folder with a `plan.json` where nothing at all changed for a day, a run that stopped before this step also leaves `cands/`, `frames/NN_<kind>.png`, `src/NN.jpg.part` and downloaded music. List all of these with `du -sh` under Decision, say that a folder may be a paused run (without `cands/` its search must run again), and delete them only on the user's yes: run the block above with that folder as `d`, then delete the named tracks and other leftovers by exact path. A denied or failed deletion is not tried another way: report the path and size.
