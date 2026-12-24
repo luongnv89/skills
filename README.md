@@ -258,14 +258,14 @@ These other task areas don't have a task skill. Each skill in them stands alone,
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**code-review**](skills/code-review/) | 2.10.0 | high | Review or improve code — 4 modes: bugs/security, performance, clean-code audit, slop cleanup |
-| [**comment-audit**](skills/comment-audit/) | 1.0.0 | high | Sort every code comment as Tautology, Excuse, Stale or Decision Record; delete, file issues, write ADRs and ratchet a comment ban, each after your approval |
-| [**codebase-modernizer**](skills/codebase-modernizer/) | 1.6.0 | max | Whole-repo audit + phased, testable plan to modernize a stale or messy codebase |
+| [**code-review**](skills/code-review/) | 2.11.0 | high | Review or improve code — 4 modes: bugs/security, performance, clean-code audit, slop cleanup |
+| [**comment-audit**](skills/comment-audit/) | 1.1.0 | high | Sort every code comment as Tautology, Excuse, Stale or Decision Record; delete, file issues, write ADRs and ratchet a comment ban, each after your approval |
+| [**codebase-modernizer**](skills/codebase-modernizer/) | 1.7.0 | max | Whole-repo audit + phased, testable plan to modernize a stale or messy codebase |
 | [**codebase-optimizer**](skills/codebase-optimizer/) | 1.3.0 | max | Push a repo toward 100x speed, half the lines, a property test per past bug fix and proved-or-refuted invariants, in atomic commits that keep tests green, with a measured six-section report; asks what a missed target would take before giving up, and logs the rest in `IMPOSSIBLE.md` |
-| [**test-coverage**](skills/test-coverage/) | 1.10.0 | low | Target untested branches and edge cases |
-| [**user-test**](skills/user-test/) | 1.1.0 | high | Launch an app, API or CLI and test every feature as a real user; log bugs, perf and UX issues with evidence; fix and verify simple ones; report with a plan |
-| [**verify-setup**](skills/verify-setup/) | 1.0.0 | high | Write a repo-local verify skill that boots and drives your web app, API or CLI end to end, with a feature map as its pass/fail rubric; run it three times and report flaky steps |
-| [**dont-make-me-think**](skills/dont-make-me-think/) | 1.8.0 | medium | Usability review using Krug's principles |
+| [**test-coverage**](skills/test-coverage/) | 1.11.0 | low | Target untested branches and edge cases |
+| [**user-test**](skills/user-test/) | 1.2.0 | high | Launch an app, API or CLI and test every feature as a real user; log bugs, perf and UX issues with evidence; fix and verify simple ones; report with a plan |
+| [**verify-setup**](skills/verify-setup/) | 1.1.0 | high | Write a repo-local verify skill that boots and drives your web app, API or CLI end to end, with a feature map as its pass/fail rubric; run it three times and report flaky steps |
+| [**dont-make-me-think**](skills/dont-make-me-think/) | 1.8.1 | medium | Usability review using Krug's principles |
 | [**ux-ax-review**](skills/ux-ax-review/) | 1.4.0 | high | Evidence-backed human UX + AI/search AX audit and approval-gated improvement plan |
 
 **`code-review` has four modes** — pick by intent or pass `mode:<name>`:
@@ -291,13 +291,13 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
 | [**auto-push**](skills/auto-push/) | 1.2.3 | low | Commit message + stage + push with secret and size checks |
-| [**automation-ready**](skills/automation-ready/) | 1.1.1 | high | Survey a repo's hooks and CI, static analysis, verify skill, AGENTS.md, tests, open-source files and IDD config; propose steps from what it finds, then run the setup skills you pick in dependency order, with optional per-step commits |
-| [**cleanup-project**](skills/cleanup-project/) | 1.1.2 | high | Review uncommitted changes, update ignore files, delete merged branches locally and on origin, end on clean main |
-| [**code-analysis-setup**](skills/code-analysis-setup/) | 1.0.1 | high | Plan a free static-analysis layer (lint, SAST, secrets, deps) across one or more repos, then merge it into existing hooks and CI after approval, with baselines and a timed hook |
-| [**devops-pipeline**](skills/devops-pipeline/) | 2.9.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
-| [**github-pages-publish**](skills/github-pages-publish/) | 1.1.2 | high | Publish or update a static site on GitHub Pages via GitHub Actions in any repo; URL returned only after a live check |
-| [**security-setup**](skills/security-setup/) | 1.6.4 | high | Local pre-commit secret scans, dep checks, static analysis, gated CI |
-| [**cut-release**](skills/cut-release/) | 4.0.2 | max | Autonomous release: version bumped everywhere, changelog, docs and landing page, tag, GitHub release, publish |
+| [**automation-ready**](skills/automation-ready/) | 1.2.0 | high | Survey a repo's hooks and CI, static analysis, verify skill, AGENTS.md, tests, open-source files and IDD config; propose steps from what it finds, then run the setup skills you pick in dependency order, with optional per-step commits |
+| [**cleanup-project**](skills/cleanup-project/) | 1.1.3 | high | Review uncommitted changes, update ignore files, delete merged branches locally and on origin, end on clean main |
+| [**code-analysis-setup**](skills/code-analysis-setup/) | 1.1.0 | high | Plan a free static-analysis layer (lint, SAST, secrets, deps) across one or more repos, then merge it into existing hooks and CI after approval, with baselines and a timed hook |
+| [**devops-pipeline**](skills/devops-pipeline/) | 2.10.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
+| [**github-pages-publish**](skills/github-pages-publish/) | 1.2.0 | high | Publish or update a static site on GitHub Pages via GitHub Actions in any repo; URL returned only after a live check |
+| [**security-setup**](skills/security-setup/) | 1.6.5 | high | Local pre-commit secret scans, dep checks, static analysis, gated CI |
+| [**cut-release**](skills/cut-release/) | 4.1.0 | max | Autonomous release: version bumped everywhere, changelog, docs and landing page, tag, GitHub release, publish |
 
 ### Product Planning
 
@@ -306,13 +306,13 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**product-planner**](skills/product-planner/) | 1.2.1 | high | One run from idea to sprint tasks: idea-validator → prd-generator → tad-generator → tasks-generator, resuming from existing files |
 | [**idea-validator**](skills/idea-validator/) | 1.11.0 | max | Market, feasibility, competitor checks for ideas |
 | [**viral-product-evaluator**](skills/viral-product-evaluator/) | 1.9.0 | high | Score codebase + landing page vs 32 viral principles |
-| [**product-launch**](skills/product-launch/) | 1.7.1 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
-| [**marketing-video**](skills/marketing-video/) | 1.5.1 | high | Strategy-first launch, release, promo and product videos for X, TikTok, Reels and YouTube: brief, hook, script gate, the product page's features and screenshots first, then free AI voice and HTML scenes rendered to per-platform cuts with captions; never posts |
-| [**country-city-video**](skills/country-city-video/) | 1.0.0 | high | 20-second montage (or vertical reel) of a country, region or city: shot list, AI or Wikimedia Commons images, local-language title cards, accelerating cuts, public-domain music and full credits |
+| [**product-launch**](skills/product-launch/) | 1.8.0 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
+| [**marketing-video**](skills/marketing-video/) | 1.6.0 | high | Strategy-first launch, release, promo and product videos for X, TikTok, Reels and YouTube: brief, hook, script gate, the product page's features and screenshots first, then free AI voice and HTML scenes rendered to per-platform cuts with captions; never posts |
+| [**country-city-video**](skills/country-city-video/) | 1.1.0 | high | 20-second montage (or vertical reel) of a country, region or city: shot list, AI or Wikimedia Commons images, local-language title cards, accelerating cuts, public-domain music and full credits |
 | [**brand-name-checker**](skills/brand-name-checker/) | 1.9.0 | max | Trademark, domain, social, registry conflicts |
 | [**prd-generator**](skills/prd-generator/) | 1.7.0 | max | Structured PRD from idea or validate notes |
-| [**tad-generator**](skills/tad-generator/) | 1.8.2 | max | Technical architecture document from PRD |
-| [**tasks-generator**](skills/tasks-generator/) | 1.7.0 | max | Sprint tasks and plan from PRD |
+| [**tad-generator**](skills/tad-generator/) | 1.8.3 | max | Technical architecture document from PRD |
+| [**tasks-generator**](skills/tasks-generator/) | 1.7.1 | max | Sprint tasks and plan from PRD |
 
 > **`plan-to-issues` moved to [luongnv89/idd](https://github.com/luongnv89/idd)** (idd#502), next to the `issue-creator` it depends on: `asm install https://github.com/luongnv89/idd --skill plan-to-issues`, or the idd Claude Code plugin.
 
@@ -326,10 +326,10 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**frontend-design**](skills/frontend-design/) | 1.6.0 | high | Production UIs with usability-first approach |
-| [**logo-designer**](skills/logo-designer/) | 1.11.0 | medium | 7 SVG logo variants plus PNG exports from project context |
+| [**frontend-design**](skills/frontend-design/) | 1.6.1 | high | Production UIs with usability-first approach |
+| [**logo-designer**](skills/logo-designer/) | 1.12.0 | medium | 7 SVG logo variants plus PNG exports from project context |
 | [**diagram-generator**](skills/diagram-generator/) | 1.5.1 | high | One entry point for diagrams — routes to draw.io XML or Excalidraw JSON |
-| [**design-optimizer**](skills/design-optimizer/) | 1.3.0 | high | One run to optimize a website/app design: usability, UX/AX, virality, agent readiness, opt-in fixes |
+| [**design-optimizer**](skills/design-optimizer/) | 1.4.0 | high | One run to optimize a website/app design: usability, UX/AX, virality, agent readiness, opt-in fixes |
 
 **Diagram generator engines** (install the umbrella or a single engine):
 
@@ -343,40 +343,40 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
 | [**doc-manager**](skills/doc-manager/) | 2.2.1 | medium | Generate/update docs to match code, cited to path:line, never invented |
-| [**readme-generator**](skills/readme-generator/) | 1.2.0 | high | Write or rewrite a README onboarding-first: pitch, install, the most common use with its output, then every detail |
+| [**readme-generator**](skills/readme-generator/) | 1.2.1 | high | Write or rewrite a README onboarding-first: pitch, install, the most common use with its output, then every detail |
 | [**landing-page-generator**](skills/landing-page-generator/) | 2.3.1 | high | Landing pages: marketing copy from a brief or a README (read only), with privacy, terms, changelog, and docs pages, built as HTML with frontend-design |
-| [**simulation-showcase**](skills/simulation-showcase/) | 1.0.0 | high | Product site whose home page is only a simulation: the problem, getting the product, using it, solved; captured from a real run, for CLIs, web apps, APIs and libraries. How it works, docs, changelog and contact go on their own pages |
-| [**search-optimizer**](skills/search-optimizer/) | 1.3.0 | high | One run to optimize SEO, AI-bot and app-store search: web or store branch, one merged report |
-| [**seo-ai-optimizer**](skills/seo-ai-optimizer/) | 1.10.2 | high | Technical SEO + AI-bot directives |
-| [**website-agent-readiness**](skills/website-agent-readiness/) | 1.5.0 | high | Scan a live site for agent readiness, plan the gaps, file them as issues |
+| [**simulation-showcase**](skills/simulation-showcase/) | 1.1.0 | high | Product site whose home page is only a simulation: the problem, getting the product, using it, solved; captured from a real run, for CLIs, web apps, APIs and libraries. How it works, docs, changelog and contact go on their own pages |
+| [**search-optimizer**](skills/search-optimizer/) | 1.4.0 | high | One run to optimize SEO, AI-bot and app-store search: web or store branch, one merged report |
+| [**seo-ai-optimizer**](skills/seo-ai-optimizer/) | 1.11.0 | high | Technical SEO + AI-bot directives |
+| [**website-agent-readiness**](skills/website-agent-readiness/) | 1.6.0 | high | Scan a live site for agent readiness, plan the gaps, file them as issues |
 | [**oss-ready**](skills/oss-ready/) | 1.5.1 | low | Add OSS files and templates |
 | [**agent-config**](skills/agent-config/) | 2.4.0 | medium | AGENTS.md by default (CLAUDE.md on request), shadow-checked and evidence-pruned |
-| [**agent-text-audit**](skills/agent-text-audit/) | 1.2.1 | high | Audit all agent-facing text (AGENTS.md, rules, skills, docs): turn rules into lints and tests, delete restated prose, and prune the rest by a blinded ablation whose rule is registered before any run |
+| [**agent-text-audit**](skills/agent-text-audit/) | 1.3.0 | high | Audit all agent-facing text (AGENTS.md, rules, skills, docs): turn rules into lints and tests, delete restated prose, and prune the rest by a blinded ablation whose rule is registered before any run |
 
 ### App Store
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**aso-marketing**](skills/aso-marketing/) | 1.9.0 | max | App Store + Google Play keyword and metadata optimization |
-| [**appstore-assets**](skills/appstore-assets/) | 1.6.1 | high | Upload-ready App Store screenshots and creative assets for iPhone, iPad and Mac, including looping header and search videos, from code or a landing page |
-| [**appstore-review-checker**](skills/appstore-review-checker/) | 1.8.1 | high | Pre-submission audit vs Apple guidelines |
+| [**aso-marketing**](skills/aso-marketing/) | 1.9.1 | max | App Store + Google Play keyword and metadata optimization |
+| [**appstore-assets**](skills/appstore-assets/) | 1.7.0 | high | Upload-ready App Store screenshots and creative assets for iPhone, iPad and Mac, including looping header and search videos, from code or a landing page |
+| [**appstore-review-checker**](skills/appstore-review-checker/) | 1.9.0 | high | Pre-submission audit vs Apple guidelines |
 
 ### Tooling
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
 | [**cli-builder**](skills/cli-builder/) | 1.5.0 | high | 5-step CLI tool builder with approval gates and btop-inspired output |
-| [**ollama-optimizer**](skills/ollama-optimizer/) | 1.4.1 | medium | Hardware-aware Ollama tuning |
-| [**install-script-generator**](skills/install-script-generator/) | 2.4.0 | high | Cross-platform install.sh with env detection |
-| [**opencode-runner**](skills/opencode-runner/) | 1.7.1 | medium | Delegate work to opencode free cloud models |
-| [**agent-profile**](skills/agent-profile/) | 1.1.0 | medium | Run a task with a saved agent profile (harness, harness profile, model, thinking level) built from the CLIs installed on this machine |
-| [**herdr-agent**](skills/herdr-agent/) | 3.3.2 | medium | Manage Herdr TUI agent fleets: tile panes, message/wait/read, steer, `help` |
-| [**hc-agent**](skills/hc-agent/) | 1.0.0 | medium | Manage Herdr desktop app agent fleets via hc and herdr-app: split, prompt/wait/read, steer, `help` |
-| [**rex-agent**](skills/rex-agent/) | 1.2.0 | medium | Manage Rex agent fleets: delegate or hand off to agents in columns, splits or tabs on any mcc profile; prompt/wait/read via program status, steer, `help` |
-| [**issue-work-loop**](skills/issue-work-loop/) | 1.10.0 | max | Resolve one GitHub issue via a Herdr (TUI or desktop app) implementer→reviewer loop until CLEAN |
-| [**issue-resolver-all**](skills/issue-resolver-all/) | 1.1.1 | max | Clear a repo's open issues, or a listed set: triage, dependency waves, parallel auto-pilot sessions in a Rex fleet |
-| [**tmux-agent-comms**](skills/tmux-agent-comms/) | 2.5.0 | medium | Spawn, message, read CLI agents in tmux |
-| [**dev-machine-setup**](skills/dev-machine-setup/) | 0.11.1 | high | Gap-driven dev machine setup/tune-up across macOS, Linux, Windows |
+| [**ollama-optimizer**](skills/ollama-optimizer/) | 1.4.2 | medium | Hardware-aware Ollama tuning |
+| [**install-script-generator**](skills/install-script-generator/) | 2.5.0 | high | Cross-platform install.sh with env detection |
+| [**opencode-runner**](skills/opencode-runner/) | 1.7.2 | medium | Delegate work to opencode free cloud models |
+| [**agent-profile**](skills/agent-profile/) | 1.2.0 | medium | Run a task with a saved agent profile (harness, harness profile, model, thinking level) built from the CLIs installed on this machine |
+| [**herdr-agent**](skills/herdr-agent/) | 3.4.0 | medium | Manage Herdr TUI agent fleets: tile panes, message/wait/read, steer, `help` |
+| [**hc-agent**](skills/hc-agent/) | 1.1.0 | medium | Manage Herdr desktop app agent fleets via hc and herdr-app: split, prompt/wait/read, steer, `help` |
+| [**rex-agent**](skills/rex-agent/) | 1.3.0 | medium | Manage Rex agent fleets: delegate or hand off to agents in columns, splits or tabs on any mcc profile; prompt/wait/read via program status, steer, `help` |
+| [**issue-work-loop**](skills/issue-work-loop/) | 1.11.0 | max | Resolve one GitHub issue via a Herdr (TUI or desktop app) implementer→reviewer loop until CLEAN |
+| [**issue-resolver-all**](skills/issue-resolver-all/) | 1.2.0 | max | Clear a repo's open issues, or a listed set: triage, dependency waves, parallel auto-pilot sessions in a Rex fleet |
+| [**tmux-agent-comms**](skills/tmux-agent-comms/) | 2.6.0 | medium | Spawn, message, read CLI agents in tmux |
+| [**dev-machine-setup**](skills/dev-machine-setup/) | 0.11.2 | high | Gap-driven dev machine setup/tune-up across macOS, Linux, Windows |
 
 ---
 
@@ -400,6 +400,7 @@ Mirror the layout for your own multi-skill products.
 | [docs/guide-building-agent-skills.md](docs/guide-building-agent-skills.md) | Authoring guide (plan → write → validate → distribute) |
 | [docs/brand_kit.md](docs/brand_kit.md) | Logo files, colors, typography |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Doc ambiguity resolutions |
+| [docs/cleanup-audit.md](docs/cleanup-audit.md) | What each skill leaves behind and how it cleans up |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Install/setup validation fixes |
 | [docs/archive/](docs/archive/) | Historical work notes (not current product docs) |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
