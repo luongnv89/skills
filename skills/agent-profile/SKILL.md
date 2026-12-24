@@ -5,7 +5,7 @@ license: MIT
 effort: medium
 compatibility: "Python 3.9+ (3.11+ to read Codex profiles) and git. Harness CLIs are optional: the skill offers only the ones it finds."
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -65,6 +65,10 @@ context budget small, read a reference file only in the step that names it, and 
 
 Take the task from the request. If there is none, ask for it once. Write it verbatim to
 `$TMPDIR/agent-profile-<stamp>.md`.
+
+This file is temporary. Delete it (`rm -f -- <file>`) once `run` has printed a `run_dir`,
+because the run folder has its own copy, and also on Cancel or any earlier stop. Keep it
+while the user is still choosing, or while a refused run will be tried again.
 
 **Done when** the prompt file exists and holds the user's words unchanged.
 
@@ -167,8 +171,8 @@ around an opencode refusal with a `full` profile without the user's yes.
 
 Ask `Run it`, `Change` (back to Step 2 or 4) or `Cancel`. When
 `needs_full_confirmation` is true, ask a separate question first: "This profile runs
-with full permissions: the agent can run any command without asking. Run it?" Cancel
-leaves nothing behind: no worktree or run folder exists yet.
+with full permissions: the agent can run any command without asking. Run it?" On
+Cancel, delete the prompt file; no worktree or run folder exists yet.
 
 **Done when** the user chose Run (and confirmed full permissions when needed), or
 cancelled.
@@ -177,7 +181,9 @@ cancelled.
 
 For a new worktree: run Repo Sync, then
 `git worktree add -b agent/<profile>-<stamp> ../<repo>-agent-<stamp> HEAD`, and use that
-path as `--cwd`.
+path as `--cwd`. If `run` stops with an `agent_profile: error:` and no `run_dir`, and you will
+not retry it in that worktree, remove the worktree: `git worktree remove <path> && git branch -d agent/<…>`. Never
+add `--force` or `-D` here: if git refuses, keep it and report its path and size.
 
 `$AP run <name> --prompt-file <file> --cwd <dir> --project "$PWD" [--background] [--confirm-full]`.
 
@@ -191,21 +197,24 @@ path as `--cwd`.
   orphaned, lost). To end it early on the user's request: `$AP stop <run_dir>`.
 
 **Done when** a result exists (foreground), or the run folder and pid are reported
-(background).
+(background), and the prompt file is deleted.
 
 ## Step 7: Report
 
-In the working directory, run `git status --short` and `git diff --stat`. Then print:
+In the working directory, run `git status --short` and `git diff --stat`. The run folder
+stays, because `status`, `stop` and this report read it, and so does a worktree the agent
+used: get their sizes with `du -sh`. List what earlier runs left with
+`references/profile-format.md` → *Older leftovers*. Then print:
 
 ```
 Result:      <done | failed (exit N) | timeout | interrupted | stopped | running in background>
-Evidence:    profile <brief>; exit <code> in <duration>; <N> files changed; log <run_dir>/output.log
+Evidence:    profile <brief>; exit <code> in <duration>; <N> files changed; log <run_dir>/output.log; run folder kept, <size>
 Uncertainty: <the agent's claims are unverified; untested adapter; typed model>
-Decision:    <review the diff; keep, merge or delete branch agent/…; or "No approval needed.">
+Decision:    <review the diff; keep, merge or delete worktree <path> (<size>) and branch agent/…; delete older leftovers: <path, size>; or "No approval needed.">
 ```
 
 Quote the harness's final answer from the log (at most 20 lines). Never commit, merge or
-push. Remove a worktree only on the user's yes:
+push. Remove a worktree the agent used, or an older leftover, only on the user's yes:
 `git worktree remove <path> && git branch -D agent/<…>`.
 
 ## Example
@@ -225,7 +234,7 @@ Expected output after the run:
 
 ```
 Result:      done
-Evidence:    profile cc-sonnet — claude/twmaisie · sonnet · thinking low · permissions edits · global; exit 0 in 48.2s; 1 file changed; log ~/.cache/agent-profile/runs/20261110-091233-cc-sonnet-3fa2c1/output.log
+Evidence:    profile cc-sonnet — claude/twmaisie · sonnet · thinking low · permissions edits · global; exit 0 in 48.2s; 1 file changed; log ~/.cache/agent-profile/runs/20261110-091233-cc-sonnet-3fa2c1/output.log; run folder kept, 16K
 Uncertainty: the agent says the test passes; this skill did not run the tests
 Decision:    review the diff in tests/dates.test.ts. No other approval needed.
 ```
@@ -245,7 +254,7 @@ After each step, print:
 Checks: Step 1 prompt file written; Step 2 profiles listed (N), choice; Step 3 harnesses
 detected (N installed / M known), each answer from the detected list, `save` exit 0;
 Step 4 location and mode, sync recorded; Step 5 command shown, user answer; Step 6 exit
-code or run folder; Step 7 Result line first.
+code or run folder, prompt file deleted; Step 7 Result line first.
 
 ## Errors and edge cases
 
@@ -274,5 +283,5 @@ Optional and propose-only. After the run's result is delivered, run this check:
 | File                            | Read in        | Holds                                                                  |
 | ------------------------------- | -------------- | ---------------------------------------------------------------------- |
 | `references/harnesses.md`       | Steps 3, 5     | each adapter: detection, models, thinking, permissions, headless command, status |
-| `references/profile-format.md`  | Steps 2, 3, 6  | storage, profile fields, run folder, script exit codes, errors, edge cases |
+| `references/profile-format.md`  | Steps 2, 3, 6, 7 | storage, profile fields, run folder, older leftovers, script exit codes, errors, edge cases |
 | `scripts/agent_profile.py`      | every step     | `detect`, `list`, `show`, `save`, `delete`, `command`, `run`, `status`, `stop` |

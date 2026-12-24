@@ -203,6 +203,7 @@ class DependencyLeaseTests(unittest.TestCase):
         self.assertIn("issue-pr-review", result.stderr)
         self.assertIn("issue-resolver", result.stderr)
         self.assertTrue(any(c.startswith("deps release --session") for c in self.calls()))
+        self.assertEqual(list(self.tmp.glob("issue-work-loop.*")), [])
 
     def test_missing_asm_stops_with_installer_hint(self):
         result = self.run_snippet("pr", with_asm=False)

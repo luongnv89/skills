@@ -72,7 +72,7 @@ It never calls `terminal.open` or `terminal.keep` (they place relative to the fo
 
 ## Multi-line and code-heavy prompts
 
-`hc send` pastes the text and then presses Enter, per its help, so pass the whole task through `agent.py prompt … -` with a quoted heredoc. Multi-line paste was not exercised live; for a very long input, write the material to a file and send one line naming its path.
+`hc send` pastes the text and then presses Enter, per its help, so pass the whole task through `agent.py prompt … -` with a quoted heredoc. Multi-line paste was not exercised live; for a very long input, write the material to a file and send one line naming its path (`references/delivery-and-waiting.md` → _Temporary files_).
 
 ## Steer and take over
 

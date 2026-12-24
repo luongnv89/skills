@@ -146,7 +146,7 @@ The skill confirms the target with you, then `kill-session`. (A full reset of ev
 
 ## Output
 
-No files are produced. The skill runs tmux commands and relays the captured agent replies back to you in the conversation, with a step-completion report summarizing each operation (target resolved, message sent, reply settled/captured, any destructive action confirmed). Every operation then ends with a short final report: `Result:` (`COMPLETE`, `PARTIAL`, or `BLOCKED`), `Evidence:` (the commands that ran and their exit codes), `Uncertainty:` (what was not checked), and `Decision:` (what you need to approve, or `No approval needed.`).
+No files are left behind: temporary captures and message files are deleted when their step ends, and older ones are listed for you to approve. The skill runs tmux commands and relays the captured agent replies back to you in the conversation, with a step-completion report summarizing each operation (target resolved, message sent, reply settled/captured, any destructive action confirmed). Every operation then ends with a short final report: `Result:` (`COMPLETE`, `PARTIAL`, or `BLOCKED`), `Evidence:` (the commands that ran and their exit codes), `Uncertainty:` (what was not checked), and `Decision:` (what you need to approve, or `No approval needed.`).
 
 ## Credits
 

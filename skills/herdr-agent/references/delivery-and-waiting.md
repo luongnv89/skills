@@ -102,10 +102,12 @@ Each `agent prompt --wait` is self-contained, so a fleet is just N background
 jobs. Wall clock is the slowest agent, not the sum.
 
 ```bash
+tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/herdr-agent.XXXXXX")" || exit 1
+trap 'rm -rf "$tmpdir"' EXIT
 pids=()
 for name in reviewer tests docs; do
   python3 "$here/preflight_send.py" "$name" >/dev/null || { echo "skip $name" >&2; continue; }
-  herdr agent prompt "$name" "$msg" --wait --timeout 180000 >"/tmp/$name.out" 2>"/tmp/$name.err" &
+  herdr agent prompt "$name" "$msg" --wait --timeout 180000 >"$tmpdir/$name.out" 2>"$tmpdir/$name.err" &
   pids+=("$!:$name")
 done
 overall=0
@@ -114,7 +116,7 @@ for e in ${pids[@]+"${pids[@]}"}; do
   if wait "$jp"; then
     echo "$name: settled"
   else
-    code="$(sed -n 's/.*"code"[[:space:]]*:[[:space:]]*"\([a-z_]*\)".*/\1/p' "/tmp/$name.err" | head -1)"
+    code="$(sed -n 's/.*"code"[[:space:]]*:[[:space:]]*"\([a-z_]*\)".*/\1/p' "$tmpdir/$name.err" | head -1)"
     echo "$name: failed (${code:-unknown})" >&2
     overall=1
   fi
@@ -148,9 +150,21 @@ host scrollback, so no line count recovers them.
 Fallback, only after that read failed — do not ask for it up front:
 
 ```bash
-herdr agent prompt reviewer "Write your complete previous answer as Markdown to a file under \$TMPDIR and reply with only that path." --wait --timeout 60000
-path="$(herdr agent read reviewer --source recent-unwrapped --lines 10 | tail -3 | grep -o '/[^ ]*\.md' | tail -1)"
-cat "$path"
+reply="${TMPDIR:-/tmp}/herdr-agent-reviewer-$(date +%s).md"; echo "$reply"
+herdr agent prompt reviewer "Write your complete previous answer as Markdown to $reply and reply with only that path." --wait --timeout 60000
+cat "$reply"
+```
+
+### Temporary files
+
+Name every file a worker writes for you or reads from you `herdr-agent-<name>-<epoch>.md` under `$TMPDIR` (`/tmp` when it is unset).
+
+- **Delete** exactly that file with `rm -f -- "<path>"` once you have read it and relayed what the user asked for, or, for a file the worker reads, once its turn settled. Never delete by pattern, and never delete a path the worker chose or a file the user asked for.
+- **Keep** it when the turn did not settle (blocked, stalled, timed out, or the user stopped the run), when a HANDOFF successor still needs it (name it in the brief), when you could not relay all the user asked for, or when the deletion failed (do not try another way). Give its path, its `du -h` size and the reason in the final report.
+- **Older files:** before the final report, list those idle for a day. Another fleet may still need one, so name them under `Decision:` and delete only the ones the user says yes to.
+
+```bash
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type f -name 'herdr-agent-*.md' -user "$(id -un)" -mmin +1440 -exec du -h {} +
 ```
 
 ## Blocked is not success

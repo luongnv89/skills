@@ -9,7 +9,7 @@
 
 > Clear a repository's open GitHub issues, or a list of them, with a Rex agent fleet: triage once, split them into dependency waves, and run parallel auto-pilot sessions wave by wave.
 
-Version: 1.1.1
+Version: 1.2.0
 
 ## Highlights
 
@@ -95,4 +95,4 @@ Requires `git`, `gh` (authenticated, with merge permission), `python3`, `asm`, a
 
 ## Output
 
-A wave plan, one Step Completion Report per wave, and a final report whose first line is the result (`COMPLETE`, `PARTIAL`, `BLOCKED`, `PLAN ONLY` or `CANCELLED`), followed by the evidence, one row per issue, what no check covered, and the next action. Run files (plan, prompts, worker results, ledger) are kept in `../<repo>-sessions/runs/<run id>/`. Slot clones are reused and never deleted by the skill.
+A wave plan, one Step Completion Report per wave, and a final report whose first line is the result (`COMPLETE`, `PARTIAL`, `BLOCKED`, `PLAN ONLY` or `CANCELLED`), followed by the evidence, one row per issue, what no check covered, and the next action. Run files (plan, prompts, worker results, ledger) are kept in `../<repo>-sessions/runs/<run id>/`. Slot clones are reused and never deleted by the skill; the final report gives the folder's size and lists old run folders, which are deleted only if you say yes.

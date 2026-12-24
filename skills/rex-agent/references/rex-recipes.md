@@ -120,7 +120,7 @@ Return only:
 EOF
 ```
 
-Always pass task text through a quoted heredoc (`<<'EOF'`): inside double quotes, the orchestrator's own shell would expand `$` and backticks before the worker sees them. For material the agent should read rather than be told, write it to a file and send one line naming the path. To relay one worker's reply to another (a review debate), ask the first to write its answer to a file under `$TMPDIR` and send the second one line naming that path, instead of pasting screens between agents.
+Always pass task text through a quoted heredoc (`<<'EOF'`): inside double quotes, the orchestrator's own shell would expand `$` and backticks before the worker sees them. For material the agent should read rather than be told, write it to a file and send one line naming the path. To relay one worker's reply to another (a review debate), ask the first to write its answer to a file under `$TMPDIR` and send the second one line naming that path, instead of pasting screens between agents. Name and delete these files as `references/delivery-and-waiting.md` → _Temporary files_ says.
 
 Raw keys for interactive UI controls use Rex key syntax: `rex send-key -s "$session" -b <block_id> escape`, `ctrl+c`, `shift+tab`. Letter names are case-insensitive; use `rex send` for exact text. Never send keys to a block in an unverified state.
 

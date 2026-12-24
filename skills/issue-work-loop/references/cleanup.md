@@ -20,7 +20,7 @@ Do not assume an issue-resolver worktree exists in PR mode. Do not claim or clos
 3. Remove eligible loop worktrees.
 4. Return primary checkout to default branch and a clean tree.
 5. Verify and print the SWEEP report.
-6. Release the dependency lease: `asm deps release --session "$iwl_session" --json`. This step also runs under `--no-cleanup` and on every stop. If it fails, record it under the final report's `Uncertainty:` line.
+6. Release the dependency lease: `asm deps release --session "$iwl_session" --json`. Then delete the lease folder this run printed: `find "$lease_dir" -name '*.json' -delete; rmdir "$lease_dir"`. This step also runs under `--no-cleanup` and on every stop. If either part fails, record it under the final report's `Uncertainty:` line, with the folder's path if it is still there.
 7. Print the USER-MERGE final report (`output-format.md` → *Final report contract*).
 
 Continue safe cleanup after a partial failure. Preserve handoff facts.
@@ -102,6 +102,18 @@ test -z "$(git status --porcelain)"
 ```
 
 Report each check independently. `PASS` requires all applicable checks. A CLEAN-first PR run validly reports reviewer closed, FIXER not spawned, and no worktree. If a check fails, use `error-messages.md`, mark `PARTIAL`, and still print the PR handoff.
+
+## Kept worktrees and older lease folders
+
+A loop worktree stays when SWEEP is skipped (`--no-cleanup`, `auto_cleanup: false`) or its removal fails. Name each one in the final report with its path, its `du -sh` size and the reason. It can hold work that was never pushed.
+
+An interrupted run never reaches step 6. Before the final report, list the lease folders that have been idle for a day:
+
+```bash
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'issue-work-loop.*' -user "$(id -un)" -mmin +1440 -exec du -sh {} +
+```
+
+Name them on the `Decision:` line. Delete one only on the user's yes, with the delete command of step 6 and that path as `lease_dir`.
 
 ## State to track
 

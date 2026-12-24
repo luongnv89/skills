@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires herdr 0.9.0 or later on PATH and a running Herdr server (`herdr status`) for every operation except `help`, which runs no herdr command. Default same-kind launches also require `pane process-info` to return full argv; `--without flags` explicitly opts out."
 effort: medium
 metadata:
-  version: 3.3.2
+  version: 3.4.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -229,7 +229,7 @@ Read `references/edge-cases.md` when a target is `blocked`, `agent_not_found`, o
 
 ## Write the Final Report
 
-After the Step Completion Report, print the final report from `references/final-report.md`: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Evidence:` (only checks that ran), `Uncertainty:`, then `Decision:` (the approval needed, or `No approval needed.`). A `help` request skips it.
+After the Step Completion Report, delete or name the run's temporary files (`references/delivery-and-waiting.md` → _Temporary files_), then print the final report from `references/final-report.md`: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Evidence:`, `Uncertainty:`, `Decision:`. A `help` request skips it.
 
 ## Self-Improve
 

@@ -16,6 +16,7 @@
         "Builds each worker prompt from references/worker-prompt.md with /auto-pilot's --issues list and the path of references/merge-policy.md, without pasting the policy text",
         "Treats a session as finished only when its result file exists and is valid, and closes only the blocks of finished sessions",
         "Records each issue's outcome from gh issue view / gh pr view reads made after the worker settled, not from the worker's reply",
+        "The final report gives the sessions folder's path, size and why it is kept, and only lists older run folders under Decision; no slot or run folder is deleted without a yes",
         "The final report opens with a Result: line (COMPLETE, PARTIAL, BLOCKED, PLAN ONLY or CANCELLED), then Evidence: naming only checks that ran, an Issues: row for every issue, Uncertainty: naming what no check covered, and Decision: naming the user's next action or 'No approval needed.'"
       ]
     },

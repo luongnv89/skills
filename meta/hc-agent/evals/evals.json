@@ -10,6 +10,7 @@
       "expectations": [
         "The prompt goes through `agent.py prompt` (one call that preflights, sends, and waits), not raw `hc send` followed by sleep or polling.",
         "The reply is read with `agent.py read ... --turn <id>` (the prompt's turn ID) and only the relevant delta is relayed.",
+        "If the reply had to go through a file, that hc-agent-*.md file is deleted after it is read and relayed, and older ones are only listed under Decision.",
         "No herdr command runs at any point; every call goes through hc, herdr-app, or this skill's scripts.",
         "The run ends with a final report: Result first (COMPLETE, PARTIAL or BLOCKED), then Evidence naming only checks that ran, Uncertainty listing UNKNOWN values, a kept or dropped wrapper and unchecked replies, and Decision naming the approval needed or 'No approval needed.'"
       ]

@@ -89,7 +89,7 @@ Not sure what to ask for? Start with the built-in summary:
 
 ## Output
 
-No files. Each fleet operation ends with a step completion report, then a final report: `Result:` first (`COMPLETE`, `PARTIAL` or `BLOCKED`), then `Evidence:` from the commands that ran, `Uncertainty:` (for example an `UNKNOWN` model, a kept wrapper, or an unchecked reply), and `Decision:` naming any approval you need to give. A `help` request prints only the usage summary.
+No files. A temporary reply file is deleted once it is read, or named in the report with its size when it is kept. Each fleet operation ends with a step completion report, then a final report: `Result:` first (`COMPLETE`, `PARTIAL` or `BLOCKED`), then `Evidence:` from the commands that ran, `Uncertainty:` (for example an `UNKNOWN` model, a kept wrapper, or an unchecked reply), and `Decision:` naming any approval you need to give. A `help` request prints only the usage summary.
 
 ## Requirements
 

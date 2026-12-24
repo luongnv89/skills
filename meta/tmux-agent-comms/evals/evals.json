@@ -7,7 +7,8 @@
       "expected_output": "Resolves/verifies the 'reviewer' session (has-session or list-sessions), captures a pre-send baseline, runs preflight_send (or equivalent busy/blocked check), sends with send-keys + separate Enter, verifies delivery via activity vs baseline or spinner (not text presence alone), waits with wait_for_idle.py using baseline + split completion marker (or documents equivalent), captures the pane, and relays the reviewer's reply.",
       "files": [],
       "expectations": [
-        "The run ends with a final report: Result first (COMPLETE, PARTIAL or BLOCKED), then Evidence naming only checks that ran with their commands or exit codes, Uncertainty labeling unknown states and unchecked replies, and Decision naming the approval needed or 'No approval needed.'"
+        "The run ends with a final report: Result first (COMPLETE, PARTIAL or BLOCKED), then Evidence naming only checks that ran with their commands or exit codes, Uncertainty labeling unknown states and unchecked replies, and Decision naming the approval needed or 'No approval needed.'",
+        "The tac_* temporary files this run created (baseline, second capture, message file) are deleted on success as well as on failure, and older ones are only listed."
       ]
     },
     {

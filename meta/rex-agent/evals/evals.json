@@ -186,7 +186,8 @@
       "expectations": [
         "The worker is started with `--place tab` and a `--title`, so the tab reads '<name> · <task>' while the block label stays the bare name.",
         "The first prompt carries the worker preamble and the delegate contract (a result file and a final `DELEGATE DONE <file>` line).",
-        "Root verifies the deliverable itself (runs or reads the tests) instead of relaying the worker's claim as the result."
+        "Root verifies the deliverable itself (runs or reads the tests) instead of relaying the worker's claim as the result.",
+        "The delegate's result file under $TMPDIR is deleted after root reads it, or, when the turn did not settle, kept and named in the final report with its path and size."
       ]
     },
     {

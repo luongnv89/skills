@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires the rex CLI on PATH and a running Rex server (`rex whoami`) for every operation except `help`, which runs no rex command. The server must offer the block program_status method and session.resize_pane; workers must report OSC 7501 program status (draft rev 0.4)."
 effort: medium
 metadata:
-  version: 1.2.0
+  version: 1.3.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -146,7 +146,7 @@ It lists every block in root's window plus workers in other tabs (`--all`: every
 
 ## Phase 7 — Broadcast, Steer, or Tear Down
 
-- **Broadcast:** run `python3 "$here/agent.py" broadcast "<task>" <targets...>` for one task, or `python3 "$here/agent.py" dispatch tasks.json` for a `{name: task}` object. Each resolves every target from one block listing, dedupes, refuses unsafe ones, prompts the rest concurrently, and prints one outcome and turn ID per target.
+- **Broadcast:** run `python3 "$here/agent.py" broadcast "<task>" <targets...>` for one task, or `python3 "$here/agent.py" dispatch -` for a `{name: task}` object on stdin. Each resolves every target from one block listing, dedupes, refuses unsafe ones, prompts the rest concurrently, and prints one outcome and turn ID per target.
 - **Steer:** focus with `rex focus -s "$session" <block_id>`. For UI keys such as dismissing a menu, use `rex send-key -s "$session" -b <block_id> escape`. For follow-ups, repeat Phases 4–5.
 - **Tear down:** list candidates with `agent.py fleet` (role `worker` marks a block started by `--start`). After explicit confirmation, close only those blocks with `rex block close -s "$session" <block_ids...>`; never close `other` or `unknown` blocks unless the user names them. No answer means close nothing and record the teardown as skipped. Close a window or session only when explicitly requested, and report before closing your own session, because it disconnects you.
 
@@ -189,7 +189,7 @@ Read `references/rex-recipes.md` → *Edge cases* for a `blocked`, `unverified`,
 
 ## Report the Run
 
-Every run except `help` ends with two blocks from `references/final-report.md`: the Step Completion Report (one row per check: server, root, targets, launch profile, layout, delivery, replies, fleet status, context gate, destructive action), then the final report: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Evidence:` (only checks that ran), `Uncertainty:`, and `Decision:` (the approval needed, or `No approval needed.`).
+Every run except `help` ends with two blocks from `references/final-report.md`: the Step Completion Report (one row per check), then the final report: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Evidence:` (only checks that ran), `Uncertainty:`, and `Decision:` (the approval needed, or `No approval needed.`). Before both, delete or name temporary files (`references/delivery-and-waiting.md` → *Temporary files*).
 
 ## Self-Improve
 

@@ -1,6 +1,6 @@
 # Profiles, run folders, errors
 
-Read in Steps 2, 3 and 6.
+Read in Steps 2, 3, 6 and 7.
 
 ## Storage
 
@@ -75,6 +75,34 @@ private server does) is ended too. A process that left the tree (re-parented to 
 cannot be found; opencode's shared background service is avoided with `--standalone` for
 that reason. A refused `run` (bad profile, untested adapter) removes the run folder it
 created.
+
+### Older leftovers
+
+Read in Step 7. This lists, and never deletes, finished run folders with no file changed
+for 7 days, and prompt files older than a day that a stopped run left behind:
+
+```bash
+runs="${XDG_CACHE_HOME:-$HOME/.cache}/agent-profile/runs"
+[ ! -d "$runs" ] || find "$runs" -mindepth 1 -maxdepth 1 -type d | while IFS= read -r old; do
+  [ ! -f "$old/result.json" ] || [ -n "$(find "$old" -ctime -7 | head -n 1)" ] || du -sh "$old"
+done
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type f -name 'agent-profile-*.md' -user "$(id -un)" -mmin +1440 -exec du -h {} +
+```
+
+Put the paths and sizes on the `Decision:` line, and say that a run folder holds the log
+and result of that run. Leave out a folder whose `$AP status <run folder>` shows a
+`warning`: its harness is still alive. One without `result.json` is not listed, because its
+run may still be going. Delete only the exact paths the user says yes to: a prompt file
+with `rm -f -- "<path>"`, a run folder with the block below. If a deletion fails, do not
+try another way: report the path and size.
+
+```bash
+old="<run folder from the list>"
+root="$(cd -- "${XDG_CACHE_HOME:-$HOME/.cache}/agent-profile/runs" && pwd -P)"; real="$(cd -- "$old" && pwd -P)"
+if [ -n "$root" ] && [ "$real" = "$root/$(basename -- "$old")" ] && [ -f "$real/result.json" ]; then
+  rm -rf -- "$real"
+else echo "not deleted, check failed: $old"; fi
+```
 
 ## Errors
 
