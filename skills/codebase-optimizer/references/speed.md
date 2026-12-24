@@ -71,11 +71,15 @@ Overall = (sum of the scenario medians at the baseline commit) / (the same sum a
 In Step 6:
 
 1. Run `shasum -c "$RUN_DIR/bench-inputs.sha256"`. A mismatch voids every speed claim.
-2. Create a worktree of the baseline commit, and build or install it from its own files.
+2. Create a worktree of the baseline commit at `RUN_DIR/wt-baseline` (reuse it if it exists), and build
+   or install it from its own files.
 3. Run each scenario once on each side and compare with the golden outputs, to prove each side runs
    its own code.
 4. Measure both sides on the same machine, alternating worktree and `HEAD`: 10 runs each, one round.
    Apply the noise rule above once; keep the raw per-run times in `RUN_DIR/step6-bench.*`.
+   Each side writes its output to one directory, emptied before every run outside the timed part.
+   Never keep a copy per run: 40 copies of a 119 MB output are 4.6 GB.
+5. When Step 6 passes, remove the worktree and the build output under RUN_DIR, never the repo's own.
 
 Print the formula in the report.
 

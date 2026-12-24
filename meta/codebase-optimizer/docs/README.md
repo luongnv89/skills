@@ -31,6 +31,10 @@
   can't keep up. What it still couldn't do goes into `IMPOSSIBLE.md` for the next run (after Addy
   Osmani's "Your Ambition is your Agent's Bottleneck").
 
+- Cleans up after itself. When a run ends, its builds, worktrees and benchmark output in
+  `~/.cache/codebase-optimizer/` are deleted and only small records (ledger, line counts, timings)
+  stay. The approval gate also lists older runs left idle for 7 days and sweeps them after your "go".
+
 ## When to Use
 
 | Say this... | Skill will... |
@@ -88,7 +92,7 @@ it.
 
 | Path | Description |
 |---|---|
-| `references/preflight.md` | Test-command detection, tool probes, the approval-gate message, RUN_DIR |
+| `references/preflight.md` | Test-command detection, tool probes, the approval-gate message, RUN_DIR and its cleanup |
 | `references/deletion.md` | Task 2: counting rule, candidates, the three justifications, what never goes |
 | `references/bug-property-tests.md` | Task 3: mining, triage, property patterns, the revert check |
 | `references/speed.md` | Task 1: baseline, harness, profiling, allowed levers, speedup math |

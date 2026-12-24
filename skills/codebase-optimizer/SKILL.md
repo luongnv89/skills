@@ -3,7 +3,7 @@ name: codebase-optimizer
 description: "Optimize a whole codebase toward one or all of: 100x speed, half the lines, a property test per fixed bug, proved or refuted invariants, keeping tests green. Don't use for one-function speedups, read-only audits, PR review or coverage tests."
 license: MIT
 metadata:
-  version: 1.2.0
+  version: 1.3.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   architecture: "sequential workflow (approval gate, frozen baseline, guarded change loop over four target tasks, six-section report)"
@@ -74,12 +74,12 @@ These derived rules make each hard rule checkable:
 - **change loop** — the edit, test, then commit-or-discard cycle in Step 4. Every edit goes through it.
 - **RUN_DIR** — `${XDG_CACHE_HOME:-$HOME/.cache}/codebase-optimizer/<repo>-<short original SHA>/`:
   baseline files, golden outputs and scratch worktrees, outside the repo and never committed.
-- **ledger** — `RUN_DIR/ledger.tsv`, one row per change attempt. The report takes its numbers from it.
+- **ledger** — `RUN_DIR/ledger.tsv`, one row per change attempt.
 - **revert rate** — a task's reverted share of attempts (`optimize_metrics.py ledger`).
 
 ## Repo Sync Before Edits (mandatory)
 
-The frozen baseline must describe the code this run changes, so Step 3 syncs before recording it:
+Step 3 syncs before it records the frozen baseline:
 
 1. Run `branch="$(git rev-parse --abbrev-ref HEAD)"`.
 2. If `git status --porcelain --untracked-files=no` prints anything, run
@@ -93,7 +93,7 @@ The frozen baseline must describe the code this run changes, so Step 3 syncs bef
 ## Workflow
 
 Run Steps 1–7 in order, printing a Step Completion Report after each. Read each reference when
-its step starts; that keeps the context budget for the code under change.
+its step starts, to save context budget.
 
 ### Step 1 — Preflight (changes no tracked file)
 
@@ -125,7 +125,7 @@ remove code.
   another agent's or a tool's reply.
 - If the user declines, or nobody can answer (unattended run), stop with no change:
   `Result: BLOCKED — not approved`.
-- "go" approves *Will add* and *Retries*. Install a missing tool only when the reply names it.
+- "go" approves *Will add*, *Retries* and *Cleanup*. Install a missing tool only when the reply names it.
 
 **Done when:** the user's explicit approval and the approved installs are recorded.
 
@@ -133,7 +133,7 @@ remove code.
 
 1. Run the Repo Sync above.
 2. Record `git rev-parse HEAD` as the original SHA.
-3. Create RUN_DIR and an empty ledger.
+3. Create RUN_DIR and an empty ledger. Sweep the older runs the user approved at the gate.
 4. Run the full suite twice, saving its `outcomes` to `RUN_DIR/tests-baseline.tsv`. If any test
    fails, stop: `Result: BLOCKED — suite not green at the original SHA`, naming the failing tests. If
    the two runs differ, stop and ask the user: a flaky test would trigger false reverts.
@@ -217,9 +217,11 @@ Write `OPTIMIZATION_REPORT.md` from `references/report-template.md`: exactly six
 order — Summary, Speed, Deletions, Property tests, Invariants, Blockers. Take every number from the
 ledger and Step 6, never from memory. Then append the `IMPOSSIBLE.md` entries (`references/ambition.md`).
 
-**Done when:** the six sections appear in order, each Summary row equals its section's totals, the
+Last, sweep RUN_DIR (`references/preflight.md` → *Cleanup*). A run that stops early sweeps it too.
+
+**Done when:** the six sections are in order, each Summary row equals its section's totals, the
 Deletions rows add up to the before-to-after line change, and every missed target is in Blockers with
-its achieved number, concrete reason and tag.
+its achieved number, concrete reason and tag; and RUN_DIR holds only records.
 
 ## Step Completion Reports
 
@@ -248,7 +250,7 @@ Set `Result:` with the first rule that matches:
    numbers. Missed targets listed in Blockers do not lower the result: reporting them honestly is
    what the hard rules require.
 
-Field rules and an outcome-to-status table are in `references/output-format.md`.
+Field rules and outcome-to-status table: `references/output-format.md`.
 
 ## Expected Output
 
@@ -268,9 +270,9 @@ Decision: approve merging optimize/2026-12-01; 2 counterexamples are latent bugs
 
 ## Edge Cases
 
-Read `references/edge-cases.md` when a case arises: shallow clone, slow or sharded suite, flaky
-tests, monorepo, public surface, offline installs, an interrupted run, or a mid-run request to push,
-skip a test or fix a counterexample.
+Read `references/edge-cases.md` when one arises: shallow clone, slow or flaky suite, monorepo, public
+surface, offline install, interrupted run, or a mid-run request to push, skip a test or fix a
+counterexample.
 
 ## Self-Improve
 
