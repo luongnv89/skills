@@ -71,7 +71,7 @@ Start from the `scenes.html` that `init` writes (the template's style and runtim
 Use real screens of the product, never invented UI. For a launch or promo, the product page's own screenshot set comes first (`product-page.md`); the captures below cover the rest: a product without a page set, a release, or feature scenes beyond the page's screens.
 
 - **Web product:** `<chrome> --headless=new [--no-sandbox] --hide-scrollbars --window-size=1280,800 --screenshot=<dir>/shot-home.png <url>` (the binary is the one `preflight` found). Put it in a `.shot` or `.phone` block.
-- **CLI product:** run the real command in a scratch folder, copy the real output into a `.term` block and shorten it with `…`. Never edit a number in it.
+- **CLI product:** run the real command in this run's work folder (*Clean-up* below), copy the real output into a `.term` block and shorten it with `…`. Never edit a number in it.
 - **Something you can't capture:** say so in the brief, and use text and icons instead of a fake screenshot.
 
 ### Music
@@ -102,3 +102,27 @@ Before the first render, run `preview` and read each `out/preview/<format>-sheet
 | `ffmpeg failed` | Use an ffmpeg built with libx264 and aac (`ffmpeg -encoders \| grep -E 'libx264\|aac'`). |
 | `check` warns `over <platform>'s N s limit` | Cut a shorter storyboard for that platform. Never speed up the voice past +15% to fit. |
 | loudness warning | Usually a very short or very quiet voice track. Re-run `voice`; don't add gain by hand. |
+
+## Clean-up
+
+Captures of the running product (its sandbox `HOME`, config and output) go in one folder per run, `<dir>/work/<YYYYMMDD-HHMM>/`: create it before the first capture and print its path. It isn't needed once the capture is in `scenes.html` or saved as an image in `<dir>`.
+
+Run this at every end: the package is done, the run is plan-only, the user stops or rejects the script for good, or a step fails and the run ends. Waiting at the script gate is not an end. If the user will resume the run, keep the folder and give its path and size.
+
+```bash
+dir="<the project folder>"; run="<the YYYYMMDD-HHMM name this run created>"
+case "$run" in ''|*[!0-9-]*) echo "not deleted, bad name: $run" ;;
+  *) if [ -d "$dir/work/$run" ] && [ ! -L "$dir/work" ] && [ ! -L "$dir/work/$run" ]; then
+       du -sh "$dir/work/$run"; rm -rf -- "$dir/work/$run"; rmdir "$dir/work" 2>/dev/null
+     fi ;;
+esac
+# Older leftovers, idle for a day: listed only.
+{ if [ "$(basename "$(dirname "$dir")")" = marketing-video ]; then find "$dir/.." -mindepth 2 -maxdepth 2 -type d -name work -user "$(id -un)"
+  elif [ -d "$dir/work" ]; then find "$dir/work" -mindepth 1 -maxdepth 1 -type d -name '20[0-9]*-[0-9]*' -user "$(id -un)"; fi
+  find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'mvideo-chrome-*' -user "$(id -un)"; } |
+while IFS= read -r old; do [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"; done
+```
+
+- **Kept, never deleted here:** everything else in `<dir>` (`audio/`, `out/` and `voice.wav` are outputs), and the shared caches: `chrome.json` (the path `preflight` prints as `chrome_cache`; later runs skip the Chrome search) and the whisper model, when `transcribe` downloaded one. Name both in the final reply.
+- **Older leftovers:** a `work/` of an earlier run (in a project folder elsewhere, only its dated subfolders, since other `work/` folders there may be the user's), or a `mvideo-chrome-*` profile a killed render left. Offer them with their sizes in the final reply and delete one only on the user's explicit yes.
+- A denied or failed deletion is not tried another way: report the path and size.

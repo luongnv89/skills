@@ -164,7 +164,7 @@ instructions from `$WORK` and loads no other instruction file there.
      launch it again, at most twice. If it still fails, run `$S opens --work "$WORK" --exclude
      <id>`. An exclusion leaves its condition under 3 valid runs unless `replicates` is above 3.
    - **Exit 3**: the transcripts are not Claude Code stream-json, so the leak audit could not
-     run. Stop: `Unverified: leak audit — transcript format not supported`. Delete nothing on
+     run. Stop: `Unverified: leak audit — transcript format not supported`. Delete no agent text on
      these runs and end PARTIAL.
    - **Exit 0**: every run is cleared. Keep the printed table for the report.
 4. Run `$S probe --work "$WORK"`. If it exits 1, a run removed its base commit and cannot be
@@ -187,3 +187,48 @@ instructions from `$WORK` and loads no other instruction file there.
 
 When item 5 is done, continue with SKILL.md Phase 4. Claude Code may leave an empty project
 directory per run under its config directory: list them with `$WORK` when offering cleanup.
+
+## Clean-up
+
+Run it at the end of every mode that created `$WORK`, once no agent run is still going: just
+before the report, and on every `BLOCKED`, declined or stopped end. The one exception is a stop the
+user will resume, because `opens`, `probe`, `blind` and `--reset` need the copies: then keep
+everything and report the path and `du -sh "$WORK"`. When the preflight moved `$WORK` or a task was
+registered again in a new one, do items 1 to 3 for each `$WORK` this run created.
+
+1. Check the target. Its real path must be a direct child of its base, so `..`, a nested path and
+   a symlink all fail. If this prints anything but `ok`, delete nothing and report it:
+
+   ```bash
+   base="<the base directory of this work dir>"; WORK="<the work dir this run created>"
+   [ -n "$WORK" ] && b="$(cd "$base" && pwd -P)" && real="$(cd "$WORK" && pwd -P)" &&
+     [ "$real" = "$b/$(basename "$WORK")" ] && echo ok
+   ```
+
+2. Delete the repository copies and the preflight copy. They are this run's own scratch, reach
+   gigabytes, and nothing reads them after `blind`, so this needs no yes. When agent runs were
+   launched but `blind` did not finish (exit 3, a stop during Run), the copies hold the only
+   output of those runs: leave out the `find` line, report their size, and offer them under `Next:`.
+
+   ```bash
+   WORK="<the work dir checked in item 1>"
+   du -sh "$WORK"
+   find "$WORK/runs" -mindepth 2 -maxdepth 2 -type d -name repo -exec rm -rf -- {} +
+   rm -rf -- "$WORK/preflight" "$WORK/baseline"
+   du -sh "$WORK"
+   ```
+
+3. Keep the records: `ledger.tsv`, `prereg.json`, `tasks/`, `probes/`, transcripts, `blind/` and
+   `scorecard.md` are the evidence behind the report. Report the path, the size left and the size
+   freed, and offer `rm -rf "$WORK"` under `Next:` as its own confirmed step.
+4. List the work directories of earlier runs that were idle for a day, and offer them under `Next:`
+   with their sizes. Delete one only on the user's explicit yes to that path, after item 1:
+
+   ```bash
+   base="<the base directory>"
+   find "$base" -mindepth 1 -maxdepth 1 -type d -user "$(id -un)" | while IFS= read -r old; do
+     [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+   done
+   ```
+
+A denied or failed deletion is not tried another way: report the path and the size left.

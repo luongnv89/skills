@@ -126,6 +126,20 @@ class CliErrorTests(unittest.TestCase):
         self.assertIn("NN=K", r.stderr)
         shutil.rmtree(d)
 
+    def test_failed_render_leaves_no_scratch_and_keeps_user_folders(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        Path(d, "plan.json").write_text(json.dumps(plan(6)))
+        for name in ("seg", "check"):
+            Path(d, name).mkdir()
+            Path(d, name, "mine.txt").write_text("user file")
+        r = self.run_cli("render", d)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("missing frames for slide 00", r.stderr)
+        self.assertEqual(sorted(os.listdir(d)), ["check", "plan.json", "seg"])
+        for name in ("seg", "check"):
+            self.assertEqual(Path(d, name, "mine.txt").read_text(), "user file")
+
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("magick") and ccvideo.find_font(ccvideo.TITLE_FONTS)
                      and ccvideo.find_font(ccvideo.SUB_FONTS), "needs ffmpeg, magick and fonts")
@@ -156,6 +170,8 @@ class RenderSmokeTest(unittest.TestCase):
                              capture_output=True, text=True).stdout
         self.assertAlmostEqual(float(out), sum(ccvideo.durations(json.loads(Path(d, "plan.json").read_text()))), delta=0.15)
         self.assertIn("CC0", Path(d, "CREDITS.txt").read_text())
+        inputs = ["in%d.png" % i for i in range(len(colours))]
+        self.assertEqual(sorted(os.listdir(d)), sorted(inputs + ["CREDITS.txt", "check.jpg", "frames", "plan.json", "src", "video.mp4"]))
         self.addCleanup(shutil.rmtree, d, True)
         return d
 

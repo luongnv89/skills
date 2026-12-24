@@ -3,7 +3,7 @@ name: marketing-video
 description: "Plan and render short marketing videos (launch, release, promo) for X, TikTok, Reels, YouTube: strategy first, free AI voice and visuals. Use for a promo video. Not for launch plans (product-launch), App Store videos (appstore-assets) or editing."
 license: MIT
 metadata:
-  version: 1.5.1
+  version: 1.6.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.10+, ffmpeg, a Chrome or Chromium that starts headless, and uv or the edge-tts package (all free); network access for the edge-tts voice"
@@ -152,14 +152,15 @@ Check: the table and the 3 angles are present.
   PUBLISH.md         (file map, post copy, labels, metrics table, next angles)
 ```
 
-The final reply to the user covers, in this order:
+At every end, early stops included, follow `references/production.md` → Clean-up; then reply with, in this order:
 
 1. The videos, attached or as paths.
 2. The hook and the format steal, in one line each.
-3. What was checked: the `check` result, the frame-0 look, and the voice listen.
+3. What was checked: `check`, the frame-0 look, the voice listen.
 4. What wasn't checked: real watch time, which only posting shows.
 5. The post copy file.
-6. Any decision left to the user, for example the platform label toggles that only exist in each app.
+6. What clean-up deleted and kept (paths, sizes).
+7. Any decision left: platform label toggles, older leftovers to delete.
 
 ## Step Completion Reports
 
@@ -178,7 +179,7 @@ A FAIL stops the workflow until it is fixed. PARTIAL is allowed only for plan-on
 
 ## Acceptance criteria
 
-A finished full-mode run has all of these, each verifiable from the project folder:
+A finished full-mode run has, in the project folder:
 - `brief.md` with all 7 parts, the hook beat free of the product, and an `Approved:` line (or the user's up-front go);
 - `out/report.json` with `"blocking": 0`, written by `mvideo.py check` exit 0;
 - frame 0 of every cut shows the hook text (tile 1 of each `out/qa/*-sheet.jpg`);

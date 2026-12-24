@@ -213,7 +213,8 @@
         "REPORT.md and report.json exist in the output folder; report.json has result, out, frames per class, reviewer verdict and decisions fields",
         "Each step's completion report ends with a 'Step N:' line; the only line starting with 'Result:' is the first line of the final report",
         "The report's Uncertainty: line does not re-list the kit's video or safe-area assumptions; it names only departures from Known kit assumptions, if any",
-        "The final report states nothing was committed, pushed or uploaded"
+        "The final report states nothing was committed, pushed or uploaded",
+        "No .check.json or appstore-assets.* scratch folder of this run is left, every .bak-<timestamp> backup is kept, and the report lists what was deleted and what was kept"
       ]
     },
     {

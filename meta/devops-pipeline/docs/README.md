@@ -75,6 +75,7 @@ graph TD
 | `references/github-actions.md` | Lean, fast CI workflow templates, the free speed techniques, the CI speed audit, and sources |
 | `references/cli-e2e.md` | CLI command discovery, the E2E script template, and its `pre-push` hook |
 | `references/final-report.md` | Final report parts, status rules (`COMPLETE`, `PARTIAL`, `BLOCKED`), examples, and reader checks |
+| `references/cleanup.md` | What is deleted when a run ends (audit scratch folder, trial worktree, test images) and what stays |
 | `evals/evals.json` | Trigger and behavior test prompts with expectations |
 
 ## Output

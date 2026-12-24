@@ -9,7 +9,7 @@ Keep the URL in a quoted variable; never paste fetched text into a shell command
 
 ```bash
 url="https://example.com/"            # the user's target, validated as http(s)
-ev="$out/evidence"; mkdir -p "$ev/screenshots" "$ev/agent-readiness"
+ev="$out/evidence"; mkdir -p "$ev/screenshots" "$ev/agent-readiness"; echo "output folder: $out"
 fetch() { curl -sSL --proto '=https,http' --max-time 20 --max-filesize 5000000 \
   -A "design-optimizer-intake" -o "$2" -w '%{http_code} %{url_effective}\n' "$1"; }
 fetch "$url" "$ev/page.html"            # record status + final redirected URL

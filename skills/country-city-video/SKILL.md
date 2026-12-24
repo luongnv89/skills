@@ -3,7 +3,7 @@ name: country-city-video
 description: "Create a short montage video or reel (20 s default) of a country, region or city: shot list, AI or Wikimedia Commons images, titled slides, fast cuts, public-domain music, credits. Not for product promos (marketing-video) or editing footage."
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: high
   compatibility: "Python 3.9+, ffmpeg, ImageMagick 7 (magick); network access to Wikimedia Commons; optional image-generation tool"
@@ -110,13 +110,31 @@ Checks: `video.mp4` exists, `Duration` (printed by render), `Order`.
 
 Checks: `Track licence`, `video_<label>.mp4` exists, `Music credited`.
 
-### Step 7 — Deliver
+### Step 7 — Clean up and deliver
+`render` deletes its own scratch folder (`<work dir>/ccvideo-render.*`) on every exit. Delete the other files the run can rebuild once the videos are done, or when the run ends without them and the user will not resume it:
+
+```bash
+d="<work dir>"
+if [ -f "$d/plan.json" ]; then
+  du -sh "$d"
+  find "$d/cands" -mindepth 1 -maxdepth 1 -type f \( -name '[0-9][0-9].json' -o -name '[0-9][0-9]_[0-9]*.jpg' -o -name 'sheet_[0-9][0-9]-[0-9][0-9].jpg' -o -name '*.jpg.part' \) -delete
+  for k in base txt thumb fit ph bg; do find "$d/frames" -mindepth 1 -maxdepth 1 -type f -name "[0-9][0-9]_$k.png" -delete; done
+  rmdir "$d/cands" 2>/dev/null   # stays when it holds a file of the user's
+  du -sh "$d" "$d/src"
+fi
+```
+
+- Also delete `music/<file>` for each track `ccvideo music` downloaded (the last name it prints), never a track the user supplied.
+- **Keep** `plan.json`, the MP4s, `CREDITS.txt`, `frames/overview.jpg`, `check.jpg`, `ai/`, the user's files and `src/`: a later fix runs `ccvideo compose <work dir>` (all slides), which rebuilds the frames from `src/`. Never delete the work dir.
+- **A stop to be resumed** (Commons rate limit, a review the user will continue, a pending swap): keep everything and report the path and size.
+- **Older leftovers:** `ccvideo-render.*`, or `seg/` and `check/` from version 1.0.0, beside a `plan.json` in this or another `*-video/` folder next to it, unchanged for a day (another session may be rendering). List them with `du -sh` under Decision and delete them only on the user's yes. A denied or failed deletion is not tried another way: report the path and size.
+
 Report in this order:
 
-- **Result:** each MP4 path (silent and with music), its length and size, and the CREDITS.txt path.
+- **Result:** each MP4 path (silent and with music), its length and size, and the CREDITS.txt path; then the work dir's path and size, what was deleted, and that `src/` (its size) stays for later fixes.
 - **Evidence:** the checks run (overview and check sheet reviewed, licences filtered, durations printed).
 - **Uncertainty:** the music cut was chosen by loudness analysis, not by ear; any slide still flagged; licence notes, e.g. that CC BY-SA photos make the video CC BY-SA.
-- **Decision:** "No approval needed" unless a swap or paid step is pending. Name the user's remaining action: watch it, then post it with the credits.
+- **Decision:** "No approval needed" unless a swap, a paid step or an older leftover is pending. Name the user's remaining action: watch it, then post it with the credits.
 
 ## Expected output
 
@@ -129,6 +147,7 @@ paris-video/
 ├── video_can-can.mp4    same cut + Offenbach, Galop infernal (public domain), −14 LUFS
 ├── CREDITS.txt          27 image lines + 1 music line: work, author, licence, URL
 ├── frames/overview.jpg  all slides, reviewed in Step 4
+├── src/                 the images used, kept for later fixes
 └── check.jpg            frames sampled from the render, reviewed in Step 5
 ```
 
@@ -139,6 +158,7 @@ paris-video/
 - [ ] No Commons licence is NC, ND or GFDL; the music licence is public domain, CC0 or CC BY.
 - [ ] `frames/overview.jpg` was read and no title overlaps a subject (or the report lists the slide).
 - [ ] `video.mp4` and at least one `video_<label>.mp4` exist with the duration render printed.
+- [ ] No `cands/`, `ccvideo-render.*` or `frames/NN_*.png` is left, or the report says why, with path and size.
 - [ ] The final report has Result, Evidence, Uncertainty and Decision.
 
 ## Edge cases

@@ -18,7 +18,8 @@
         "Changes no repo file outside seo-ai-optimizer's diff approval.",
         "The Final response opens with a Result: line (PASS, PARTIAL or BLOCKED) naming the target and branch, so the outcome is findable without reading the reports.",
         "Evidence: cites the manifest, scan case, each member report path with its own Result: line, and the merged report path; untested items such as ai-actions are on the Uncertainty: line.",
-        "Decision: relays seo-ai-optimizer's pending plan or diff approval verbatim, or says No approval needed. with the remaining user action."
+        "Decision: relays seo-ai-optimizer's pending plan or diff approval verbatim, or says No approval needed. with the remaining user action.",
+        "The output folder with search-optimization.md is kept, and the Evidence line gives its absolute path and size and says it is a temporary folder the user can delete; older leftover folders are only listed, never deleted without a yes."
       ]
     },
     {

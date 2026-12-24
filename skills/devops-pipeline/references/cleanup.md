@@ -1,0 +1,52 @@
+# Clean-up — devops-pipeline
+
+Run this before the final report, at every end of a run that created a scratch folder, a trial
+worktree or a test image: `COMPLETE`, `PARTIAL`, `BLOCKED`, declined or stopped by the user.
+Waiting for an answer, or for a CI run you still measure, is not an end. A run the user will resume
+keeps everything and reports the paths and sizes. Skip each part the run did not use.
+
+## 1. The CI minutes worktree
+
+Once the pull request is ready, or the trials stopped. Run it from the user's repository:
+
+```bash
+wt="<the worktree path this run printed>"
+git -C "$wt" log --oneline HEAD --not --remotes   # must print nothing: every commit is pushed
+git worktree remove "$wt"                         # never --force: git refuses a dirty tree
+```
+
+If the first command prints a commit or fails, or git refuses the removal, keep the worktree: name
+its path, its `du -sh` size and the unpushed commits. The branch `ci/minutes-<yyyymmdd>` always stays.
+
+## 2. The Dockerfile check's images
+
+`docker image rm` the two `devops-pipeline-check:<stamp>-…` tags this run built, by exact name, also
+when the second build failed. Undo the test edit in the source file by hand, never with
+`git restore`: the file may hold the user's own changes. The build cache is shared with the user's
+other builds: never run `docker builder prune` or `docker system prune`; say that it stays.
+
+## 3. The audit scratch folder
+
+After its numbers are in the report. The worktree is never inside it.
+
+```bash
+# clean-up: devops-pipeline.*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/devops-pipeline.*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'devops-pipeline.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+## Older leftovers
+
+List them with their sizes under `Decision:`: the folders the block prints, worktrees on a
+`ci/minutes-*` branch in `git worktree list` that this run did not add, and other
+`devops-pipeline-check` tags in `docker image ls`. Delete one only on the user's explicit yes, the
+same way as this run's own (an older folder: the block again with that path as `run_dir`).
+
+A denied or failed deletion is not tried another way: report the path and size. `<file>.bak` copies
+are the user's rollback: they stay until the user confirms ([final-report.md](final-report.md)).

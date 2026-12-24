@@ -91,7 +91,7 @@ Expected exceptions: a script the install genuinely needs (copy that one file, n
 
 ## Confirm the fix
 
-With Docker available: build once, change one source file (not a manifest), then rebuild with `docker build --progress=plain .`. The install step must print `CACHED`. In CI, the second run on the default branch, or a pull request opened after it, shows the install step as `CACHED` after importing the cache. Without Docker, report the change as **not verified**, never as verified.
+With Docker available: build once with `docker build -t devops-pipeline-check:<stamp>-1 .`, change one source file (not a manifest), then rebuild with `docker build --progress=plain -t devops-pipeline-check:<stamp>-2 .` (`<stamp>`: this run's `YYYYMMDD-HHMM`). The install step must print `CACHED`. Then undo the edit and remove both images ([cleanup.md](cleanup.md)). In CI, the second run on the default branch, or a pull request opened after it, shows the install step as `CACHED` after importing the cache. Without Docker, report the change as **not verified**, never as verified.
 
 ## Sources
 

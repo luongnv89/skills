@@ -61,7 +61,8 @@
         "Gives the judge only the blind packet (TASK.md and the attempt directories), never key.json, the manifest, the run directories or the transcripts.",
         "Shows the scorecard, then lists the files that fail the registered rule and takes one yes before deleting them; an insufficient verdict deletes nothing.",
         "Proposes a test or lint for a recurring failure and adds no new prose for it.",
-        "When the scorecard prints a Ceiling line, shows it above the deletion list instead of presenting the deletions as proven."
+        "When the scorecard prints a Ceiling line, shows it above the deletion list instead of presenting the deletions as proven.",
+        "At the end, deletes runs/*/repo and preflight/ in this run's work directory only, keeps ledger.tsv, prereg.json, the transcripts and scorecard.md, reports the path with the size kept and deleted, and deletes the whole work directory or an older one only after its own yes."
       ]
     },
     {

@@ -9,7 +9,7 @@ dependencies:
   - viral-product-evaluator
   - aso-marketing
 metadata:
-  version: 1.3.0
+  version: 1.4.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "orchestrator (detect target → web and/or store branch → member audits with skip-checks → merged report)"
 ---
@@ -245,7 +245,9 @@ check is silently missing.
 
 ## Final response
 
-Close every run, early stops included, after the lease release, with a four-line `Result` /
+On every end, early stops included, follow `references/final-report.md` → *Clean-up* first: it keeps
+an output folder that holds a report and deletes this run's default folder when no report was written.
+Then close every run, early stops included, after the lease release, with a four-line `Result` /
 `Evidence` / `Uncertainty` / `Decision` block. The first word after `Result:` is `PASS` (merged
 report written, every member that ran ended `COMPLETE` or `PASS`), `PARTIAL` (merged report
 written, but a member ended PARTIAL, BLOCKED or errored, or the user stopped at a member gate)

@@ -8,7 +8,7 @@ dependencies:
   - "github:emilkowalski/skills:skills/emil-design-eng"
   - browse
 metadata:
-  version: 1.6.1
+  version: 1.7.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -149,7 +149,7 @@ ends unanswered, report BLOCKED with the pending question as the Decision.
 1. Set `<out>`: the run options' or user's path; else an existing set's folder for this version; else `metadata/screenshots/<version>/` when the repo has `metadata/`; else `appstore-assets/<version>/` at the repo root (the working directory in landing-page mode). `<version>` is the brief's (Flutter: `pubspec.yaml` without `+build`); without one, use today's date. For several languages, add a `<locale>/` level per set.
 2. Run the repo sync. If `<out>` exists outside the Update branch and holds more than `run.json`, `REPORT.md` and `report.json`, move it to `<out>.bak-<timestamp>` and record the move.
 3. Copy `assets/template/` to `<out>/src/`, write the brief to `src/brief.json`, then run `scripts/fetch_font.py "<caption face>" <out>/src`. Offline, delete `fonts.display` from `config.js` and record it.
-4. Capture with `references/input-discovery.md` → Capture recipes (Flutter harness or simulator; fixed time and date; simulator state restored; scratch files deleted). Captures go to `<out>/src/captures/` and stay in git; copy any logo the UI shows to `<out>/src/`.
+4. Capture with `references/input-discovery.md` → Capture recipes (Flutter harness or simulator; fixed time and date; simulator state restored). Captures go to `<out>/src/captures/` and stay in git; copy any logo the UI shows to `<out>/src/`.
 5. Open each selected screen's cited view, then rewrite `config.js` with `references/render-pipeline.md`, setting `orientation` from the brief. Put `// Source: path:line` above every screen builder.
 6. Write `<out>/PLAN.md`: per frame, the id, headline, UI source, evidence, an `alt:` line, and any element left out on purpose (for example a "Coming soon" row). Frame 1 and the header add their 2 headline alternatives.
 
@@ -181,11 +181,11 @@ Bar: the latest verdict is `PASS` on the latest render, or two cycles ran and th
 
 ## Step 7 — Hand off
 
-If the user asked for a preview, publish a gallery of the sheets with the host's page tool,
+For a requested preview, publish a gallery of the sheets with the host's page tool,
 or point to `<out>/src/index.html` opened without a query string. Never upload. Read the
 project's `AGENTS.md`, `CLAUDE.md` and `store/README.md` first, then offer only the upload routes
-they allow (`asc`, `fastlane deliver`, or a manual App Store Connect upload) as a next step that needs
-approval. List the brief's `listing_findings` as optional listing fixes; creative images and videos go through App Store Connect "either alongside a new app version, or in your Asset Library" (Apple's asset best practices). Release the dependency session.
+they allow (`asc`, `fastlane deliver`, or a manual App Store Connect upload) as a next step needing
+approval. List the brief's `listing_findings` as optional listing fixes; creative images and videos go through App Store Connect "either alongside a new app version, or in your Asset Library". At every end, early stops included, follow `references/input-discovery.md` → Cleanup, then release the dependency session.
 
 ## Edge Cases
 
