@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires the Herdr desktop app's hc (herdr-core) and herdr-app CLIs on PATH and a session inside one of the app's terminals (HC_TERMINAL_ID set) for every operation except `help`, which runs no command. Observed with hc 0.1.20 and Herdr.app 0.1.15 on macOS; workers must report OSC 7501 status."
 effort: medium
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -142,7 +142,7 @@ It lists every terminal in the root's tab with role (`worker`, `main`, `other`, 
 
 ## Phase 7 — Broadcast, Steer, or Tear Down
 
-- **Broadcast:** run `python3 "$here/agent.py" broadcast "<task>" <targets...>` for one task, or `python3 "$here/agent.py" dispatch tasks.json` for a `{name: task}` object. Each resolves every target from one listing, dedupes, refuses unsafe ones, prompts the rest concurrently, and prints one outcome and turn ID per target.
+- **Broadcast:** run `python3 "$here/agent.py" broadcast "<task>" <targets...>` for one task, or `python3 "$here/agent.py" dispatch -` for a `{name: task}` object on stdin. Each resolves every target from one listing, dedupes, refuses unsafe ones, prompts the rest concurrently, and prints one outcome and turn ID per target.
 - **Steer:** `python3 "$here/agent.py" focus <name>` shows that agent in the window (`herdr-app do agent.focus`). For a full takeover the user can run `hc attach <terminal>` in their own terminal and detach with ctrl+\. For follow-ups, repeat Phases 4–5.
 - **Tear down:** list the candidates with `agent.py fleet`. After explicit confirmation, run `python3 "$here/agent.py" close <names...> --confirmed`: it closes only `hc-agent.role=worker` terminals in the root's tab (`herdr-app do pane.close`) and refuses root, `main`, and the user's own panes. If the user declines or does not answer, close nothing and record the teardown as skipped. Close a tab or space only when explicitly requested.
 
@@ -190,7 +190,7 @@ Read `references/hc-recipes.md` → _Edge cases_ when a target is `blocked`, unv
 
 ## Report the Run
 
-Every run except `help` ends with two blocks from `references/final-report.md`: the Step Completion Report (one row per check: prerequisites, root, targets, launch profile, layout and focus, delivery, replies, fleet status, context gate, destructive action), then the final report: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Evidence:` (only checks that ran), `Uncertainty:`, and `Decision:` (the approval needed, or `No approval needed.`).
+Every run except `help` ends with two blocks from `references/final-report.md`: the Step Completion Report (one row per check), then the final report: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Evidence:` (only checks that ran), `Uncertainty:`, and `Decision:` (the approval needed, or `No approval needed.`). Before both, delete or name the run's temporary files (`references/delivery-and-waiting.md` → *Temporary files*).
 
 ## Self-Improve
 

@@ -10,7 +10,7 @@ Print the final report once per run, after the Step Completion Report. The step 
    - `BLOCKED — <reason>` — the run stopped before its first fleet write: a failed prerequisite, a missing or ambiguous target, an aborted launch profile, a refused preflight on the only target, or a destructive action the user did not confirm.
 2. **`Evidence:`** — only checks that ran, each with its command or source and the observed result: `herdr status`, the root pane ID, the launch-profile summary line, each target's outcome or error code, and the `fleet_status.py` snapshot. Never list a check that did not run.
 3. **`Uncertainty:`** — what is unknown or untested, labeled apart from verified facts. Always list each `UNKNOWN` model or thinking value, and any inherited permission bypass. A settled status proves the agent stopped, not that its reply is correct; say so when a relayed reply was not checked against the task. Write `none` only when nothing applies.
-4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` Pending approvals include: answering a blocked trust, auth, or permission dialog; confirming a teardown; closing an orphan pane after a failed HANDOFF. Name any other remaining user action on its own line.
+4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` Pending approvals include: answering a blocked trust, auth, or permission dialog; confirming a teardown; deleting older leftover files; closing an orphan pane after a failed HANDOFF. Name any other remaining user action on its own line.
 
 Map the step report to the status: `Result: PASS` → `COMPLETE`, `PARTIAL` → `PARTIAL`, and `FAIL` → `BLOCKED` when no fleet write happened, otherwise `PARTIAL`.
 

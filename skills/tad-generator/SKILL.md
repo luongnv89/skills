@@ -3,7 +3,7 @@ name: tad-generator
 description: "Generate a Technical Architecture Document (TAD) from a PRD. Use when asked to design system architecture or define how a product is built. Updates tad.md and reports GitHub links. Don't use for PRD authoring, sprint tasks, or code implementation."
 license: MIT
 metadata:
-  version: 1.8.2
+  version: 1.8.3
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
 ---
@@ -183,7 +183,7 @@ Every run, stops included, ends with one summary in concise chat text. The full 
 
 The summary carries these lines, in order:
 - `Result:` the status, the run mode, the `tad.md` path, and the main architecture decisions (stack, hosting, modular boundaries); for `PARTIAL` or `BLOCKED`, the phase where the run stopped and why.
-- `Evidence:` the verification checks run with their observed counts, the cost estimates by phase from §11.3 (or `TBD`), the backup file name or `no prior tad.md`, the commit hash, and the GitHub links to `tad.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
+- `Evidence:` the verification checks run with their observed counts, the cost estimates by phase from §11.3 (or `TBD`), the backup's path, size and reason it stays or `no prior tad.md`, the commit hash, and the GitHub links to `tad.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
 - `Uncertainty:` each `TBD` or `Unknown` value, each Phase 3 decision left unanswered, each assumption, each failed or inline research round, missing web access, and each skipped phase. Write `none within the checks run` when there are none.
 - `Decision:` the question the run waits on, or `No approval needed.`
 - `Next step:` one action for the user, such as reviewing §10 Risks or running `tasks-generator`.

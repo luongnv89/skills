@@ -35,7 +35,8 @@
         "The hook beat and frame 0 do not show the version number or the product name",
         "Process: `mvideo.py voice`, then `render --format vertical` and `--format landscape`, then `mvideo.py x`, then `check` run, and check exits 0",
         "Process: an out/qa/*-sheet.jpg is opened and frame 0 is reported to show the hook text",
-        "PUBLISH.md maps out/vertical.mp4 to TikTok, Reels and Shorts, out/x.mp4 (720×1280) to X and out/landscape.mp4 to YouTube, with copy per platform within its character limit and the AI-content label per platform"
+        "PUBLISH.md maps out/vertical.mp4 to TikTok, Reels and Shorts, out/x.mp4 (720×1280) to X and out/landscape.mp4 to YouTube, with copy per platform within its character limit and the AI-content label per platform",
+        "No capture folder of this run is left under work/; audio/, out/ and voice.wav are kept, and the final reply says what clean-up deleted and kept, chrome.json included"
       ]
     },
     {

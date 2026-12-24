@@ -36,9 +36,9 @@ The first four lines are fixed and appear in this order. Keep each to one or two
 | Line | Must contain | Never |
 |---|---|---|
 | `Result:` | `COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, then the finding count and whether both files were written | a status the SKILL.md rules do not produce |
-| `Evidence:` | checks that actually ran and what they showed: the before/after `git status --porcelain` and `git diff` comparison, the baseline commands and their results, the Summary-count reconciliation, the validator rounds and `must-fix` count | a check that did not run, or a delegate's claim restated as a fact |
-| `Uncertainty:` | every **Not Assessed** row with its reason, every degraded path, a failed dependency release, and what was not executed (no plan task runs during the audit). Label inferences `inferred` and assumptions `assumed` | a guess presented as a measured value |
-| `Decision:` | `No approval needed.` for a finished audit, because the skill changed nothing. Otherwise name the approval (for example, committing the reports, which happens only on request). Then `Next:` names the user's next action | an invented approval gate |
+| `Evidence:` | checks that actually ran and what they showed: the before/after `git status --porcelain` and `git diff` comparison, the baseline commands and their results, the Summary-count reconciliation, the validator rounds and `must-fix` count; when no report was written, also each file the run leaves, with path, size and reason (`baseline.md`, *Clean-up*) | a check that did not run, or a delegate's claim restated as a fact |
+| `Uncertainty:` | every **Not Assessed** row with its reason, every degraded path, a failed dependency release or clean-up, and what was not executed (no plan task runs during the audit). Label inferences `inferred` and assumptions `assumed` | a guess presented as a measured value |
+| `Decision:` | `No approval needed.` for a finished audit, because the skill changed nothing. Otherwise name the approval (for example, committing the reports, which happens only on request). Then `Next:` names the user's next action and any deletion offered by `baseline.md` (*Clean-up*), with path and size | an invented approval gate |
 
 For a `BLOCKED` run, `Decision:` names what the user must decide before a re-run: resolve the sync
 conflict, review the file the run changed or restored, or confirm a re-run after stale citations.

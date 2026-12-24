@@ -11,7 +11,7 @@
 > the problem, getting the product, using it, problem solved. How it works, docs, changelog,
 > contact and the legal pages are separate pages, one click away in the navigation.
 
-Version: 1.0.0
+Version: 1.1.0
 
 ## Highlights
 

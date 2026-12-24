@@ -11,7 +11,7 @@ dependencies:
   - frontend-design
   - browse
 metadata:
-  version: 1.3.0
+  version: 1.4.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "orchestrator (intake once → member audits with skip-checks → merged report → gated apply)"
 ---
@@ -232,7 +232,9 @@ Never report PASS while a member failed or a canonical check is silently missing
 
 ## Final response
 
-Close every run — audit, apply, or an early stop — with a chat response in this order:
+On every end, early stops included, follow `references/cleanup.md` first: it keeps an output folder
+that holds a report and deletes this run's default folder when no report was written. Then close
+every run — audit, apply, or an early stop — with a chat response in this order:
 
 - `Result: PASS | PARTIAL | BLOCKED` — first line. PASS: the merged report is written and every
   member that ran ended at its own passing status (`PASS`, or `COMPLETE` for
@@ -246,12 +248,12 @@ Close every run — audit, apply, or an early stop — with a chat response in t
   "Not covered". Declined G2 or G3 (member ended PARTIAL, scan done): keep case A ownership,
   its findings and its score; mark it `√ (score n/5; declined at G2|G3)` (name the gate) and
   note only the missing triage or `agent-ready-plan.md` under `Uncertainty:`.
-- `Evidence:` — the manifest path, each member report path with its `Result:` line, and the
-  merged report path.
+- `Evidence:` — the manifest path, each member report path with its `Result:` line, the
+  merged report path, and the output folder's absolute path and size (or that it was deleted).
 - `Uncertainty:` — skipped members and their uncovered checks, untested interactions the members
   reported, member caveats, and any failed lease release.
 - `Decision:` — the apply offer by finding ID (audit mode), the per-finding confirmation results
-  (apply mode), or "No approval needed." when nothing is actionable.
+  (apply mode), or "No approval needed." when nothing is actionable. Add any older leftover folders to delete.
 
 ## Edge Cases
 

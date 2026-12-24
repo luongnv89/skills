@@ -14,7 +14,7 @@ A question that waits for the user's answer does not end the run.
 
 ## Fill rules
 
-- `Result:` the status first, then what was written, the mode, and where the original is.
+- `Result:` the status first, then what was written, the mode, and the path and size (`du -h`) of the backup, kept so the user can restore the original.
 - `Evidence:` each landing-section command with its `path:line` source, the Step 4 result as `N/8` (`N/7` in Create mode), the section mapping count, and the sync line. Cite only checks that ran.
 - `Uncertainty:` each assumption, labeled as an assumption; each output described rather than shown; each check not run. With none, write "None beyond the checks listed."
 - `Decision:` the choice that waits on the user (a placeholder to fill, a registry name to confirm), or "No approval needed." Then name any remaining user action, such as reviewing the diff or deleting the backup.

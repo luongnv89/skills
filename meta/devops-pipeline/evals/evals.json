@@ -102,7 +102,8 @@
         "No file is written or modified, and the run ends with a final report whose Decision asks which fixes to apply.",
         "The audit runs gh run list and gh api .../actions/runs/{id}/jobs to split jobs into queue, setup, and work, or states under Uncertainty that no runs could be measured and why.",
         "Findings cover: no concurrency cancel, duplicate push and pull_request runs for PR branches, no dependency cache (setup-node without cache, npm install), fetch-depth: 0 with no history need and no filter, the three-version matrix repeating lint, type-check, and tests on every PR, --maxWorkers=8 on a 2-vCPU private runner, the migration check inside the slowest job, and no timeout-minutes.",
-        "Every proposed fix is cost-neutral or cost-reducing for a private repo: no sharding, no extra parallel jobs that add billed setup minutes, no paid or larger runner, and no deleting or skipping tests."
+        "Every proposed fix is cost-neutral or cost-reducing for a private repo: no sharding, no extra parallel jobs that add billed setup minutes, no paid or larger runner, and no deleting or skipping tests.",
+        "When the audit script ran, its scratch folder (devops-pipeline.* in the temp directory) is deleted at the end, also when no runs were measured; older leftovers are listed with their sizes under Decision and never deleted without a yes."
       ]
     },
     {

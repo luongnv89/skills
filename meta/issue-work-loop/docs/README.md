@@ -19,8 +19,8 @@
 - Notes and partials count as FINDINGS.
 - Every review verifies the current PR head SHA.
 - Every reviewer and fixer runs autonomously; pi is autonomous by default, while Claude Code (Shift+Tab) and opencode (Build agent) are switched after boot — never with skip-permissions flags.
-- Dependencies (`herdr-agent` in the Herdr TUI or `hc-agent` in the Herdr desktop app, `issue-pr-review`, and `issue-resolver` in ISSUE mode) are acquired with `asm deps` before the first change and released at the end of every run.
-- SWEEP closes only spawned panes and removes only loop-created worktrees.
+- Dependencies (`herdr-agent` in the Herdr TUI or `hc-agent` in the Herdr desktop app, `issue-pr-review`, and `issue-resolver` in ISSUE mode) are acquired with `asm deps` before the first change and released at the end of every run, which also deletes its temporary lease folder.
+- SWEEP closes only spawned panes and removes only clean loop-created worktrees. A worktree that stays (uncommitted files, a commit no branch has, `--no-cleanup`) is named in the report with its path and size.
 - No second PR, force-push, merge, or auto-merge.
 
 **Don't use for:** plain issue resolution without review, review-only/no-fix PR requests, backlog automation, or merging.

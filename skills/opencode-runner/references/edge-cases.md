@@ -10,10 +10,11 @@ Read this when an edge case below fires, or when you need an opencode command th
 - **All priority free models tried and all fail** — see Phase 5, *On error, stall, or timeout*: suggest `opencode auth list`, run Phase 6, and end with `PARTIAL`.
 - **Task stalls or times out (no output growth)** — see Phase 5, *Cadence*: ask the user, kill only on approval, suggest a retry, run Phase 6, and end with `PARTIAL`.
 - **User rejects or changes the Phase 3 confirmation** — see Phase 3, final paragraph: loop back and re-confirm. A cancel stops with `BLOCKED`. Never invoke `opencode run` unconfirmed.
-- **User has an interactive opencode TUI session open** — see Phase 6, Step 2: kill only `opencode run` processes and leave the TUI alone.
+- **User has an interactive opencode TUI session open** — see Phase 6: stop only this run's own process tree and leave the TUI alone.
+- **Other `opencode run` processes are running** — see Phase 6, Step 2: they belong to another session or to the user. Name them, never kill them unasked; they do not make the cleanup incomplete.
 - **Task prompt contains multi-line content or file references** — see *Multi-line or file-context prompts* below: use `--file`.
 - **opencode produces output but exits non-zero** — the last poll shows a non-zero `exit=`. Report the exit code and the last lines of output, run Phase 6, and end with `PARTIAL`. The final report's `Decision:` asks the user to check the changed files before relying on them.
-- **The wrapper was killed before opencode finished** — the last poll shows `exit=none`. Treat it as a failure: run Phase 6 and end with `PARTIAL`.
+- **The wrapper was killed before opencode finished** — the last poll shows `exit=none`. Treat it as a failure: run Phase 6 and end with `PARTIAL`. An opencode that outlived its wrapper no longer belongs to the recorded pid, so Step 1 stops nothing, Step 4 prints `cleanup=incomplete`, and Step 2 names it: say that it may be this run's.
 
 ## Install commands
 
@@ -56,5 +57,4 @@ echo "opencode started: run=$RUN pid=$(cat "$RUN.pid")"
 | `opencode run -m MODEL "prompt"` | Run task with specific model |
 | `opencode stats` | View usage statistics |
 | `opencode auth list` | Check authenticated providers |
-| `pgrep -fl "opencode run"` | Find running `opencode run` processes |
-| `pkill -f "opencode run"` | Kill orphaned run processes |
+| the `ps` line in Phase 6, Step 2 | List running `opencode run` processes of every session |

@@ -79,7 +79,8 @@ Decision: Give the path to the Xcode project, or paste the App Store Connect met
   Apple will approve the app.
 - `Decision:` names the one approval the user must give (for example, the FAIL IDs to fix), or
   says `No approval needed.` Name a remaining user action (fix the metadata in App Store
-  Connect, submit the build) on the same line after `No approval needed.`
+  Connect, submit the build) on the same line after `No approval needed.` Add any older temp folder
+  the clean-up listed, with its size (`references/subagent-architecture.md`, *Clean-up*).
 
 ## Step Completion Reports
 

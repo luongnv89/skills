@@ -134,8 +134,9 @@ iPad bottom 20, top 24 (0 when the app hides the status bar).
 when the run stops early:
 
 ```bash
-dev=<udid>; xcrun simctl spawn "$dev" defaults read -g AppleLocale > /tmp/aa-sim-locale.txt
-xcrun simctl spawn "$dev" defaults read -g AppleLanguages > /tmp/aa-sim-languages.txt
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/appstore-assets.XXXXXX")"; echo "scratch folder: $scratch"
+dev=<udid>; xcrun simctl spawn "$dev" defaults read -g AppleLocale > "$scratch/sim-locale.txt"
+xcrun simctl spawn "$dev" defaults read -g AppleLanguages > "$scratch/sim-languages.txt"
 xcrun simctl status_bar "$dev" override --time "2026-01-13T09:41:00" --batteryState charged \
   --batteryLevel 100 --wifiBars 3 --cellularBars 4 --dataNetwork wifi
 # … capture with `xcrun simctl io "$dev" screenshot <out>/src/captures/<name>.png` …
@@ -150,9 +151,38 @@ xcrun simctl status_bar "$dev" clear
   `defaults write -g` and reboot the simulator; report it if that fails.
 - Uninstall a capture build you installed only for this run.
 
-**Cleanup.** Delete scratch files you created (temporary tests, `build/`
-outputs you added, `/tmp` captures) and list in the report what you deleted
-and what you kept on purpose (a harness under `tool/`).
+**Cleanup.** Run it at every end, early stops included, after the simulator is
+restored. Waiting for an answer is not an end. Temporary captures go in the scratch
+folder too (create it the same way when no simulator is used). Delete by exact path
+only what this run created: temporary tests, a `build/` folder that did not exist
+before the run, `<out>/.check.json` once `report.json` is written (or the run stops
+without one), and the scratch folder with this block:
+
+```bash
+# clean-up: appstore-assets.*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/appstore-assets.*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'appstore-assets.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+- **Keep** `src/captures/`, a harness under `tool/`, every `.bak-<timestamp>` backup and
+  `creative/.kit-outputs.json`. If restoring the simulator failed, skip the block: the
+  scratch folder is the only record of its settings.
+- List in the report what you deleted, and each file or folder kept on purpose with its path, size and
+  reason: captures and a harness (a re-render needs them), a `.bak-<timestamp>` backup (it restores the
+  earlier version), `.kit-outputs.json` (the kit replaces only files it lists) and, after a video render,
+  the lock folder `${APPSTORE_ASSETS_LOCK_DIR:-$HOME/.cache/appstore-assets}` (later renders reuse it).
+- **Older leftovers**: the folders the block lists (one with `sim-*.txt` means an earlier
+  run may not have restored its simulator: quote the values), `/tmp/aa-sim-*.txt` from
+  before 1.7.0 and idle `aa-chrome-*` folders in the temp directory. Offer them on the
+  `Decision:` line with their sizes and delete one only on the user's explicit yes (for a
+  listed folder, the same block with that path as `run_dir`).
+- A denied or failed deletion is not tried another way: report the path and size.
 
 ## Landing-page input
 

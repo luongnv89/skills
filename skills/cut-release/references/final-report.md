@@ -9,9 +9,9 @@ Print this report at the end of every run, including runs that stop early. It co
    - `PARTIAL — <reason>` — a step was skipped: the user declined it in interactive mode, or auto mode skipped it for a stated reason (no remote, no `gh` login, no registry credentials, an npm one-time-password prompt).
    - `BLOCKED — <reason>` — a check failed or a hard stop fired (`auto-mode.md` → _Hard stops_), such as uncommitted changes in auto mode, a failed build, a failed check on the release commit (the check is named), a rejected push, a tag that `git ls-remote` does not find on origin, or a publish error.
 2. `Mode:` `auto` or `interactive`.
-3. `Evidence:` only the checks that actually ran, each with its observed result: files changed, the sweep counts, the landing-page items, `git ls-remote` output, the release URL, the registry check. In auto mode, also each auto decision and its reason (`auto-mode.md` → _What auto mode records_).
+3. `Evidence:` only the checks that actually ran, each with its observed result: files changed, the sweep counts, the landing-page items, `git ls-remote` output, the release URL, the registry check. Also the build output and caches this run left, each with path, size and reason (`orchestration.md` → _Build output and caches_). In auto mode, also each auto decision and its reason (`auto-mode.md` → _What auto mode records_).
 4. `Uncertainty:` what was not verified, such as a clean install from the registry, a release commit with no test command or CI, or an edit skipped because its old line no longer matched.
-5. `Decision:` the action still waiting on the user, or "No approval needed."
+5. `Decision:` the action still waiting on the user, or "No approval needed." Also each workspace the clean-up kept or listed, with its size (`orchestration.md` → _Clean-up_).
 
 Then print the post-release checklist below.
 
@@ -34,6 +34,7 @@ Evidence:
 - Git tag: v2.4.0 (annotated) pushed to origin (confirmed by git ls-remote)
 - GitHub release: https://github.com/owner/repo/releases/tag/v2.4.0
 - Published: PyPI — https://pypi.org/project/mypackage/2.4.0/ (PyPI JSON API returned the version)
+- Kept: /home/me/mypackage/dist (184K), the published artifacts; /home/me/mypackage/.pytest_cache (48K), reused by the next test run; /home/me/.cache/uv (1.1G), filled by uvx twine and shared by all uv projects
 
 Uncertainty:
 - A clean install was not tested (pip install mypackage==2.4.0)
@@ -56,6 +57,7 @@ Evidence:
 - Git tag: v2.4.0 (annotated) pushed to origin (confirmed by git ls-remote)
 - GitHub release: https://github.com/owner/repo/releases/tag/v2.4.0
 - npm: skipped — npm publish failed authentication (ENEEDAUTH)
+- Kept: /home/me/.npm (640M), npm's cache, shared by all your projects
 
 Uncertainty:
 - npm package 2.4.0 not published

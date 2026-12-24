@@ -306,7 +306,7 @@ with `--sheet` it writes `sheets/video-<kind>.png`.
 
 ## Final report additions
 
-On the Update branch, list each `src/*.bak-<timestamp>` backup under Evidence. If the old kit
+On the Update branch, list each `src/*.bak-<timestamp>` backup under Evidence with its path and size, kept so a hand edit can be restored. If the old kit
 predated 1.1.0, say under Decision that `header.png` and `search.png` changed composition (the
 caption, and the search hero, now sit in Apple's art safe area), so the user reviews them before upload.
 If it predated 1.4.0 and `config.js` sets no `creatives.layout`, say that `header.png` (and `header.mp4`)

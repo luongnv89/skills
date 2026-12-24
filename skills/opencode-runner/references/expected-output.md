@@ -72,9 +72,18 @@ Do not paste the raw log. Do not summarize what opencode is "thinking" — you c
 
 ## Phase 6 — Cleanup confirmation
 
+After a normal finish (Step 1 printed `pids=exited`):
+
+```
+cleanup=complete (opencode had already exited; nothing to stop)
+Nothing to stop. Helper processes that outlived opencode were not checked.
+```
+
+After this run stopped opencode itself:
+
 ```
 cleanup=complete
-Cleanup complete — no opencode run process remains.
+Cleanup complete — every process Step 1 listed has stopped.
 ```
 
 If the task fails or times out, the output instead shows which model was tried, the exit code and error message from opencode, a recommendation to retry with the next free model, and the cleanup confirmation. Every run then ends with the final report (`references/final-report.md`).
@@ -168,10 +177,11 @@ Use `√` for pass, `×` for fail, and `—` to add brief context.
 ```
 ◆ Cleanup (phase 6 of 6 — process termination)
 ··································································
-  Processes killed:       √ pass — pidfile-owned wrapper and its opencode child terminated
+  Own processes:          √ pass — opencode had already exited; nothing to stop
   Temp files cleaned:     √ pass — "$RUN.log", "$RUN.pid" and "$RUN.exit" removed
-  No run process left:    √ pass — cleanup=complete
-  [Criteria]:             √ 3/3 met
+  Other runs untouched:   √ pass — 1 other opencode run named, not stopped
+  Cleanup confirmed:      √ pass — cleanup=complete (opencode had already exited; nothing to stop)
+  [Criteria]:             √ 4/4 met
   ____________________________
   Result:                 PASS
 ```

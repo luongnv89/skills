@@ -28,7 +28,7 @@ with them:
 CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
 mac_chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -z "$CHROME" ] && [ -x "$mac_chrome" ] && CHROME="$mac_chrome"
-preview="$(mktemp -d)"; echo "preview=$preview CHROME=$CHROME"
+preview="$(mktemp -d "${TMPDIR:-/tmp}/logo-designer.XXXXXX")"; echo "preview=$preview CHROME=$CHROME"
 ```
 
 Render an SVG at `S`×`S` px on background `BG`:
@@ -170,6 +170,34 @@ written. `$CHROME` is the Chrome or Chromium binary found in *Setup*.
 | `magick` | Every render, viewed unenlarged | Unchanged; `Uncertainty:` names it |
 | Chrome | The PNG check of Gate 3; no screenshots | `PARTIAL`; `Decision:` names installing Chrome or Chromium |
 | A way to view images | Renders written but not viewed | `PARTIAL`; `Uncertainty:` says the gates rendered but nobody looked |
+
+## Clean-up
+
+Run it before the Final Report, at every end once *Setup* created `$preview`: `COMPLETE`,
+`PARTIAL`, `BLOCKED` and a user stop. A question that awaits the user's answer is not an
+end. First stop the `http.server` this run started for the board, if any, by its process id.
+
+**Keep `$preview`** when the run ends `BLOCKED` after concepts were drawn: the concepts,
+a picked one included, exist only there. Run the block with `run_dir=""`, which deletes nothing and only
+lists older folders, and give the folder's path, its `du -sh` size and the reason under
+`Decision:`. Otherwise set `run_dir` to the printed `preview` path:
+
+```bash
+# clean-up: logo-designer.*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/logo-designer.*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'logo-designer.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Any other folder it lists is a leftover of an earlier run. Name each with its size under `Decision:` and offer to delete it. Only on the user's yes, run the block again with that path as `run_dir`. If a deletion is refused or fails, do not try another way: report the path and size.
+Version 1.11.0 and earlier used one fixed folder, `${TMPDIR:-/tmp}/logo-fonttools`. If
+`find <that path> -ctime -1 | head -n 1` prints nothing for an existing folder, list its
+`du -sh` size and offer it the same way; on a yes, delete that exact path.
 
 ## Reporting
 

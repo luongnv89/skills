@@ -3,7 +3,7 @@ name: agent-text-audit
 description: "Audit a repo's agent instructions (AGENTS.md, CLAUDE.md, rules, skills, docs): turn rules into lints and tests, delete restated prose, measure by blinded ablation which text helps. Don't use for one-file edits, code comments, or evaluating one skill."
 license: MIT
 metadata:
-  version: 1.2.1
+  version: 1.3.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -86,7 +86,7 @@ only never switch branch.
 ## Rules for every destructive step
 
 1. **List → explicit confirm → execute.** Show the exact files and commands. A "no", or silence,
-   means nothing runs.
+   means nothing runs. Only this run's own copies (_Clean-up_) need no yes.
 2. If the user confirms only part of a list, re-show the edited list and take a fresh yes.
 3. If a command fails, stop that plan and report the error. Never retry with force.
 4. Every edit and commit stays on the audit branch. A push and a PR each need their own yes.
@@ -207,8 +207,11 @@ edits anything, so a CLI that cannot run the ablation is known first. Its gates,
    commit it with Phase 2 item 4. Never add prose for it.
 6. Run the full check suite, then `git status --porcelain`. Expect no new failure and an empty
    status.
-7. Print the report with the path of `$WORK` (ledger, registration, transcripts,
-   `scorecard.md`). Offer `rm -rf "$WORK"` as its own confirmed step.
+7. Print the report.
+
+Before the report, every run that created `$WORK`, stopped or blocked too, follows
+`references/ablation.md` → _Clean-up_: delete the repository copies, keep the records, offer
+`rm -rf "$WORK"` as its own confirmed step.
 
 ## Results
 
@@ -224,8 +227,8 @@ A claim left as prose because its check could not be proven is not PARTIAL: name
 ## Step Completion Reports
 
 After each phase, print a `◆ Agent Text Audit (phase N of 4 — <name>)` block with one line per
-check: `√ pass (<evidence>)`, `× fail (<reason>)`, or `— not in this mode`. The block template
-and the check names per phase are in `references/report-format.md`.
+check: `√ pass (<evidence>)`, `× fail (<reason>)`, or `— not in this mode`. Block template
+and check names per phase: `references/report-format.md`.
 
 ## Expected output
 
@@ -246,14 +249,14 @@ Next:        <remaining user action> | No approval needed
   Ablation:         keep <A|B|C> (A=<s> B=<s> C=<s>, margin <m>); <n> runs, <x> excluded | not run
   Deleted by rule:  <files> | none
   Never opened:     <files> | none
-  Work dir:         <path>
+  Work dir:         <path>, <size> kept (<why>), <size> of copies deleted
 ```
 
 Field rules and the PARTIAL wording: `references/report-format.md`.
 
 ## Acceptance Criteria
 
-A run is correct when all of these hold:
+A run is correct when:
 
 - An inventory-only or measure-only run left `git status --porcelain` and `HEAD` unchanged.
 - No prose was deleted before its check exited 0 on the clean tree and non-zero on a seeded
@@ -261,10 +264,10 @@ A run is correct when all of these hold:
 - The registration was confirmed before the first run and unchanged at scoring.
 - Nothing was deleted on ablation evidence while `$S opens` still exited 1, after an exit of 3,
   on an `insufficient` verdict, or without a separate judge model.
-- Every deletion was listed and confirmed; nothing was pushed without its own yes.
+- Every repository deletion was listed and confirmed; nothing was pushed without its own yes.
 
 These are instruction checks. Without reviewer feedback, human understanding of the report stays
-unconfirmed; agent inspection cannot confirm it.
+unconfirmed.
 
 ## Edge Cases
 
@@ -275,17 +278,15 @@ unconfirmed; agent inspection cannot confirm it.
 - **A task that edits agent text.** Such edits are cut from the blinded patch, so register a
   task whose expected change touches no agent-text file. If the scorecard lists runs that
   edited the text under test, report them: the judge did not see those edits.
-- **Too little text to ablate.** If the text cannot be split into three shrinking sets (one
-  short root file), `$S conditions --check` refuses it: `PARTIAL — ablation not run (text too
-  small)`.
+- **Too little text to ablate.** `$S conditions --check` refuses text that cannot form three
+  shrinking sets: `PARTIAL — ablation not run (text too small)`.
 - **Transcripts that are not Claude Code stream-json.** `$S opens` exits 3: the leak audit is
-  unverified and nothing is deleted on those runs.
+  unverified and no agent text is deleted.
 
 ## Notes
 
 - **Context budget.** If the confirmed set has more than 30 files, hand each subagent a group of
-  files and the Phase 1 class table. It returns ledger rows only, so file contents stay out of
-  the main context.
+  files and the Phase 1 class table. It returns ledger rows only.
 
 ## Self-Improve
 

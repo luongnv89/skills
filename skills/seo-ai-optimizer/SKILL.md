@@ -4,7 +4,7 @@ description: "Audit and optimize websites for technical SEO, content SEO and AI 
 license: MIT
 effort: high
 metadata:
-  version: 1.10.2
+  version: 1.11.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -197,7 +197,8 @@ After each step, emit a `◆` status block. For templates and per-step check lis
 
 ## Final Report
 
-End every run, stops included, with a four-line `Result` / `Evidence` / `Uncertainty` /
+End every run, stops included, with the clean-up of the agents' JSON files
+(`references/subagent-architecture.md`, *Clean-up*), then a four-line `Result` / `Evidence` / `Uncertainty` /
 `Decision` block after the step reports; it never replaces the audit report. The first word
 after `Result:` is `COMPLETE` (every applicable Acceptance Criteria item is checked),
 `PARTIAL` (the audit report exists but an item is unchecked), or `BLOCKED` (no audit report).

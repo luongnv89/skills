@@ -10,7 +10,7 @@ dependencies:
   - issue-pr-review
   - issue-resolver
 metadata:
-  version: 1.10.0
+  version: 1.11.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -80,23 +80,25 @@ elif [ -n "${HC_TERMINAL_ID:-}" ]; then runtime=app fleet=hc-agent
   done
 else echo "No Herdr runtime detected: need HERDR_ENV=1 (TUI) or HC_TERMINAL_ID (desktop app)" >&2; exit 1; fi
 asm deps discover issue-work-loop --json
-iwl_session="iwl-${mode}-${number}-$(date +%s)"   # mode: issue | pr
+iwl_session="iwl-${mode}-${number}-$(date +%s)"
 req="$fleet issue-pr-review"
-[ "$mode" = issue ] && req="$req issue-resolver"   # PR mode never acquires issue-resolver
-lease_dir="$(mktemp -d)"; failed=""
+[ "$mode" = issue ] && req="$req issue-resolver"
+lease_dir="$(mktemp -d "${TMPDIR:-/tmp}/issue-work-loop.XXXXXX")"; failed=""
 for s in $req; do
   asm deps acquire "$s" --session "$iwl_session" --json >"$lease_dir/$s.json" || failed="$failed $s"
 done
 if [ -n "$failed" ]; then
   asm deps release --session "$iwl_session" --json
+  find "$lease_dir" -name '*.json' -delete; rmdir "$lease_dir"
   echo "Missing required skill(s):$failed" >&2; exit 1
 fi
+echo "iwl_session=$iwl_session lease_dir=$lease_dir"
 ```
 
 1. If any acquisition fails, print the *Missing required skills* block from `references/error-messages.md` and stop. Report all failures in one pass; never run partially.
 2. Set `fleet_dir` to the `path` field of `$lease_dir/$fleet.json`, never to a repository path; in the TUI also set `herdr_agent_dir` to it. Set `here` to its absolute `scripts/` directory. If either directory or `launch_profile.py` (in the app, also `agent.py`) is missing, stop before sync.
 3. Record each acquired `skillMdPath` for the worker prompts in `references/agent-prompts.md`.
-4. **Release in `finally`.** The main agent owns the lease. Once `iwl_session` is set, at every terminal outcome — handoff, stop, error, or `--no-cleanup` — run `asm deps release --session "$iwl_session" --json` once, after SWEEP if SWEEP runs and before the final report. A failed release goes into the final report's `Uncertainty:` line.
+4. **Release in `finally`.** The main agent owns the lease. Once `iwl_session` is set, at every terminal outcome — handoff, stop, error, or `--no-cleanup` — run `asm deps release --session "$iwl_session" --json` once, after any SWEEP and before the final report, then delete `lease_dir` (`references/cleanup.md`, step 6). A failure goes under `Uncertainty:`.
 
 ## Repo Sync Before Edits (mandatory)
 
@@ -227,7 +229,7 @@ Start `round = 1`; a ROUND counts when REVIEW completes.
 
 Unless `--no-cleanup`, follow `references/cleanup.md`:
 
-- ISSUE: close this run's implementer/reviewer panes and remove its worktrees.
+- ISSUE: close its implementer/reviewer panes and remove its clean worktrees.
 - PR: close reviewer and the optional FIXER; no FIXER pane/worktree exists on a CLEAN-first path.
 - Never close the root pane, delete the remote PR branch, force-push, or discard user work.
 
@@ -282,7 +284,7 @@ Read `references/edge-cases.md` when the runtime, a dependency, linked PR, verdi
 - Call `/issue-resolver` anywhere in PR mode or during an ISSUE fix ROUND
 - Let PR FIXER mutate the primary checkout
 - Convert notes to CLEAN or invent a canonical issue from multiple links
-- Leave tracked panes/worktrees behind when cleanup is enabled
+- Leave tracked panes/clean worktrees behind when cleanup is enabled
 
 ## Step Completion Reports
 

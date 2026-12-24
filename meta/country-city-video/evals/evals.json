@@ -13,7 +13,8 @@
         "Every slide title is French with correct diacritics and an English capitals subtitle",
         "Process: frames/overview.jpg is read and any fixes are applied with compose --only",
         "video.mp4 and one video_<label>.mp4 exist; the music recording's licence is public domain, CC0 or CC BY",
-        "CREDITS.txt lists author, licence and URL for every slide and the music"
+        "CREDITS.txt lists author, licence and URL for every slide and the music",
+        "The work dir holds no cands/, ccvideo-render.* folder or frames/NN_*.png at the end; plan.json, the MP4s, CREDITS.txt, frames/overview.jpg, check.jpg and src/ stay, and the report gives the work dir's path and size"
       ],
       "files": []
     },

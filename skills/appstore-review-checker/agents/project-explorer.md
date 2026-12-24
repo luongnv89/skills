@@ -11,7 +11,7 @@ Read all project configuration files and source code to build a structured app-p
 ## Workspace Artifacts
 
 - **Input**: The user's iOS/macOS app project directory (passed as `<project_path>`), plus the live-listing answer from the main conversation: approved or declined, the App Store Connect app ID, the platform, and the version if the user named one (Step 1f)
-- **Output**: `<project_path>/app-profile.json` — structured JSON with all findings
+- **Output**: `<run_dir>/app-profile.json` (`<run_dir>` is the temp folder the main conversation passes) — structured JSON with all findings
 - **Working files**: Read-only access to project configuration and source code
 
 ## Phase 1: Locate and Read Configuration Files
@@ -640,6 +640,6 @@ Before writing app-profile.json, verify:
 - [ ] Dependencies catalog complete (Podfile, Package.swift, Cartfile)
 - [ ] Source code scanned for usage patterns
 - [ ] Fastlane metadata read for every locale (if exists), and `metadata.source` set
-- [ ] app-profile.json written to workspace with all required fields
+- [ ] app-profile.json written to `<run_dir>` with all required fields
 - [ ] Suspicious patterns documented in findings section
 - [ ] No guidelines applied — purely factual inventory

@@ -47,6 +47,23 @@ Run these checks in Phase 5 step 2 (and again after a regeneration), from `PROJE
 
 Check 7 does not apply in `create` mode. Report it as `n/a` and count only the checks that apply (6/6 in `create` mode, 7/7 in `modify` mode).
 
-For check 2, read each Mermaid block and confirm balanced brackets and braces. If `mmdc` is installed, also run `mmdc -i tad.md -o /tmp/tad-check.svg`. If a block still fails after one regeneration, replace it with a bulleted text flow and note it on the `Uncertainty:` line.
+For check 2, read each Mermaid block and confirm balanced brackets and braces. If `mmdc` is installed, also render the diagrams. The files it writes are deleted right away, also when it fails; only the exit code and its errors count:
+
+```bash
+out="$(mktemp -d "${TMPDIR:-/tmp}/tad-generator.XXXXXX")" && { mmdc -i tad.md -o "$out/check.svg"; rc=$?; rm -rf -- "$out"; echo "mmdc exit $rc"; }
+```
+
+If a block still fails after one regeneration, replace it with a bulleted text flow and note it on the `Uncertainty:` line.
+
+A run killed during the `mmdc` command leaves its folder behind. List such folders once per run, also when `mmdc` is not installed:
+
+```bash
+# Older leftovers, idle for a day: listed only.
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'tad-generator.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Name each listed folder with its size on the `Decision:` line and offer to delete it. Delete only that exact path, and only on the user's yes. If a deletion is refused or fails, do not try another way: report the path and size.
 
 These checks verify structure and the named patterns only. They do not prove that the architecture fits the product; that remains for the user's review.

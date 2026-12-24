@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires `tmux` on PATH. Optional Python 3 for wait/preflight/broadcast helpers."
 effort: medium
 metadata:
-  version: 2.5.0
+  version: 2.6.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -93,7 +93,7 @@ Read `references/delivery-and-waiting.md` before sending. Follow its contract:
 5. Send message text, then send `Enter` in a separate call.
 6. Check once for post-send activity against the baseline. If unchanged, re-preflight before one recovery Enter; fail if still unchanged.
 
-On multiline/code-heavy input, use paste-buffer rather than shell escaping. Always clean up temporary files on failure.
+On multiline/code-heavy input, use paste-buffer rather than shell escaping. Delete this run's temporary files on success and on every failure or early stop, and list older ones before the final report (`references/delivery-and-waiting.md` → *Temporary files*).
 
 **Complete when:** post-send activity proves delivery, or a descriptive failure is surfaced. Typed text alone is not proof.
 

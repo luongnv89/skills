@@ -26,7 +26,7 @@ Pick **delegate** for "have another agent do X", "spin up a helper for the tests
 
    Choose `<result file>` before prompting: an absolute path under root's own `$TMPDIR`, expanded (`$TMPDIR/rex-agent-<name>-<epoch>.md`), never inside the repository, so a reply that scrolls off the screen is still readable.
 4. For a long task, give `prompt` a `--timeout` that fits and a shell timeout above it, or run the turn in the background and use `agent.py wait <block>` later. Keep working on your own tasks while it runs. Never prompt a working worker.
-5. Read the result with `agent.py read --turn`, then the result file. If a HANDOFF happens while a delegate turn is in flight, list it in the brief's `delegates:` line so the successor waits for it with its own `agent.py wait`. **Verify the deliverable yourself** (run the test, read the diff); a worker's "done" is a claim, not evidence. Follow up through further Phase 4–5 cycles.
+5. Read the result with `agent.py read --turn`, then the result file. If a HANDOFF happens while a delegate turn is in flight, list it in the brief's `delegates:` line so the successor waits for it with its own `agent.py wait`. **Verify the deliverable yourself** (run the test, read the diff); a worker's "done" is a claim, not evidence. Follow up through further Phase 4–5 cycles. Then delete the result file, or keep and name it, as `references/delivery-and-waiting.md` → _Temporary files_ says.
 6. Report the outcome. Ask before closing the worker (Phase 7 teardown).
 
 **Done when:** the worker's turn settled, its result file or reply was read, the root checked the deliverable itself, and the outcome (verified, failed, blocked, or timed out) is in the final report.

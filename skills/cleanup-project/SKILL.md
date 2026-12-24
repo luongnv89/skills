@@ -3,7 +3,7 @@ name: cleanup-project
 description: "Prepare a git repo before new work: review uncommitted changes, fix .gitignore, delete merged branches, end on clean main, or inspect one branch before deciding. Don't use for dead code, commit-and-push, releases, LICENSE files, or git how-tos."
 license: MIT
 metadata:
-  version: 1.1.2
+  version: 1.1.3
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---

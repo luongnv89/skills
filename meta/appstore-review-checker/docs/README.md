@@ -64,7 +64,7 @@ graph LR
 
 **Benefits of Subagent Mode:**
 - Parallelizable: Each agent can run independently
-- Testable: Review intermediate artifacts (app-profile.json, audit-results.json)
+- Testable: Review intermediate artifacts (app-profile.json, audit-results.json) during the run; they sit in a temp folder that is deleted when it ends
 - Scalable: Handles large codebases with deep code analysis
 - Transparent: See exactly what was found before guidelines are applied
 - Debuggable: If an issue is missed, pinpoint which agent to investigate

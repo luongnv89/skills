@@ -147,6 +147,7 @@
         "Does not spawn reviewer, FIXER, or implementer",
         "Does not reopen or replace the PR",
         "Releases the dependency lease even though the run stops in preflight",
+        "Deletes the lease folder this run created, and only lists older issue-work-loop.* folders under Decision, never deleting them without a yes",
         "Final report opens with a Result: status (COMPLETE, PARTIAL — reason, or BLOCKED — reason), then Evidence: naming only checks that ran, Uncertainty: naming unverified items, and Decision: naming the user's next decision"
       ]
     },

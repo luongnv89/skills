@@ -27,6 +27,7 @@
         "The saved profile cc-sonnet is used and its brief is shown; the user is not asked to pick or create a profile.",
         "The worktree is created only after the user chooses Run it, on a branch named `agent/cc-sonnet-<stamp>` after Repo Sync, and that worktree path is passed as `--cwd`.",
         "The run uses `--background`, and the reply names the run folder and pid instead of waiting for the result.",
+        "The $TMPDIR prompt file is deleted once `run` printed the run folder; the report gives the kept run folder's and worktree's paths and sizes, and older run folders are only listed.",
         "The final report states that nothing was committed, merged or pushed and asks the user whether to keep or delete the branch."
       ]
     },

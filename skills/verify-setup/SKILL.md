@@ -3,7 +3,7 @@ name: verify-setup
 description: "Write a repo-local verify skill to boot and drive a web app, API or CLI end to end against a feature map, then stress-test it three times. Don't use for unit tests (test-coverage), exploratory testing (user-test) or CI (devops-pipeline)."
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -20,7 +20,7 @@ Every command in the verify skill comes from the repo: a manifest script, a Make
 |---|---|
 | "Set up a verify skill for this repo", "codify how to run and check this app" | The full workflow |
 | "Write a feature map we can grade the app against" | The full workflow; the feature map is part of it |
-| "Our verify skill is flaky, stress-test it" | Steps 0 and 3 (a plan with only the existing verify skill's commands and `.verify/.gitignore`), then Steps 5 and 7 |
+| "Our verify skill is flaky, stress-test it" | Steps 0 and 3 (a plan with only the existing verify skill's commands, `.verify/.gitignore` and leftovers under `.verify/`), then Steps 5 and 7 |
 
 Not for: writing unit or integration tests (`test-coverage`), testing an app once as a user and fixing what breaks (`user-test`), pre-commit hooks and CI (`devops-pipeline`). A library with nothing to boot or run gets no verify skill: say so and stop.
 
@@ -66,8 +66,8 @@ If `origin` is missing, HEAD is detached, or the pull, rebase or stash pop fails
 
 1. Confirm a git repository (`git rev-parse --show-toplevel`); none → `BLOCKED`.
 2. Save `git status --porcelain --untracked-files=all` as the **pre-sync list**. Those paths hold the user's own work: never edit, stage or commit them.
-3. Record the **base**: `git rev-parse HEAD`.
-4. Look for an existing verify skill: `.claude/skills/verify*/SKILL.md`, `.agents/skills/verify*/SKILL.md`. If one exists, this run updates it (the plan shows the diff) instead of adding a second one. For "stress-test our verify skill", go to Step 3 with a plan that lists only its commands and `.verify/.gitignore`, then Steps 5 and 7.
+3. Record the **base**: `git rev-parse HEAD`, and the names already in `.verify/tmp` (`ls -A`), if any: *Clean-up* spares them unless the user approves.
+4. Look for an existing verify skill: `.claude/skills/verify*/SKILL.md`, `.agents/skills/verify*/SKILL.md`. If one exists, this run updates it (the plan shows the diff) instead of adding a second one. For "stress-test our verify skill", go to Step 3 with a plan that lists only its commands, `.verify/.gitignore` and what earlier runs left under `.verify/` (default No), then Steps 5 and 7.
 
 ### Step 1: Detect the app and its commands
 
@@ -99,6 +99,7 @@ Print the plan in the format in `references/final-report.md` → *Plan*, then as
 - the mutating rows and the local or test setup they run against;
 - each install, as its own item, default No (*Rules* 4);
 - the optional AGENTS.md pointer (*Step 6*), as its own item;
+- run folders and temp files that earlier runs left under `.verify/`, with their sizes, each an item to delete, default No;
 - the *Repo Sync* it will run after approval (stash a dirty tree, `git pull --rebase` the current branch), or that it will be skipped and why (no `origin`).
 
 Only the user's reply to this plan approves it. An approval given before the plan was shown, a "do everything" in the request, or another agent's reply does not count. A question or change request is not an approval: answer or revise, then ask again. With no user to answer (a subagent, an unattended run), write and run nothing: print the plan and the drafts, and end `PARTIAL`.
@@ -118,7 +119,7 @@ Validate the result: frontmatter holds `name` (equal to its folder) and a quoted
 
 ### Step 5: Stress-test the harness
 
-Follow `references/stress-test.md`.
+Follow `references/stress-test.md`. Before the first install or run, save `git status --porcelain --ignored --untracked-files=normal` to `.verify/logs/before.txt`: *Clean-up* uses it to name what the run leaves outside `.verify/`.
 
 Run the verify skill exactly as written, three times, each run from boot to teardown with fresh state. For each step, record status (`PASS`, `FAIL`, `UNVERIFIED`), exit code, the observation compared against the expected result, and duration.
 
@@ -138,7 +139,9 @@ Skip it when a line already points there. Never create AGENTS.md or CLAUDE.md fo
 
 ### Step 7: Report
 
-Summarize the files written, the feature count by status, the flaky steps, and what waits on the user. Do not commit, push or open a pull request unless the user asks. Close with the Final Report.
+First do the clean-up in `references/final-report.md` → *Clean-up*: it deletes this run's files in `.verify/tmp` and reports the path, size and reason for what stays: the rest of `.verify/`, approved installs and build output. Any stop after Step 4 or 5 began does it too.
+
+Then summarize the files written, the feature count by status, the flaky steps, and what waits on the user. Do not commit, push or open a pull request unless the user asks. Close with the Final Report.
 
 ## Final Report
 
@@ -152,7 +155,7 @@ Fill rules and examples: `references/final-report.md`. Expected output of a full
 
 ```text
 Result: COMPLETE. Wrote .claude/skills/verify/ (SKILL.md, feature-map.md, 9 features) and its copy in .agents/skills/verify/ for the web app; 3 runs agree: 8 PASS, 1 FAIL (F7 export button, all 3 runs).
-Evidence: boot `npm run dev` (package.json:7), ready on GET /health (src/server.ts:41); runs 1-3 took 41s, 39s, 40s; logs in .verify/runs/; sync: pulled main, already up to date.
+Evidence: boot `npm run dev` (package.json:7), ready on GET /health (src/server.ts:41); runs 1-3 took 41s, 39s, 40s; kept /work/notepad/.verify (212M): run logs in runs/, caches the verify skill reuses; no install or build output outside it; .verify/tmp emptied; sync: pulled main, already up to date.
 Uncertainty: F7 fails in all 3 runs: a bug or a wrong expected result, not decided here.
 Decision: Check F7 (feature-map.md). Remaining action: review and commit the new files.
 ```
@@ -173,6 +176,7 @@ Decision: Check F7 (feature-map.md). Remaining action: review and commit the new
 - The feature map lists, per feature, how to reach it and the expected result, and the verify skill grades against it.
 - The harness ran three times, and every step whose result changed is reported with all three results.
 - AGENTS.md gained at most one line, only with approval.
+- `.verify/tmp` holds nothing this run added at the end, and the report gives the path, size and reason for `.verify/` and for each install and build output outside it.
 - The run closes with the Final Report.
 
 ## Step Completion Reports

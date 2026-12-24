@@ -59,4 +59,4 @@ Needs Python 3.9+ (3.11+ to read Codex profiles), git, and at least one logged-i
 
 ## Output
 
-A saved profile, and for each run a folder `~/.cache/agent-profile/runs/<stamp>-<profile>/` holding `prompt.md`, `command.json`, `output.log` and `result.json`. The chat report gives the result, the evidence (exit code, duration, files changed), what is unverified, and the decision left to you. The skill never commits, merges or pushes.
+A saved profile, and for each run a folder `~/.cache/agent-profile/runs/<stamp>-<profile>/` holding `prompt.md`, `command.json`, `output.log` and `result.json`. The chat report gives the result, the evidence (exit code, duration, files changed), what is unverified, and the decision left to you. The skill never commits, merges or pushes. The run folder stays and the report gives its size; the temporary prompt file is deleted. Run folders and `agent/*` worktrees idle for 7 days are listed, and deleted only if you say yes.

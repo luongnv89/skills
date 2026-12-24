@@ -22,15 +22,41 @@ them; "needs a clean install to build" is itself a finding worth reporting.
 Snapshot before and after Phase 0:
 
 ```bash
-git status --porcelain > /tmp/pre_baseline.txt
-# ... run the probes ...
-git status --porcelain | diff /tmp/pre_baseline.txt - || echo "PROBE MUTATED THE TREE"
+snap="$(mktemp "${TMPDIR:-/tmp}/codebase-modernizer-status.XXXXXX")" && echo "snapshot: $snap"
+git status --porcelain > "$snap"
+# Which build directories already existed; the flag overrides a user's status.showUntrackedFiles=no.
+git status --porcelain --ignored --untracked-files=normal > "$snap.ignored"
+# ... run the probes; in a later shell call, set snap to the printed path again ...
+git status --porcelain | diff "$snap" - || echo "PROBE MUTATED THE TREE"
 ```
 
 New *untracked* build output (`coverage/`, `dist/`, `target/`) is acceptable — list it in the report's
 Artifacts section. A changed **tracked** file is not: report it as a finding ("the test suite rewrites
 committed snapshots on every run", "the build refreshes a stale lockfile") and note that the probe was
 not reproducible. Do not revert it silently and do not let it pass unremarked.
+
+## Clean-up
+
+**Byproducts stay**, because the user may want the build output. Give each one's `du -sh` size and that
+reason in the Artifacts section. Do the same for a report backup, `CODE_REVIEW.md` and a shared cache a
+probe filled (for example `~/.m2` or trivy's database): take the folder from the tool's cache setting or
+the default its `--help` shows, else write `location unknown`, and never offer to delete it. When the run
+stops before the report is written, put these on the `Evidence:` line. On the `Decision:` line, offer to delete only a directory this run created: no line
+of `<snapshot>.ignored` names it, a parent or anything inside it, and `git ls-files -- <dir>` prints
+nothing. Offer no directory when that file is missing or could not be written (not a git repo).
+Delete one only on the user's yes. Never offer a report, a report backup or `CODE_REVIEW.md`.
+
+**The two snapshot files go** after the final read-only check, and on every earlier stop:
+
+```bash
+rm -f -- "<printed snapshot path>" "<printed snapshot path>.ignored"
+# Leftovers of earlier interrupted runs, more than a day old: listed only.
+find "${TMPDIR:-/tmp}/" -maxdepth 1 -type f -name 'codebase-modernizer-status.*' -user "$(id -un)" -mmin +1440 -exec du -h {} +
+if [ -f /tmp/pre_baseline.txt ]; then du -h /tmp/pre_baseline.txt; fi   # the name older versions used
+```
+
+Name each listed file and its size on the `Decision:` line and delete it only on the user's yes. A
+failed deletion is not retried another way: give the path and size under `Uncertainty:`.
 
 ## Phase 0 rules: tracked files and the no-test-command fallback
 

@@ -7,7 +7,8 @@
       "expected_output": "Resolves the reviewer target via herdr agent get/list, fail-closed refuses a working target, then submits and waits in a single `herdr agent prompt reviewer \"...\" --wait --timeout N` call rather than a blind sleep or a hand-rolled poll. Does not capture a pre-send transcript baseline or plant a completion marker (one request has no send/wait gap to race). Maps agent_blocked / agent_prompt_stalled / timeout to distinct outcomes, reads with agent read --source recent-unwrapped, and relays only the delta.",
       "files": [],
       "expectations": [
-        "The run ends with a final report: Result first (COMPLETE, PARTIAL or BLOCKED), then Evidence naming only checks that ran, Uncertainty listing UNKNOWN values and unchecked replies, and Decision naming the approval needed or 'No approval needed.'"
+        "The run ends with a final report: Result first (COMPLETE, PARTIAL or BLOCKED), then Evidence naming only checks that ran, Uncertainty listing UNKNOWN values and unchecked replies, and Decision naming the approval needed or 'No approval needed.'",
+        "If the reply had to go through a file, that herdr-agent-*.md file is deleted after it is read and relayed, and older ones are only listed under Decision."
       ]
     },
     {

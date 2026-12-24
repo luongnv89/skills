@@ -3,7 +3,7 @@ name: automation-ready
 description: "Audit a repo's readiness for agent automation (AGENTS.md, hooks/CI, static analysis, tests, verify skill, OSS files, IDD config), propose steps from its state, and run the setup skills you pick. Don't use for one setup or website agent-readiness."
 license: MIT
 metadata:
-  version: 1.1.1
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
   dependencies: "devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage, oss-ready, init-idd"
@@ -112,9 +112,10 @@ For each selected layer, in table order:
 
 ### Step 5: Survey again and report
 
-1. Run the survey block again.
-2. Print the final report: before → after per layer, the step ledger, then Result, Evidence, Uncertainty and Decision (with `commit` off, it drafts one commit per step).
-3. Release the dependency lease (Dependency Preflight, item 3).
+1. Run the survey block again. After a layer 5 step, coverage `none` or `unparsed` takes the total `test-coverage` reported (`references/survey.md` → *Coverage after a layer 5 step*).
+2. Clean up the run folder (`references/git.md` → *Clean-up*). Every end after Step 3 item 4 does this, stops included.
+3. Print the final report: before → after per layer, the step ledger, then Result, Evidence, Uncertainty and Decision (with `commit` off, it drafts one commit per step).
+4. Release the dependency lease (Dependency Preflight, item 3).
 
 Edge cases (monorepo, CI outside GitHub, libraries, unsupported test stacks, uncommitted work): `references/survey.md` → *Edge cases*.
 
@@ -125,6 +126,7 @@ Edge cases (monorepo, CI outside GitHub, libraries, unsupported test stacks, unc
 - Each selected layer ran through its own skill, in table order, or was recorded `SKIPPED` with its install command.
 - No skill approval was given for the user; nothing ran `--no-verify`, pushed, merged or opened a pull request.
 - Each step commit holds only that step's `commit-<k>.txt` paths, never a path that was uncommitted before the run.
+- The run folder is deleted, or the final report gives its path, its size and why it stays.
 - The menu message opens with a one-line summary; the final report shows every layer before → after and ends with Result, Evidence (survey values, skill reports), Uncertainty (labeled inferences, what nothing checked) and Decision (the next approval or user action).
 
 ## Self-Improve

@@ -1,6 +1,6 @@
 # Profiles, run folders, errors
 
-Read in Steps 2, 3 and 6.
+Read in Steps 2, 3, 6 and 7.
 
 ## Storage
 
@@ -75,6 +75,47 @@ private server does) is ended too. A process that left the tree (re-parented to 
 cannot be found; opencode's shared background service is avoided with `--standalone` for
 that reason. A refused `run` (bad profile, untested adapter) removes the run folder it
 created.
+
+### Older leftovers
+
+Read in Step 7. This lists, and never deletes, finished or lost run folders and `agent/*`
+worktrees of this repo with no file changed for 7 days, and prompt files older than a day
+that a stopped run left behind:
+
+```bash
+ap="<this skill's directory>/scripts/agent_profile.py"
+runs="${XDG_CACHE_HOME:-$HOME/.cache}/agent-profile/runs"
+[ ! -d "$runs" ] || find "$runs" -mindepth 1 -maxdepth 1 -type d | while IFS= read -r old; do
+  [ -z "$(find "$old" -ctime -7 | head -n 1)" ] || continue
+  # No result.json: a killed run ("lost") is listed; a running or orphaned one is not.
+  [ -f "$old/result.json" ] || python3 "$ap" status "$old" 2>/dev/null | grep -q '"state": "lost' || continue
+  du -sh "$old"
+done
+git worktree list --porcelain 2>/dev/null |
+  awk '/^worktree /{p = substr($0, 10)} /^branch refs\/heads\/agent\//{if (p ~ /-agent-[^\/]*$/) print p}' |
+  while IFS= read -r old; do
+    [ ! -d "$old" ] || [ -n "$(find "$old" -ctime -7 | head -n 1)" ] || du -sh "$old"
+  done
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type f -name 'agent-profile-*.md' -user "$(id -un)" -mmin +1440 -exec du -h {} +
+```
+
+Put the paths and sizes on the `Decision:` line, and say that a run folder holds the log
+and result of that run. Leave out a folder whose `$AP status <run folder>` shows a
+`warning`: its harness is still alive. Delete only the exact paths the user says yes to: a
+prompt file with `rm -f -- "<path>"`, a worktree with `git worktree remove "<path>"` and
+then `git branch -d "<its branch>"`, a run folder with the block below. Never add `--force`
+or `-D` to an older worktree: git refuses when it holds uncommitted files or unmerged
+commits. If a deletion fails, do not try another way: report the path and size.
+
+```bash
+ap="<this skill's directory>/scripts/agent_profile.py"
+old="<run folder from the list>"
+root="$(cd -- "${XDG_CACHE_HOME:-$HOME/.cache}/agent-profile/runs" && pwd -P)"; real="$(cd -- "$old" && pwd -P)"
+if [ -n "$root" ] && [ "$real" = "$root/$(basename -- "$old")" ] &&
+  { [ -f "$real/result.json" ] || python3 "$ap" status "$real" 2>/dev/null | grep -q '"state": "lost'; }; then
+  rm -rf -- "$real"
+else echo "not deleted, check failed: $old"; fi
+```
 
 ## Errors
 

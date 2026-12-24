@@ -4,7 +4,7 @@ description: "Optimize Ollama configuration for the current machine's hardware. 
 license: MIT
 effort: medium
 metadata:
-  version: 1.4.1
+  version: 1.4.2
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -122,7 +122,7 @@ A shell init file reaches only an `ollama serve` started from that shell. Find h
 
 | How Ollama runs | Where the env vars go | Backup before the write | One-command rollback |
 |---|---|---|---|
-| `ollama serve` from a terminal (macOS, Linux) | the shell init file that `$SHELL` uses | `cp "$RC" "$RC.ollama-bak"` | `cp "$RC.ollama-bak" "$RC"` |
+| `ollama serve` from a terminal (macOS, Linux) | the shell init file that `$SHELL` uses | copy to `$RC.ollama-bak`, or a timestamped name when that exists (step 5) | `cp "<backup path step 5 printed>" "$RC"` |
 | `Ollama.app` (macOS) | `launchctl setenv VAR value`, then quit and reopen the app; the value does not survive a reboot, so list that under `Uncertainty:` | record `launchctl getenv VAR` | `launchctl unsetenv VAR` for each var, chained on one line |
 | systemd service (Linux) | `Environment=` lines in a dedicated drop-in, `/etc/systemd/system/ollama.service.d/zz-ollama-optimizer.conf`, written with `sudo tee`; never `systemctl revert`, which deletes the user's own drop-ins too | `systemctl cat ollama > ~/ollama.service.bak` | `sudo rm /etc/systemd/system/ollama.service.d/zz-ollama-optimizer.conf && sudo systemctl daemon-reload && sudo systemctl restart ollama` |
 | Windows | user env vars via `SetEnvironmentVariable(..., "User")` | record the current value | set each var to `$null` at `"User"` scope, chained on one line |
@@ -133,13 +133,14 @@ Provide copy-paste commands in order. Run a command only after the user approves
 1. Back up the config location from step 4 and write the env vars. For the shell init file (`$SHELL` decides: `~/.zshrc`, `~/.bashrc`, or `~/.bash_profile`):
    ```bash
    RC=~/.zshrc  # or ~/.bashrc / ~/.bash_profile, matching $SHELL
-   cp "$RC" "$RC.ollama-bak"
+   BAK="$RC.ollama-bak"; [ ! -e "$BAK" ] || BAK="$BAK.$(date +%Y%m%d-%H%M%S)"   # never overwrite an earlier backup
+   cp "$RC" "$BAK" && echo "backup: $BAK"
    printf '\n# ollama-optimizer start\nexport OLLAMA_FLASH_ATTENTION=1\n<KV cache + other export lines from section 3, per tier>\n# ollama-optimizer end\n' >> "$RC"
    ```
 2. Restart Ollama the way the step 4 row runs it: restart `ollama serve`, quit and reopen Ollama.app, run `sudo systemctl daemon-reload && sudo systemctl restart ollama`, quit and reopen Ollama from the Windows taskbar, or recreate the container
 3. Pull recommended models
 4. Test with `ollama run <model> --verbose`
-5. Rollback (one command, same location as step 1): for the shell init file, `cp "$RC.ollama-bak" "$RC"` — then restart Ollama. Other locations use the rollback column in step 4.
+5. Rollback (one command, same location as step 1): for the shell init file, `cp "<printed backup path>" "$RC"`, with both real paths written out — then restart Ollama. Other locations use the rollback column in step 4.
 
 If an approved command exits non-zero, stop the checklist, show the error, and keep the backup. Offer the rollback command, and run it only after the user approves it.
 

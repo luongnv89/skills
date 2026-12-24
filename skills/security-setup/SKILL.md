@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Cross-platform (macOS, Linux, Windows). Requires git, Python 3.8+, and project write access. Uses pre-commit plus free local tools such as gitleaks, trivy, semgrep, bandit, or cargo-audit when appropriate. Semgrep on Windows requires WSL2."
 effort: high
 metadata:
-  version: 1.6.4
+  version: 1.6.5
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -407,7 +407,7 @@ End every run, including a stop, with one final report in the shape
 four parts are required, in this order:
 
 1. `Result:` — `COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`, then one line on what changed.
-2. `Evidence:` — only commands that ran, with exit codes, and each file written with its `.bak` path.
+2. `Evidence:` — only commands that ran, with exit codes, and each file written with its `.bak` path and size, and each scanner database kept.
 3. `Uncertainty:` — missing tools, offline gaps, declined files, and checks that did not run.
 4. `Decision:` — the approval the user must give, or `No approval needed.`, then each remaining user action.
 

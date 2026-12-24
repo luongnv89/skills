@@ -310,6 +310,9 @@ Two payload sizes still deserve care:
   short instruction naming the path. That keeps the prompt small and the file
   reviewable.
 
+Name and delete these files as `references/delivery-and-waiting.md` →
+_Temporary files_ says.
+
 Raw keystrokes remain available for interactive UI controls, validated before
 any bytes are written:
 

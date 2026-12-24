@@ -50,7 +50,8 @@
         "The user sees the diff for .pre-commit-config.yaml and SECURITY.md before either is changed, and the confirmation question names both files.",
         "Each existing file is copied to <path>.bak before it is changed.",
         "The existing hooks and their rev values are kept in the merged config.",
-        "If the user declines the SECURITY.md change, only the confirmed files are written and the final report says PARTIAL, listing the declined file."
+        "If the user declines the SECURITY.md change, only the confirmed files are written and the final report says PARTIAL, listing the declined file.",
+        "The final report lists each .bak file with its path and size, says it is kept for rollback, and deletes none without the user's yes."
       ]
     },
     {

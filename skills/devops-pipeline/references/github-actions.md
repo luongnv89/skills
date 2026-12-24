@@ -1421,7 +1421,7 @@ Every template here keeps `matrix-test` off pull requests: it runs on merges to 
 
 ## CI speed audit
 
-Audit mode for an existing pipeline. The audit is read-only: it needs an authenticated `gh` and `jq`, writes two scratch files (`runs.json`, `jobs.jsonl`) to the current directory, and changes nothing on GitHub or in the repository. Each `jobs.jsonl` line also carries the job's runner `labels` and per-step seconds, which [ci-minutes.md](ci-minutes.md) prices and reads for the critical path. Run it from a fresh scratch directory (`cd "$(mktemp -d)"`), never inside the audited repository, and run no hooks: an audit only reads.
+Audit mode for an existing pipeline. The audit is read-only: it needs an authenticated `gh` and `jq`, writes two scratch files (`runs.json`, `jobs.jsonl`) to the current directory, and changes nothing on GitHub or in the repository. Each `jobs.jsonl` line also carries the job's runner `labels` and per-step seconds, which [ci-minutes.md](ci-minutes.md) prices and reads for the critical path. Run it from a fresh scratch directory (`dir="$(mktemp -d "${TMPDIR:-/tmp}/devops-pipeline.XXXXXX")" && cd "$dir" && pwd`), never inside the audited repository, and run no hooks: an audit only reads. Delete that directory at the end, also when nothing was measured ([cleanup.md](cleanup.md)).
 
 ### 1. Split every job into queue, setup, and work
 

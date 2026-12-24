@@ -3,7 +3,7 @@ name: code-analysis-setup
 description: "Plan, then install on approval, free static analysis (lint, SAST, secrets, deps) across repos, merged into existing hooks and CI. Use when adding code analysis. Don't use for one-repo security stacks (security-setup) or CI/CD (devops-pipeline)."
 license: MIT
 metadata:
-  version: 1.0.1
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -108,7 +108,7 @@ Per repository, in plan order:
 1. Run the *Repo Sync*.
 2. Write each approved config file; an unapproved `dirty` item stays unwritten and is reported. Merge hook entries into the existing hook manager and CI jobs into the repo's workflows by the rules in `references/merge-and-baseline.md`: append, dedup, keep existing order and settings.
 3. Install only the approved tools and hook managers, by the commands the plan showed.
-4. Generate baselines as `references/merge-and-baseline.md` → *Baselines* says: secrets as fingerprints or hashes, never values. The user confirms each finding (redacted); a likely real secret is reported to rotate. Temporary reports go outside the repo and are deleted. A baseline that quotes source is written there first and copied in only after its secret scan and the user's yes.
+4. Generate baselines as `references/merge-and-baseline.md` → *Baselines* says: secrets as fingerprints or hashes, never values. The user confirms each finding (redacted); a likely real secret is reported to rotate. Temporary reports go in one folder outside the repo (*Temporary folder* there), deleted at every end. A baseline that quotes source is written there first and copied in only after its secret scan and the user's yes.
 5. Changes stay uncommitted on the current branch unless the user asks for a commit.
 
 ### Step 5: Verify and time
@@ -124,6 +124,8 @@ Follow `references/merge-and-baseline.md` → *Timing*:
 
 ## Final Report
 
+If Step 4 or 5 created the temporary folder, first run `references/merge-and-baseline.md` → *Clean-up*, stops included.
+
 End every run, stops included, with four lines: `Result:`, `Evidence:`, `Uncertainty:`, `Decision:`.
 
 - `COMPLETE`: every approved item was installed, the acceptance check passed, and the hook was timed (or `timing: skipped` with a reason).
@@ -134,7 +136,7 @@ Expected output of a full run:
 
 ```text
 Result: COMPLETE. 2 repos: api (ruff, bandit, gitleaks merged into .pre-commit-config.yaml; semgrep + osv-scanner in .github/workflows/code-analysis.yml) and web (eslint via .husky/pre-commit; osv-scanner weekly).
-Evidence: setup 41 s (warm-up); hook 2.3 s on 4 files (budget 10 s); gitleaks CI command and hook-side tree scan exit 0 with .gitleaksignore (3 fingerprints, values REDACTED); write-tree and status unchanged; sync: api pulled main, web skipped (no origin).
+Evidence: setup 41 s (warm-up); hook 2.3 s on 4 files (budget 10 s); gitleaks CI command and hook-side tree scan exit 0 with .gitleaksignore (3 fingerprints, values REDACTED); write-tree and status unchanged; sync: api pulled main, web skipped (no origin); temporary folder deleted (4.2M); kept: pre-commit environments in <folder> (<size>), which the hook reuses.
 Uncertainty: semgrep CI time not measured locally; gitleaks hook not measured (staged-diff scanner); 1 bandit finding baselined in tests/ needs review.
 Decision: Review and commit the changes in both repos; rotate nothing (no real secret found).
 ```
@@ -158,6 +160,7 @@ More examples and the step report format: `references/plan-template.md`.
 - No baseline, report or timing output contains a secret value.
 - The configured CI secret-scan command and the hook's matching tree scan (tracked files only) exit 0 on the baselined repo.
 - The timing run left `git write-tree` and `git status --porcelain` unchanged, or reports why it was skipped or restored.
+- The temporary folder was deleted, or the report gives its path and size.
 - The run closes with the Final Report.
 
 ## Step Completion Reports

@@ -45,6 +45,33 @@ Uncertainty: nothing was scanned; no check has a status
 Decision: Provide a publicly reachable URL to scan.
 ```
 
+## Clean-up
+
+Run it right before the closing response at every terminal outcome: plan written, a no at any
+gate, a missing dependency, a failed scan, sync or render. A gate still waiting for an answer
+is not an end. With `output-dir`, skip it: the orchestrator reads `scan.json` and owns that
+folder.
+
+1. **Before gate G1**, look for `.agent-ready*` folders in the project. They are the user's or
+   an earlier run's. Show each with its `du -sh` size at G1. A yes to the scan is not a yes to
+   overwriting: without a separate yes, keep the folder and use
+   `.agent-ready-<UTC time>/` in place of `.agent-ready/` for this whole run.
+2. Delete only the files this run wrote, by name. `rmdir` refuses a folder that holds anything
+   else:
+
+   ```bash
+   dir="<this run's scratch folder>"
+   rm -f -- "${dir:?}/scan.json" "${dir:?}/fixes.md" "${dir:?}/triage.json"; rmdir -- "$dir"
+   ```
+
+   When the user handed over a finished scan, its files are theirs: delete only the
+   `triage.json` this run wrote, if any.
+3. Keep `agent-ready-plan.md`. When no plan was written, say that a later run scans the site
+   again. If the user says they will continue from this scan, keep the folder and say so.
+4. Name each folder that stays under `Decision` with its full path, `du -sh` size and the
+   reason. Delete an older one only after the user says yes. If a deletion is denied or fails,
+   do not try another way.
+
 ## Step completion reports
 
 The per-phase report in `step-reports.md` uses its own result words: `PASS`, `PARTIAL`

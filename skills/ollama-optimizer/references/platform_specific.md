@@ -69,9 +69,16 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
 
 2. **Install CUDA (optional, for development)**
    ```bash
-   # Download from NVIDIA
-   wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
-   sudo dpkg -i cuda-keyring_1.1-1_all.deb
+   # Download from NVIDIA into a temporary folder. Run this block as one command: the
+   # folder is removed even when a step fails, and the block exits with that step's code.
+   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")" &&
+     wget -P "$deb_dir" https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb &&
+     sudo dpkg -i "$deb_dir/cuda-keyring_1.1-1_all.deb"
+   rc=$?; rm -rf -- "$deb_dir"; (exit "$rc")
+   ```
+
+   Only when that block exited 0:
+   ```bash
    sudo apt update
    sudo apt install cuda-toolkit-12-4
    ```
@@ -85,9 +92,16 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
 
 1. **Install ROCm**
    ```bash
-   # Ubuntu 22.04
-   wget https://repo.radeon.com/amdgpu-install/latest/ubuntu/jammy/amdgpu-install_6.0.60000-1_all.deb
-   sudo apt install ./amdgpu-install_6.0.60000-1_all.deb
+   # Ubuntu 22.04. Run this block as one command: the temporary folder is removed
+   # even when a step fails, and the block exits with that step's code.
+   deb_dir="$(mktemp -d "${TMPDIR:-/tmp}/ollama-optimizer.XXXXXX")" &&
+     wget -P "$deb_dir" https://repo.radeon.com/amdgpu-install/latest/ubuntu/jammy/amdgpu-install_6.0.60000-1_all.deb &&
+     sudo apt install "$deb_dir/amdgpu-install_6.0.60000-1_all.deb"
+   rc=$?; rm -rf -- "$deb_dir"; (exit "$rc")
+   ```
+
+   Only when that block exited 0:
+   ```bash
    sudo amdgpu-install --usecase=rocm
    ```
 
@@ -96,6 +110,18 @@ launchctl setenv OLLAMA_FLASH_ATTENTION 1
    sudo usermod -aG render,video $USER
    # Log out and back in
    ```
+
+### Leftover Download Folders
+A CUDA or ROCm download block above that was killed leaves its folder behind. On Linux, list such folders once per run, before the final summary:
+
+```bash
+# Older leftovers, idle for a day: listed only.
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'ollama-optimizer.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Name each listed folder with its size on the `Decision:` line and offer to delete it. Delete only that exact path, and only on the user's yes. If a deletion is refused or fails, do not try another way: report the path and size.
 
 ### Systemd Service Optimization
 Prefer a dedicated drop-in file over editing the unit: write the `[Service]` `Environment=` lines to `/etc/systemd/system/ollama.service.d/zz-ollama-optimizer.conf`, and roll back by removing that file (commands in [Environment Variables](environment_variables.md) → *Linux (systemd service)*). Do not use `sudo systemctl revert ollama`, which deletes the user's other drop-ins too. The full unit file below shows where `Environment=` lines sit in `/etc/systemd/system/ollama.service`:

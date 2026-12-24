@@ -9,7 +9,7 @@ dependencies:
   - logo-designer
   - seo-ai-optimizer
 metadata:
-  version: 1.7.1
+  version: 1.8.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -166,14 +166,15 @@ Spawn one explorer.
 
 - **Input:** `references/product-profile.md`, the user's request verbatim, the landing
   page, the local candidates, and the codebase path.
-- **Output:** the Profile, Blockers and Assets tables, and nothing else.
+- **Output:** only the Profile, Blockers and Assets tables, plus any `Clean-up:` line. It
+  deletes its downloads, `BLOCKED` included.
 
-Keep the three tables verbatim for the plan. If the explorer returns
+Keep the tables verbatim for the plan. On
 `BLOCKED: landing page unreachable`, ask the user for a local copy or saved HTML. Never
-rebuild a page from memory or from search results.
+rebuild a page from memory or search results.
 
-**Done when** every Profile row has a value and a source, or `unknown`; all 8 blocker
-checks have a result; and the Assets table lists what was found.
+**Done when** every Profile row has a sourced value or `unknown`, all 8 blockers
+have a result, and the Assets table lists what was found.
 
 ## Step 2: Fit table (you)
 

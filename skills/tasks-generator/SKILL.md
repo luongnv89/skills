@@ -4,7 +4,7 @@ description: "Generate sprint-based development tasks from a PRD. Use when asked
 license: MIT
 effort: max
 metadata:
-  version: 1.7.0
+  version: 1.7.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -94,7 +94,7 @@ Then:
 3. Run *Repo Sync Before Edits*.
 4. If `$PROJECT_DIR/tasks.md` exists, copy it to `$PROJECT_DIR/tasks_backup_YYYY_MM_DD_HHMMSS.md` (`date +%Y_%m_%d_%H%M%S`). Check the copy is non-empty (`test -s`); if not, stop without writing; the run is `BLOCKED`.
 5. List the supporting documents present in `PROJECT_DIR`: `tad.md`, `ux_design.md`, `brand_kit.md`. Missing ones are not a stop.
-6. Create `WORK_DIR="$(mktemp -d)"` and `mkdir -p "$WORK_DIR/sprints"`.
+6. Create `WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/tasks-generator.XXXXXX")"`, print its path, and `mkdir -p "$WORK_DIR/sprints"`.
 
 ### Phase 2: Extract Requirements
 
@@ -146,7 +146,21 @@ Skip this phase outside a git repository. Run every command with `git -C "$repo"
 
 ### Phase 9: Final Report
 
-Remove `WORK_DIR` (`rm -rf -- "$WORK_DIR"`, only when it is under the system temp directory), then write the *Final Report*.
+Remove `WORK_DIR` with this block, stops included (`run_dir=""` when Phase 1 never created it), then write the *Final Report*.
+
+```bash
+# clean-up: tasks-generator.*
+run_dir="<the folder path this run printed>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${run_dir:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/tasks-generator.*) [ -z "$tmp" ] || [ -L "${run_dir%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then du -sh "$real"; rm -rf -- "$real"; else echo "not deleted, check failed: $run_dir"; fi
+# Older leftovers, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'tasks-generator.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Name each listed older folder, and a folder that could not be deleted, with its size on the `Decision:` line. Delete an older one only on the user's yes, by running the block again with that path as `run_dir`.
 
 ## Task Format
 
@@ -198,7 +212,7 @@ Every run, stops included, ends with one summary in concise chat text. The full 
 
 The summary carries these lines, in order:
 - `Result:` the status, the absolute `tasks.md` path, the sprint count, the task count per sprint, and the MVP scope; for `PARTIAL` or `BLOCKED`, the phase where the run stopped and why.
-- `Evidence:` the Phase 6 checks with their observed counts, the critical path and its `effort_days` and the bottlenecks from the script's JSON, the backup file name or `no prior tasks.md`, the commit hash, and the GitHub links to `tasks.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
+- `Evidence:` the Phase 6 checks with their observed counts, the critical path and its `effort_days` and the bottlenecks from the script's JSON, the backup's path, size and reason it stays or `no prior tasks.md`, the commit hash, and the GitHub links to `tasks.md` and (when changed) `README.md` and `DASHBOARD.md`. Cite only checks that ran.
 - `Uncertainty:` each ambiguous PRD item flagged in `tasks.md`, each assumption, each agent that ran inline or was re-run, and each skipped phase. Write `none within the checks run` when there are none.
 - `Decision:` the question the run waits on, or `No approval needed.`
 - `Next step:` one action for the user, such as reviewing Sprint 1 and Wave 1 tasks.

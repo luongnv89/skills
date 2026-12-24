@@ -4,7 +4,7 @@ description: "Generate professional SVG logos from project context: 7 brand vari
 license: MIT
 effort: medium
 metadata:
-  version: 1.11.0
+  version: 1.12.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -204,7 +204,7 @@ Typography: Inter 600, outlined, for wordmark
 
 ## Final Report
 
-End every run, stops included, with this compact text block. Status is `COMPLETE` (all 7 SVGs, every PNG and `brand-showcase.html` written, geometry verification and Gates 1–3 passed), `PARTIAL` (files written, a check still fails, a gate could not run, or no rasterizer was found), or `BLOCKED` (no files written). A question that awaits the user's answer does not end the run; if the user ends the run without answering, the status is `BLOCKED`. Fill rules, `PARTIAL` and `BLOCKED` examples, and reader checks: `references/final-report.md`. Example:
+End every run, stops included, with *Clean-up* (`references/render-inspect.md`), then this compact text block. Status is `COMPLETE` (all 7 SVGs, every PNG and `brand-showcase.html` written, geometry verification and Gates 1–3 passed), `PARTIAL` (files written, a check still fails, a gate could not run, or no rasterizer was found), or `BLOCKED` (no files written). A question that awaits the user's answer does not end the run; if the user ends it unanswered, the status is `BLOCKED`. Fill rules, `PARTIAL` and `BLOCKED` examples, reader checks: `references/final-report.md`. Example:
 
 ```text
 Result: COMPLETE. Wrote 7 SVGs, 10 PNGs in png/ and brand-showcase.html to /assets/logo/.

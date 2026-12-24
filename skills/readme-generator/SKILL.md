@@ -3,7 +3,7 @@ name: readme-generator
 description: "Write or rewrite README.md that opens onboarding-first: pitch, install, a common-use example, then details. Use to create, restructure, or make a README sell (StoryBrand, PAS). Don't use for HTML landing pages, docs synced to code, or one-line fixes."
 license: MIT
 metadata:
-  version: 1.2.0
+  version: 1.2.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -117,7 +117,7 @@ Run each check on the written `README.md`. Fix each failure in the lines this ru
 End every run, stops included, with these four lines. Status is `COMPLETE` (README written and every Step 4 check passes; `COMPLETE (no change)` when the user declined a rewrite at Step 1), `PARTIAL` (README written, but a check still fails or the landing section holds a `[placeholder]`), or `BLOCKED` (nothing written). Fill rules, `PARTIAL` and `BLOCKED` examples, and the reader checks: `references/final-report.md`.
 
 ```text
-Result: COMPLETE. Rewrote README.md for csvq landing-first (Rewrite mode): pitch, Install, Quick start, then features, usage, configuration and license; README.backup.md holds the original.
+Result: COMPLETE. Rewrote README.md for csvq landing-first (Rewrite mode): pitch, Install, Quick start, then features, usage, configuration and license; README.backup.md (3 KB) holds the original.
 Evidence: install `brew install acme/tap/csvq` from README.backup.md:12; Quick start command and output from docs/tutorial.md:8-15; Step 4 checks 8/8 passed; 6 of 6 original sections mapped (Options merged into Usage); sync: pulled main, already up to date.
 Uncertainty: Assumed the audience is developers who query CSV files from the terminal; the README and manifest name no audience.
 Decision: No approval needed. Remaining action: compare README.md with README.backup.md, then delete the backup and commit when satisfied.

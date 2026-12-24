@@ -95,7 +95,7 @@ Save the guide as `ollama-optimization-guide.md` at the path the user chose. If 
 <benchmark commands and expected results>
 
 ## Rollback
-<commands to revert changes if needed>
+<commands to revert changes if needed, naming the backup file this run really wrote>
 ```
 
 ## Final summary fill rules
@@ -105,9 +105,9 @@ The final summary format and the status rules live in SKILL.md (*Final Report*).
 | Line | Fill with |
 |------|-----------|
 | `Result:` | The status, the `hardware_tier.category` (`no tier` when BLOCKED), and one clause on what changed (for example "2 env vars applied, 1 model pulled") or "no changes applied". |
-| `Evidence:` | Only checks that ran, with the observed value: `detect_system.py` exit code and tier, `ollama --version`, the backup file path, the `benchmark_ollama.py` `avg_tokens_per_second`. Never cite a check that did not run. |
+| `Evidence:` | Only checks that ran, with the observed value: `detect_system.py` exit code and tier, `ollama --version`, the path of the backup file this run wrote (as printed, never an assumed name) and its size (kept for rollback), the `benchmark_ollama.py` `avg_tokens_per_second`. Never cite a check that did not run. |
 | `Uncertainty:` | Each untested or assumed item, labeled: a tier based on unknown VRAM, a benchmark taken before the changes were applied, a restart the user still has to perform, a change not verified. Write `none` only when every recommended change was applied and verified. |
-| `Decision:` | The next change that needs the user's approval, with its exact command, or `No approval needed.` |
+| `Decision:` | The next change that needs the user's approval, with its exact command, or `No approval needed.` On Linux, then the offer to delete each older download folder listed by [Platform-Specific Setup](platform_specific.md) → *Leftover Download Folders*, with its size; the offer does not change the status. |
 | `Remaining action:` | One line per action the user must still take (install Ollama, quit and reopen Ollama.app, pull a model). Omit the line when there is none. |
 | `Guide:` | The saved path, or `printed inline`. |
 

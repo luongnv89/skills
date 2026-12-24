@@ -3,7 +3,7 @@ name: comment-audit
 description: "Audit every code comment in a repo or path: sort as Tautology, Excuse, Stale or Decision Record, act on each after approval, ratchet a comment ban, and estimate lines shed. Don't use for slop cleanup (code-review) or writing docs."
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -92,7 +92,7 @@ fi
 2. Save `git status --porcelain --untracked-files=all` as the **pre-sync list**. Those paths hold the user's own work: tracked ones are sorted but never edited, staged, committed or restored, and untracked ones are left out. Name them under `Uncertainty:`.
 3. Set the **scope**: the paths or globs the user named; otherwise the current folder (the whole repository when run at its root). List the files with `git ls-files -z -- <scope>`, keep the languages in `references/comment-syntax.md`, and drop the groups it lists as left out by default. Record each dropped group and its count.
 4. Find the project's test, lint, type-check and build commands (manifest scripts, Makefile, CI) in check-only form, never `--fix` or a formatter's write mode. Note any linter rule that requires doc comments (`references/comment-syntax.md`).
-5. Create the **audit folder** outside the repository: `${TMPDIR:-/tmp}/comment-audit-<repo>-<HEAD 7 chars>/`. Every list and draft this run writes goes there.
+5. Create and print the **audit folder**, outside the repository: `${TMPDIR:-/tmp}/comment-audit-<repo>-<HEAD 7 chars>/`. All lists and drafts go there.
 6. Full mode, **Gate 0**: plan the sync, the branch (`chore/comment-audit`, or the prefix the repo's contributing docs name), and the check commands with what they may write or install. After approval: sync, record the **base** (`git rev-parse HEAD`), create the branch, and run each check once, recording its exit status and tests passed: the **baseline checks**. List files the checks created (compare `git status`) and leave them alone. On skip, no user, or Read-only: no sync, no branch, no checks; the base is the current `HEAD`.
 
 ### Step 1: Inventory
@@ -140,10 +140,10 @@ After approval, commit the ratchet files (`build(lint): ban new code comments in
 
 ### Step 8: Report
 
-1. Summarize what was found and what changed (ADRs, issues or drafts, deletions, the ratchet and its baseline), and what stays and why.
-2. Give the **estimate** (Step 3) and the **comment lines deleted this run**: the own lines of the deleted entries. Report the blank lines removed and the inline edits separately.
-3. Do not push or open a pull request unless the user asks; that is another approval.
-4. Close with the Final Report.
+1. Summarize what was found and changed (ADRs, issues or drafts, deletions, the ratchet and its baseline), and what stays and why.
+2. Give the **estimate** (Step 3) and the **comment lines deleted this run**: the own lines of the deleted entries. Report blank lines removed and inline edits separately.
+3. Never push or open a pull request unasked; that needs another approval.
+4. Run *Clean-up* (`references/final-report.md`), also after an early stop, then print the Final Report.
 
 ## Final Report
 
@@ -159,7 +159,7 @@ Fill rules, `PARTIAL` and `BLOCKED` examples, and the reader checks: `references
 Result: COMPLETE. Sorted 214 comments in src/billing/ (Tautology 131, Excuse 9, Stale 38, Decision Record 30, unsure 6); deleted 191, wrote 4 ADRs, filed 7 issues, and banned new comments there with a ratchet.
 Evidence: deletion check clean on 191 comments; npm test 412 passed before and after; ratchet fails on a probe comment and passes on the tree; ADRs docs/adr/0007-0010; issues #88-#94; sync: pulled main, already up to date.
 Uncertainty: 6 unsure comments stay in the baseline; estimate if every comment went: 486 lines (9.8% of 4,960 non-blank lines); comment lines deleted this run: 431 (plus 38 blank lines and 12 inline edits).
-Decision: Pick a kind for the 6 unsure comments (listed in audit.md). Remaining action: review the branch chore/comment-audit and open a pull request.
+Decision: Pick a kind for the 6 unsure comments (/tmp/comment-audit-shop-3f2a9c1/audit.md, kept, 212K). Remaining action: review the branch chore/comment-audit and open a pull request.
 ```
 
 ## Edge Cases
@@ -180,7 +180,7 @@ Decision: Pick a kind for the 6 unsure comments (listed in audit.md). Remaining 
 - The deletion check passed, and every baseline check that passed before still passes with no fewer tests passed, or the deletion is reported as unverified.
 - The ratchet passes on the tree and fails on an added comment line.
 - The report gives the estimate and the comment lines deleted this run as separate figures.
-- The run closes with the Final Report, and it passes the reader checks in `references/final-report.md`. Without a human reviewer's answer, human understanding is unconfirmed.
+- The run closes with a Final Report that passes the reader checks in `references/final-report.md`. Without a human reviewer's answer, human understanding is unconfirmed.
 
 ## Step Completion Reports
 

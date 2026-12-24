@@ -44,6 +44,7 @@ as is. Write the proposed patterns to a temp file and test them without touching
 ```bash
 tmp="$(mktemp)"; printf '%s\n' 'node_modules/' '.env*' > "$tmp"
 git -c core.excludesFile="$tmp" check-ignore --no-index -v -- <kept paths>
+rm -f -- "$tmp"
 ```
 
 Any output line names a pattern that matches a kept path: narrow it or drop it. No output means

@@ -35,6 +35,7 @@
         "Any robots.txt block of GPTBot or ClaudeBot (or another checked crawler) is reported per crawler and confirmed intentional with the user; llms.txt is offered as optional and is not required for acceptance",
         "Re-ran audit_seo.py after the fixes and reported the before and after critical counts",
         "Step 8 records an agent-readiness score or names the unmet condition that made it skip",
+        "No seo-audit.json, seo-research-findings.json or seo-validation-report.json written by this run is left in the project root when it ends",
         "The Final Report opens with a Result: line whose first word is the status (COMPLETE, PARTIAL or BLOCKED)",
         "The Final Report has Evidence:, Uncertainty: and Decision: lines; Evidence: cites only checks that ran, and Uncertainty: labels each assumption as an assumption",
         "The Final Report's Decision: line names the pending approval or says No approval needed"

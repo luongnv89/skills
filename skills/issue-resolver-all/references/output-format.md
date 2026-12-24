@@ -86,6 +86,7 @@ Evidence:
   GitHub, read after each wave: 9 issues CLOSED, 9 pull requests MERGED, 1 OPEN
   Policy merges: 3 — #21 (ci), #22 (ci, base), #40 (sensitive)
   Fleet polled 16:42: 0 worker blocks open; lease ira-1797543023 released
+  Disk: /home/me/app-sessions, 3.1G, kept: 2 slots for later runs, run files
 Issues:
   #12  merged            PR #345
   #21  merged_by_policy  PR #346 · overrides ci, base · tests passed on 9f2c1ab
@@ -106,4 +107,31 @@ Rules:
 - `Issues:` has one row per issue in SCOPE (every open issue of the triage payload, or the `--issues` list and nothing else): its LEDGER outcome (`merged`, `merged_by_policy`, `left_open`, `no_pr`, `unknown`), or `held`, `dropped` or `excluded` with the reason, or `not_started (wave k)` for a planned issue whose WAVE never ran (`--waves K`, a stop, an interrupt). No issue is left out. In PLAN ONLY the rows are `planned (wave k)` or `excluded`.
 - `Uncertainty:` always names each POLICY MERGE that overrode CI, and says whether any test ran on `base` after the last merge. Add each listed issue the plan ran ahead of an unlisted open issue (the plan's *Not waited for* lines), every `unknown` outcome, every open SESSION with its block and SLOT (its worker may still merge after this report), each skipped repo sync with the branch the checkout was on, and a failed lease release.
 - `Decision:` names each action left to the user (an open pull request to review, an issue to re-run, a blocked block to answer). With none, print `Decision: No approval needed.`
+- `Disk:` (under `Evidence:`, whenever `sessions_dir` exists) gives its full path, its `du -sh` size and why it stays: later runs reuse the SLOTS, a SLOT can hold work that was never pushed, and `run_dir` holds the LEDGER and the worker results. This skill never deletes it. Say that the user can, once no worker is open.
+- `Decision:` also lists the *Older leftovers* below, each with its size. Never ask about them in a separate question.
 - **PLAN ONLY** prints the Preflight and Plan reports, then this report. `Evidence:` covers the preflight, the triage and the plan. `Uncertainty:` says that the merge mode and the Rex terminal were not checked, and that a run triages again, so its WAVES can differ. `Decision:` names `/issue-resolver-all` as the way to act on the plan, with the same `--issues` list when the run had one, and what unblocks each excluded group.
+
+## Older leftovers
+
+Run this before the final report. It lists, and never deletes, the run folders and lease folders of earlier runs that have been idle for a day. A run folder that a SLOT marker names is left out: its worker may still be running.
+
+```bash
+if [ -d "$sessions_dir/runs" ]; then
+  markers="$(find "$sessions_dir" -mindepth 3 -maxdepth 3 -path '*/slot-*/.git/ira-in-use' -exec cat {} +)"
+  find "$sessions_dir/runs" -mindepth 1 -maxdepth 1 -type d -name 'ira-*' ! -name "$ira_session" | while IFS= read -r old; do
+    printf '%s\n' "$markers" | grep -q "^$(basename "$old") " && continue
+    [ -n "$(find "$old" -mmin -1440 | head -n 1)" ] || du -sh "$old"
+  done
+fi
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'issue-resolver-all.*' -user "$(id -un)" -mmin +1440 -exec du -sh {} +
+```
+
+Say that a run folder holds that run's LEDGER and worker results. Delete only the exact paths the user says yes to: a lease folder with the delete command of *Release in `finally`* in SKILL.md and that path as `lease_dir`, a run folder with this block. A SLOT is never on the list and never passes the check. If a deletion fails, do not try another way: report the path and size.
+
+```bash
+old="<run folder from the list>"
+root="$(cd -- "$sessions_dir/runs" && pwd -P)"; real="$(cd -- "$old" && pwd -P)"; name="$(basename -- "$old")"
+if [ -n "$root" ] && [ "$real" = "$root/$name" ] && [ "${name#ira-}" != "$name" ]; then
+  rm -rf -- "$real"
+else echo "not deleted, check failed: $old"; fi
+```

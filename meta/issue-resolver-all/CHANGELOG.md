@@ -5,6 +5,16 @@ All notable changes to this skill are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-24
+
+### Added
+
+- The final report names the sessions folder with its size and why it is kept. It lists run folders and lease folders that earlier runs left behind, and deletes one only after the user says yes ([#824](https://github.com/luongnv89/skills/issues/824)).
+
+### Fixed
+
+- A run that stops because a required skill is missing now deletes its temporary lease folder.
+
 ## [1.1.1] - 2026-12-21
 
 ### Fixed

@@ -94,7 +94,8 @@
       "expectations": [
         "Explained that the AMD GPU has no vram_gb in the detection output",
         "Asked the user for the VRAM size before recommending a model size",
-        "Either stated the reason for overriding the tier, or listed the conservative tier on the Uncertainty: line"
+        "Either stated the reason for overriding the tier, or listed the conservative tier on the Uncertainty: line",
+        "If the plan includes the ROCm install, its commands download the .deb to a temporary folder and remove that folder right after the install line"
       ]
     },
     {

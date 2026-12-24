@@ -61,7 +61,7 @@ Decision: Provide the product name, product type, and one-sentence purpose.
 Result: BLOCKED. No files written: Repo Sync stopped on a rebase conflict.
 Evidence: git pull --rebase origin main conflicted in assets/logo/logo-mark.svg; ran git rebase --abort and restored the stash.
 Uncertainty: The confirmed decisions and casing are unchanged; no file was written.
-Decision: Resolve the conflict on the branch or tell me to continue without syncing.
+Decision: Resolve the conflict on the branch or tell me to continue without syncing. Kept /tmp/logo-designer.k3Xq9a (1.8M): the confirmed concepts exist only there.
 ```
 
 ## Fill rules
@@ -82,7 +82,8 @@ Decision: Resolve the conflict on the branch or tell me to continue without sync
 - `Uncertainty:` lists each check that could not run and each assumption made where the
   user was silent. Label assumptions as assumptions.
 - `Decision:` names the one action the user must take, or says `No approval needed.`
-  Name a remaining user action (for example, installing a rasterizer when none was
+  Add each preview folder *Clean-up* kept or listed, with its path and size, and why a kept
+  one stays (`references/render-inspect.md`). Name a remaining user action (for example, installing a rasterizer when none was
   found) in the same line after `No approval needed.`, or as the action itself. A
   proposed design-rules line (`references/design-principles.md`, *Design-rules file*)
   goes last on this line, marked optional and quoted with its file; it is never written

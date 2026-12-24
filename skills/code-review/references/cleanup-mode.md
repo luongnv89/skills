@@ -15,7 +15,7 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-If the working tree is not clean, stop and ask the user to commit or stash first (Safety gate 1); do not stash on their behalf.
+If the working tree is not clean, stop and ask the user to commit or stash first (Safety gate 1); do not stash on their behalf. If only a leftover `.slop-cleanup/` makes it dirty, do *Prepare*'s first paragraph before this sync.
 
 If `origin` is missing, pull is unavailable, or rebase conflicts occur, stop and ask the user before continuing.
 
@@ -23,7 +23,7 @@ If `origin` is missing, pull is unavailable, or rebase conflicts occur, stop and
 
 This skill **deletes and rewrites code aggressively**. That is the point. But because deletions are harder to reverse than additions, enforce these gates:
 
-1. **Never run on uncommitted changes.** If `git status` is not clean, stop and ask the user to commit or stash.
+1. **Never run on uncommitted changes.** If `git status` is not clean, stop and ask the user to commit or stash. A leftover `.slop-cleanup/` is handled first (*Prepare*).
 2. **Create a dedicated cleanup branch** before any edits (e.g., `chore/code-review-cleanup-YYYYMMDD`). Never work directly on `main`/`master`.
 3. **Commits never mix categories.** Each subagent commits only its own category's changes, with its category prefix, so any category can be reverted without losing the rest.
 4. **Test gate between waves.** After each wave finishes, run the test suite and typecheck (if available). If either fails, stop the pipeline and surface the failure — do not start the next wave on a broken tree. The gate also records the wave's test count before and after, and fails on a drop the deleted tests do not explain (*Test Count per Wave*).
@@ -112,6 +112,8 @@ Cleaner subagents delete the tests of the code they delete, so a wave's test gat
 
 ### 1. Prepare
 
+If `.slop-cleanup/` already exists, an earlier run left it, or it is the user's. Show its path and `du -sh` size with the confirmation before the first write, and ask whether to delete it. Delete it only on a yes, with the command in *Delete the Scratch*. Otherwise stop: this run would read its old reports as its own. Subagent worktrees an earlier run kept are not searched for: the Agent tool names them, so nothing ties one to this skill; that run's stop report or `SLOP_CLEANUP.md` lists them.
+
 ```bash
 # Refuse if working tree is dirty
 git diff-index --quiet HEAD -- || { echo "Commit or stash changes first"; exit 1; }
@@ -142,7 +144,7 @@ Wait for all four to finish. Run tests and typecheck, and check the test count (
 
 **Deletion-cap approval.** A subagent over the cap edits nothing and returns its deletion list. Finish the wave with the other subagents first (cherry-picks, report copies, test gate, worktree cleanup, including the capped subagent's worktree, which holds no commits). Then show the list to the user. On approval, re-dispatch that subagent with the approved list and `base_sha` set to the current tip, cherry-pick its commits, copy its report, re-run the wave's test gate, and clean up its worktree; on refusal, record the list as skipped deletions in its report. Only then start the next wave.
 
-**Worktree cleanup.** After the copy and the passing test gate, for each worktree path and branch a subagent returned: confirm `git cherry <cleanup-branch> <branch>` prints no `+` lines (every commit landed), delete the copied report from that worktree (it is untracked and would block removal), run `git worktree remove <path>` without `--force`, then `git branch -D <branch>`. If any check or the removal fails, keep that worktree and branch and list them. When a wave stops early (test failure, cherry-pick conflict), keep all its worktrees and name them in the stop report.
+**Worktree cleanup.** After the copy and the passing test gate, for each worktree path and branch a subagent returned: confirm `git cherry <cleanup-branch> <branch>` prints no `+` lines (every commit landed), delete the copied report from that worktree (it is untracked and would block removal), run `git worktree remove <path>` without `--force`, then `git branch -D <branch>`. If any check or the removal fails, keep that worktree and branch and list them. When a wave stops early (test failure, cherry-pick conflict), keep all its worktrees and name them in the stop report. Give each kept worktree's full path, branch, `du -sh` size and the reason it stays.
 
 ### 3. Dispatch Wave 2 in parallel
 
@@ -161,7 +163,7 @@ Read each subagent's category report and produce `SLOP_CLEANUP.md` at the repo r
 **Commits:** N  (list with category and one-line summary)
 **Tests:** ✓ passing  |  **Typecheck:** ✓ clean
 **Test count:** Wave 1: N → N (N deleted)  |  Wave 2: N → N (N deleted)
-**Worktrees:** N removed  |  kept: path and branch of each, or none
+**Worktrees:** N removed  |  kept: path, branch and size of each, or none
 
 ## Summary
 - Files deleted: N
@@ -200,6 +202,16 @@ Anything each subagent flagged as "delete at your own risk" (external callers un
 - Merge or cherry-pick categories
 - Inspect any kept worktrees, then remove them with `git worktree remove` and `git branch -D`
 ```
+
+**Delete the Scratch.** Once `SLOP_CLEANUP.md` holds every category and every `## Deleted Tests` row, delete the reports it was built from. From the repo root:
+
+```bash
+if [ ! -L .slop-cleanup ] && tracked="$(git ls-files -- .slop-cleanup)" && [ -z "$tracked" ]; then
+  rm -rf -- .slop-cleanup
+else echo "kept: .slop-cleanup"; fi
+```
+
+When the run stops early, for any reason, keep the folder: with no `SLOP_CLEANUP.md`, its reports are the only record of what landed and which tests were deleted. Name its full path, `du -sh` size and that reason in the stop report, and say that the next run will offer to delete it. A run waiting for an answer has not ended. If the deletion is denied or fails, do not try another way: report the path and size.
 
 ### 5. Hand off to the user
 
@@ -260,6 +272,7 @@ After each wave and at the end, output a status report in this format:
 ◆ Final Report (step 3 of 3 — assembly)
 ··································································
   SLOP_CLEANUP.md written:   √ pass
+  .slop-cleanup/ deleted:    √ pass
   All commits have messages: √ pass
   Summary delivered to user: √ pass
   ____________________________
@@ -305,6 +318,7 @@ A run passes when **all** of the following are true:
 - [ ] Each wave recorded its test count before and after, and a drop the listed deleted tests do not explain stopped the pipeline.
 - [ ] `SLOP_CLEANUP.md` lists every deleted test under `## Deleted Tests` with the deleted code it covered.
 - [ ] Final `SLOP_CLEANUP.md` report exists and lists per-category counts (files touched, lines removed, deletions skipped).
+- [ ] `.slop-cleanup/` is gone after a full run; after an early stop its path, size and reason are reported.
 - [ ] Deletions exceeding 50 items or crossing module boundaries were surfaced for user approval before being applied.
 - [ ] Subagents missing their required tool (knip, madge, ts-prune, vulture, ruff) fall back to manual analysis and note "degraded mode" in their category report.
 

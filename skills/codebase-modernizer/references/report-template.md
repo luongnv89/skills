@@ -121,9 +121,10 @@ complete.
 |---|---|
 | `MODERNIZATION_REPORT.md` | this report |
 | `MODERNIZATION_PLAN.md` | the derived plan |
-| `MODERNIZATION_REPORT_backup_<YYYY_MM_DD_HHMMSS>.md` | report backup — only when an earlier report was overwritten |
-| `CODE_REVIEW.md` | declared artifact — written by `code-review` mode `review` |
-| `obj/`, `.dart_tool/` | probe byproducts — created by `dotnet list package` / `flutter pub outdated` |
+| `MODERNIZATION_REPORT_backup_<YYYY_MM_DD_HHMMSS>.md` | report backup — only when an earlier report was overwritten; kept so that report is not lost, `<du -h size>` |
+| `CODE_REVIEW.md` | declared artifact — written by `code-review` mode `review`; kept as the full review behind the `BUG` findings, `<du -h size>` |
+| `obj/`, `.dart_tool/` | probe byproducts — created by `dotnet list package` / `flutter pub outdated`; kept because you may want the build output, `<du -sh size>` each |
+| `<cache folder>` | shared cache a probe filled — only when one did; kept because your other projects use it, `<du -sh size>` |
 
 **Tracked files modified: 0** — `git status --porcelain` and `git diff` match the pre-run snapshot once declared artifacts are set aside. On a clean tree that is also `git diff --stat` empty.
 

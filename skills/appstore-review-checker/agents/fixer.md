@@ -66,7 +66,7 @@ Not all FAIL verdicts are code-fixable. Categorize:
 
 **Guideline:** 5.1.1-ii (purpose strings), or the specific permission violation
 
-**What to check:** Is the permission used in code (from app-profile.json) but the description is missing from Info.plist?
+**What to check:** Is the permission used in code (per the evidence in APPSTORE_AUDIT.md) but the description is missing from Info.plist?
 
 **Code fix pattern:**
 

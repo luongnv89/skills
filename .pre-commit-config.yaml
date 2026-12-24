@@ -46,6 +46,16 @@ repos:
         files: ^meta/.*/evals/evals\.json$
         pass_filenames: false
 
+      # Runs every documented clean-up block (skills/**/*.md) on a fixture: it must
+      # delete the run's own folder and nothing else.
+      - id: validate-cleanup
+        name: run the documented clean-up blocks
+        entry: bash scripts/validate-cleanup.sh
+        language: system
+        files: ^(skills/.*\.md|scripts/validate-cleanup\.sh)$
+        pass_filenames: false
+        stages: [pre-push]
+
       # The unittest suites (meta/<skill>/tests) of the skills the pushed range
       # touches; every suite when there is no range. All suites together take
       # about 270 s, past the 60 s push budget, so the selection is per skill.

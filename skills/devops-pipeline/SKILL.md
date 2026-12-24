@@ -3,7 +3,7 @@ name: devops-pipeline
 description: "Configure pre-commit hooks and lean GitHub Actions for shift-left QA. Use when adding, auditing, speeding up CI/CD or Dockerfile builds, or cutting Actions minutes or cost: max local checks, free CI. Skip for Terraform/K8s, deploys, non-GitHub CI."
 license: MIT
 metadata:
-  version: 2.9.0
+  version: 2.10.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---
@@ -147,7 +147,7 @@ Step 4 is done when each command has a recorded exit code.
 
 ## Write the Final Report
 
-After the last Step Completion Report, print the final report from [references/final-report.md](references/final-report.md): `Result:` (`COMPLETE`, `PARTIAL — reason`, or `BLOCKED — reason`), `Evidence:` (only commands that ran, with exit codes), `Uncertainty:` (always the unrun CI workflow), and `Decision:`. An audit-only run uses the same report.
+At every end, early stops included, follow [references/cleanup.md](references/cleanup.md). Then print the final report from [references/final-report.md](references/final-report.md): `Result:` (`COMPLETE`, `PARTIAL — reason`, or `BLOCKED — reason`), `Evidence:` (only commands that ran, with exit codes), `Uncertainty:` (always the unrun CI workflow), and `Decision:`. An audit-only run uses the same report.
 
 ## Expected Output
 
@@ -179,7 +179,7 @@ A run passes when **all** of the following are true:
 - [ ] No generated config retries a failing test; existing retry config is a named audit finding, never removed unapproved.
 - [ ] `pre-commit run --all-files` and `pre-commit run --all-files --hook-stage pre-push` both succeed (or their failures are surfaced explicitly to the user, not auto-suppressed).
 - [ ] For CLI projects, the E2E script is wired to the `pre-push` stage per the language reference files.
-- [ ] The final report passes the four reader checks in [references/final-report.md](references/final-report.md); without user feedback, human understanding stays unconfirmed.
+- [ ] The final report passes the four reader checks in [references/final-report.md](references/final-report.md).
 
 ## Edge Cases
 
@@ -187,7 +187,7 @@ A run passes when **all** of the following are true:
 - **Monorepo with multiple languages**: One config with per-language sections and `files:` filters. Local `language: system` entries must also target the package dir (`npm --prefix frontend`, `pytest backend/tests`): `files:` does not change cwd.
 - **No `origin` remote**: Stop and ask the user whether a local-only setup with no repo sync is acceptable; do not proceed automatically.
 - **Tests take >60 seconds**: Select affected tests on `pre-push` (default-branch full run as backstop) or demote to the next lane; record the measured time in a hook comment.
-- **User asks for a faster paid runner**: Decline (it raises the bill) and offer step 3's free techniques, starting with the audit.
+- **User asks for a faster paid runner**: Decline and offer step 3's free techniques, starting with the audit.
 - **Audit without `gh` auth or run history**: Review the workflow statically; say under `Uncertainty:` that no runs were measured.
 - **Team bypasses hooks with `--no-verify`**: Local gates cannot stop this. Keep the CI bypass guard, and report the bypass rate rather than adding more hooks.
 - **Windows-only repo**: Substitute PowerShell-compatible hook entries and flag any Unix-specific commands.
@@ -233,3 +233,4 @@ Optional and propose-only. After the run's result is delivered, run this check:
 - [references/ci-minutes.md](references/ci-minutes.md) — billed minutes, measured cuts
 - [references/docker-builds.md](references/docker-builds.md) — Dockerfile layer caching
 - [references/final-report.md](references/final-report.md) — report shape, step-report checks
+- [references/cleanup.md](references/cleanup.md) — scratch, worktree, test images

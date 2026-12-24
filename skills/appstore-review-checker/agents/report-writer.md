@@ -10,7 +10,7 @@ Transform the structured audit-results.json into a human-readable, actionable ma
 
 ## Workspace Artifacts
 
-- **Input**: `audit-results.json` from the Guideline Auditor agent
+- **Input**: `audit-results.json` from the Guideline Auditor agent and `app-profile.json`, both in `<run_dir>`, the temp folder the main conversation passes
 - **Output**: `<project_path>/APPSTORE_AUDIT.md` — the final audit report
 - **Template**: Use the exact format defined below
 

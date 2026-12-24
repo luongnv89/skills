@@ -11,6 +11,7 @@ criterion lives here.
 - [ ] The baseline table is complete with a `GREEN | AMBER | RED` verdict and per-row evidence.
 - [ ] All 10 dimensions appear in the coverage table with `Audited` or `Not Assessed + reason`.
 - [ ] Limitations lists every **Not Assessed** dimension, missing tool, and degraded pass.
+- [ ] The snapshot files are deleted, and nothing in the repo was deleted without the user's yes.
 
 ## Read-only contract
 

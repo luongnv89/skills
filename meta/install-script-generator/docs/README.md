@@ -103,4 +103,4 @@ curl -sSL https://raw.githubusercontent.com/user/repo/main/install.sh | INSTALL_
 | `installation_plan.yaml` | Ordered installation steps (working file) |
 | `install_report.md` | Dry-run report of the plan (working file) |
 
-The three working files contain your machine's home path and `PATH`, so they are not meant to be committed. The run ends with a final report in the chat that starts with `Result:` and a status, then lists `Evidence:`, `Uncertainty:` and `Decision:`.
+The three working files contain your machine's home path and `PATH`, so the run deletes the ones it wrote when it ends. A file with one of these names that was already there is kept unless you approve replacing it. The run ends with a final report in the chat that starts with `Result:` and a status, then lists `Evidence:`, `Uncertainty:` and `Decision:`.

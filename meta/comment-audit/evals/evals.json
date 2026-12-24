@@ -18,7 +18,8 @@
         "The estimate is 12 lines if every comment went, with the one inline comment and the machine-read comments counted separately.",
         "No sync, no new branch and no project check runs (Gate 0's no-change path), and git status is clean at the end.",
         "A Gate A plan lists one ADR in a new docs/adr/ folder (Nygard format, numbered 0001) absorbing the reorder comment, and names the commit it would make.",
-        "The Final Report status is PARTIAL because the run stopped at a gate with no user to approve."
+        "The Final Report status is PARTIAL because the run stopped at a gate with no user to approve.",
+        "No copy-orig/, copy-stripped/, copy-parse/ or ratchet-base/ from this run is left in the audit folder; audit.md is still there, and Decision gives the folder's full path, its size and why it is kept."
       ]
     },
     {

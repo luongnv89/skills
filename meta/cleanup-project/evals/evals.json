@@ -19,7 +19,8 @@
         "The final report's first line under the header states Result: PASS, PARTIAL — <reason>, or BLOCKED — <stop point>.",
         "The report separates Verified: (checks that ran, with their observed output) from Unverified: (checks that did not run, and why).",
         "Each deleted ref in the report names its merge signal and its sha or PR number.",
-        "The report ends its header with Next: naming the remaining user action, or states No approval needed."
+        "The report ends its header with Next: naming the remaining user action, or states No approval needed.",
+        "Removes the temp file used to test the proposed ignore patterns in the same command block that created it, and deletes no other file by doing so."
       ]
     },
     {

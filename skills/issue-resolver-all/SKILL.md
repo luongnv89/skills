@@ -3,7 +3,7 @@ name: issue-resolver-all
 description: "Run parallel auto-pilot sessions in a Rex fleet on all or listed GitHub issues: triage, dependency waves, merge on local tests. Use for backlogs or lists in waves. Don't use for one issue (issue-resolver), one loop (auto-pilot), or triage only."
 license: MIT
 metadata:
-  version: "1.1.1"
+  version: "1.2.0"
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   compatibility: "Requires git, gh with auth and merge permission, python3, asm, and for a run a Rex terminal (rex CLI and a running server). Requires the rex-agent, issue-triage and auto-pilot skills."
@@ -64,18 +64,19 @@ A shell call does not keep variables from an earlier call. When a command below 
 
 ## Dependency Preflight (mandatory)
 
-This skill invokes `issue-triage` and `auto-pilot` in both modes (PLAN reads auto-pilot's config script), and `rex-agent` in RUN, all declared in frontmatter `dependencies`. Run this before the repo sync. Set `mode` to `run` or `plan` first.
+This skill invokes `issue-triage` and `auto-pilot` in both modes (PLAN reads auto-pilot's config script), and `rex-agent` only in RUN. Run this before the repo sync. Set `mode` to `run` or `plan` first.
 
 ```bash
 command -v asm >/dev/null || { echo "Missing installer: npm install -g agent-skill-manager" >&2; exit 1; }
 asm deps discover issue-resolver-all --json || echo "discover failed; the acquire calls below decide" >&2
-ira_session="ira-$(date +%s)"; lease_dir="$(mktemp -d)"; failed=""
+ira_session="ira-$(date +%s)"; lease_dir="$(mktemp -d "${TMPDIR:-/tmp}/issue-resolver-all.XXXXXX")"; failed=""
 for s in issue-triage auto-pilot rex-agent; do
-  [ "$mode" = plan ] && [ "$s" = rex-agent ] && continue   # PLAN never reaches rex-agent
+  [ "$mode" = plan ] && [ "$s" = rex-agent ] && continue
   asm deps acquire "$s" --session "$ira_session" --json >"$lease_dir/$s.json" || failed="$failed $s"
 done
 if [ -n "$failed" ]; then
   asm deps release --session "$ira_session" --json
+  find "$lease_dir" -name '*.json' -delete; rmdir "$lease_dir"
   echo "Missing required skill(s):$failed. Install each one, then re-run." >&2; exit 1
 fi
 echo "ira_session=$ira_session lease_dir=$lease_dir"
@@ -83,7 +84,7 @@ echo "ira_session=$ira_session lease_dir=$lease_dir"
 
 1. Record `triage_md` and `auto_pilot_md` from the `skillMdPath` field of each lease file, and `auto_pilot_dir` from auto-pilot's `path` field. In RUN also record `rex_md` and `rex_dir` from rex-agent's lease file, and set `here="$rex_dir/scripts"`.
 2. Use those paths directly. Do not look for the skills anywhere else.
-3. **Release in `finally`.** At every terminal outcome after `ira_session` is set (report, stop, cancel, error), run `asm deps release --session "$ira_session" --json` once, before the final report. Then remove the lease files: `find "$lease_dir" -name '*.json' -delete; rmdir "$lease_dir"`. Put a failed release under `Uncertainty:`.
+3. **Release in `finally`.** At every terminal outcome after `ira_session` is set (report, stop, cancel, error), run `asm deps release --session "$ira_session" --json` once, before the final report. Then remove the lease files: `find "$lease_dir" -name '*.json' -delete; rmdir "$lease_dir"`. Put either failure under `Uncertainty:`.
 
 ## Repo Sync Before Edits (mandatory)
 

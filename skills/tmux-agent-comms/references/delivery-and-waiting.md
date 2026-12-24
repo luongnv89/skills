@@ -45,8 +45,8 @@ The reliable signal is **post-send activity** against a **pre-send baseline**:
 
 1. Capture baseline to a **file** before send.
 2. Preflight, then send text + Enter (separate calls).
-3. Sleep once (~5s), capture to a **second file**.
-4. Delivered if busy chrome (`esc to interrupt` / spinner) **or** `cmp` shows the files differ.
+3. Sleep once (~5s), capture to a **second file** (`mktemp "${TMPDIR:-/tmp}/tac_check.XXXXXX"`).
+4. Delivered if busy chrome (`esc to interrupt` / spinner) **or** `cmp` shows the files differ. Then delete the second file.
 
 Use file-to-file `cmp`, not `$(...)` string compare — command substitution strips trailing newlines and makes identical transcripts look different.
 
@@ -67,7 +67,7 @@ Two races without them:
 Contract:
 
 ```bash
-baseline_file="$(mktemp)"
+baseline_file="$(mktemp "${TMPDIR:-/tmp}/tac_baseline.XXXXXX")"
 tmux capture-pane -t "$target" -p -S -80 >"$baseline_file"
 suffix="$(date +%s)_$$_$RANDOM"
 completion_marker="TAC_DONE_$suffix"
@@ -83,6 +83,19 @@ rc=$?; rm -f "$baseline_file"
 - Split the marker in the prompt so echo never contains the joined form.
 - Only a **fresh** marker (present in current, **absent from baseline**) proves THIS send finished.
 - A stale marker left from a prior task must not satisfy the new wait.
+
+### Temporary files
+
+Every file this skill creates is named `tac_*` in the temp directory. Delete each one with `rm -f -- "<path>"` as soon as its step is over: the message file after `load-buffer`, the second capture after `cmp`, the baseline after the wait. If a preflight, send, delivery check or wait fails, or the user stops the run, delete the ones that still exist. The pane keeps the transcript, so nothing is lost. If a deletion fails, do not try another way: report the path and size.
+
+Before the final report, list what interrupted runs left and nothing touched for a day:
+
+```bash
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -name 'tac_*' -user "$(id -un)" -mmin +1440 -exec du -sh {} +
+[ ! -f /tmp/agent_msg.txt ] || du -h /tmp/agent_msg.txt   # message file of versions before 2.6.0
+```
+
+Name them under `Decision:`. Delete only the exact paths the user says yes to: a file with `rm -f -- "<path>"`, a `tac_broadcast.*` folder with `find "<path>" -mindepth 1 -maxdepth 1 -type f -delete; rmdir "<path>"`.
 
 ### Wait modes
 

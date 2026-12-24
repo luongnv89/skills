@@ -111,6 +111,6 @@ graph TD
 ## Output
 
 - `.claude/skills/verify/SKILL.md` and `feature-map.md` (or `verify-<app>` per app in a monorepo), and identical copies in `.agents/skills/verify/`
-- `.verify/` with its own `.gitignore`, holding run logs, caches and temp files
+- `.verify/` with its own `.gitignore`, holding run logs and the caches the verify skill reuses; temp files are deleted at the end, and the report gives the folder's size
 - A stress-test table of three runs, and a Final Report: `Result` (COMPLETE / PARTIAL / BLOCKED), `Evidence`, `Uncertainty`, `Decision`
 - Nothing committed or pushed unless you ask

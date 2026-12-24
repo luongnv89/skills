@@ -9,7 +9,7 @@
 
 > Check how ready a repo is for agent automation, pick what to fix from a menu built from its current state, and let the right setup skills do the work in the right order.
 
-Version: 1.1.1
+Version: 1.2.0
 
 ## Installation
 

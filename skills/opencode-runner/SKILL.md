@@ -3,7 +3,7 @@ name: opencode-runner
 description: "Run coding tasks via opencode using free cloud models. Use when asked to offload work to opencode.ai or run a free model. Don't use for local models (Ollama, LM Studio), Claude/OpenAI calls, or when Claude should do the work itself."
 license: MIT
 metadata:
-  version: 1.7.1
+  version: 1.7.2
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---
@@ -26,7 +26,7 @@ OpenCode (opencode.ai) is a terminal AI coding assistant that supports multiple 
 
 2. **Only select cloud models.** Never select local models (e.g., `ollama/*`, `lmstudio/*`, or any model running on localhost). Only select models from the `opencode/*` provider namespace, which are cloud-hosted on OpenCode Zen. Local models have unpredictable availability, performance, and may not support the tool-use capabilities opencode needs.
 
-3. **Always clean up after yourself.** opencode spawns background processes (LSP servers, MCP servers, node workers) that persist after the task finishes. Every execution path — success, failure, error, timeout — must end with the cleanup steps in Phase 6. Orphaned opencode processes silently eat CPU and memory, and users won't notice until their machine slows to a crawl.
+3. **Always clean up after yourself.** opencode spawns background processes (LSP servers, MCP servers, node workers) that persist after the task finishes. Every execution path — success, failure, error, timeout — must end with the cleanup steps in Phase 6. Orphaned opencode processes silently eat CPU and memory.
 
 ## Repo Sync Before Edits (mandatory)
 
@@ -166,7 +166,7 @@ When `status=done`:
 1. **Read the tail only**, not the whole log: `tail -n 40 "$RUN.log"`. That's the summary opencode prints at the end (files changed, tokens used, errors).
 2. Classify the run. `exit=0` is a success. Any other `exit=` value is a failure. `exit=none` means the wrapper was killed before opencode finished: treat it as a failure.
 3. If the working directory is a git repository, run `git status --porcelain` to list the files that changed. This is a read only: never edit, stage, or revert those files.
-4. Do not paste the full log. If the user asks to keep it, skip deleting `"$RUN.log"` in Phase 6 Step 3 and give its path in the final report.
+4. Do not paste the full log. If the user asks to keep it, skip deleting `"$RUN.log"` in Phase 6 Step 3 and report its path and size.
 5. If the task failed, suggest retrying with the next free model from the Phase 2 list.
 6. **Run Phase 6 cleanup** — mandatory, even on success.
 7. Print the final report (*Final Report*).
@@ -182,30 +182,30 @@ When `status=done`:
 
 ## Phase 6: Cleanup (mandatory)
 
-Every execution — success, failure, error, or timeout — must end with cleanup. opencode spawns child processes (LSP servers, MCP servers, node workers) that persist after the main process exits. Without cleanup, these orphaned processes accumulate and drain system resources.
+Every execution must end with cleanup.
 
 ### Step 1: Kill the opencode process tree
 
-If you launched opencode in the background, use the pidfile for the recorded run prefix as the ownership record:
-
 ```bash
 RUN=/tmp/opencode-run-1234567890   # paste the run= value Phase 4 printed
-pid=$(cat "$RUN.pid" 2>/dev/null)
-if [ -n "$pid" ]; then
-  pkill -TERM -P "$pid" 2>/dev/null   # opencode runs as a child of the wrapper subshell
-  kill "$pid" 2>/dev/null
+pid=$(cat "$RUN.pid" 2>/dev/null); pids=""
+tree() { echo "$1"; for c in $(pgrep -P "$1"); do tree "$c"; done; }
+if [ -e "$RUN.exit" ]; then pids=exited   # finished: its pid may be reused
+elif [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+  pids=$(tree "$pid")   # listed before any parent dies
+  echo "$pids" | xargs kill 2>/dev/null
   sleep 2
-  pkill -KILL -P "$pid" 2>/dev/null
-  kill -9 "$pid" 2>/dev/null
+  echo "$pids" | xargs kill -9 2>/dev/null
 fi
+echo "pids=$(echo "$pids" | paste -sd, -)"
 ```
 
-### Step 2: Find and kill orphaned opencode processes
+### Step 2: Name other opencode runs
 
-1. Run `pgrep -fl "opencode run"` to list lingering `opencode run` processes.
-2. If it lists any process, run `pkill -f "opencode run"`.
+1. Run `ps -axo pid,etime,command | grep "[o]pencode run"`.
+2. Never kill a match: another session or the user may own it. Name its pid under `Decision:`; stop it only on the user's yes, by pid.
 
-This pattern never matches the user's interactive TUI session (`opencode` without a subcommand). Leave that session alone.
+Leave the user's TUI session (`opencode` without a subcommand) alone.
 
 ### Step 3: Clean up temp files
 
@@ -217,9 +217,16 @@ If the user asked to keep the log (Phase 5, *On completion* item 4), drop `"$RUN
 
 ### Step 4: Confirm cleanup
 
-1. Run `pgrep -f "opencode run" >/dev/null && echo cleanup=incomplete || echo cleanup=complete`.
-2. If it prints `cleanup=complete`, report: **Cleanup complete** — no `opencode run` process remains.
-3. If it prints `cleanup=incomplete`, warn: **Warning:** some `opencode run` processes are still running. Run `pkill -f "opencode run"` manually to clean up.
+```bash
+case "<Step 1 pids>" in
+  exited) echo "cleanup=complete (opencode had already exited; nothing to stop)" ;;
+  "") echo "cleanup=incomplete (wrapper gone; opencode may still run)" ;;
+  *) ps -p "<Step 1 pids>" >/dev/null && echo cleanup=incomplete || echo cleanup=complete ;;
+esac
+```
+
+1. `cleanup=complete`: report **Cleanup complete** — every process Step 1 listed has stopped. After `exited`, claim no check: say under `Uncertainty:` that helper processes which outlived opencode were not checked.
+2. `cleanup=incomplete`: warn, and name the surviving pids for a manual `kill -9`. With no pid, point to Step 2's list.
 
 ## Final Report
 
@@ -227,7 +234,7 @@ After Phase 6, print one final report in concise text, in this order: `Result:` 
 
 ## Expected Output
 
-See `references/expected-output.md` for the full set of example blocks the user should see at each phase (model picker, confirmation summary, low-token progress polls, cleanup confirmation). On error or timeout, the cleanup confirmation still runs. Final report examples: `references/final-report.md`.
+See `references/expected-output.md` for the example blocks of each phase (model picker, confirmation summary, low-token progress polls, cleanup confirmation).
 
 ---
 

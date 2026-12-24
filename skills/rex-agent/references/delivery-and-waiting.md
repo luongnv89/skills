@@ -89,11 +89,24 @@ python3 "$here/agent.py" read "$target_block" --turn "$turn"
 `read --turn` exits 4 when the tag is no longer on screen. Only then, ask for a file:
 
 ```bash
-python3 "$here/agent.py" prompt reviewer "Write your complete previous answer as Markdown to a new file under \$TMPDIR and reply with only its path." --timeout 60
+reply="${TMPDIR:-/tmp}/rex-agent-reviewer-$(date +%s).md"; echo "$reply"
+python3 "$here/agent.py" prompt reviewer "Write your complete previous answer as Markdown to $reply and reply with only its path." --timeout 60
 python3 "$here/agent.py" read reviewer --turn <the new turn ID>
 ```
 
-Read the path from that output, then read the file. For long *inputs*, write the material to a file and send one line naming its path.
+Then read the file at the path you chose. For long *inputs*, write the material to a file and send one line naming its path.
+
+### Temporary files
+
+Name every file a worker writes for you or reads from you `rex-agent-<name>-<epoch>.md` under `$TMPDIR` (`/tmp` when it is unset).
+
+- **Delete** exactly that file with `rm -f -- "<path>"` once you have read it and relayed what the user asked for, or, for a file the worker reads, once its turn settled. Never delete by pattern, and never delete a path the worker chose or a file the user asked for.
+- **Keep** it when the turn did not settle (blocked, stalled, timed out, or the user stopped the run), when a HANDOFF successor still needs it (name it in the brief's `delegates:` line), when you could not relay all the user asked for, or when the deletion failed (do not try another way). Give its path, its `du -h` size and the reason in the final report.
+- **Older files:** before the final report, list those idle for a day. Another fleet may still need one, so name them under `Decision:` and delete only the ones the user says yes to.
+
+```bash
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type f -name 'rex-agent-*.md' -user "$(id -un)" -mmin +1440 -exec du -h {} +
+```
 
 ## Concurrent fleet waits
 

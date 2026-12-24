@@ -104,12 +104,13 @@ Escaping breaks down fast with newlines, quotes, `$`, and backticks. Two robust 
 **Option A — paste-buffer load (preferred for blocks of text/code).** Write the message to a file, load it into a tmux paste buffer, then paste it into the target and submit:
 
 ```bash
-cat > /tmp/agent_msg.txt <<'EOF'
+msg_file="$(mktemp "${TMPDIR:-/tmp}/tac_msg.XXXXXX")"
+cat > "$msg_file" <<'EOF'
 Refactor this function and explain the change:
 
     def f(x): return x*2
 EOF
-tmux load-buffer /tmp/agent_msg.txt
+tmux load-buffer "$msg_file"; rm -f -- "$msg_file"
 tmux paste-buffer -t agent1
 tmux send-keys -t agent1 Enter
 ```

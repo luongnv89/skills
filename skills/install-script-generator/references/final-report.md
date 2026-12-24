@@ -16,6 +16,7 @@ Format: plain text in the chat. Do not write a report file unless the user asks 
    - the README line holding the one-liner
    - `curl -fsSI <raw-url>` status, only when it was run (Phase 4 runs it only when `install.sh` is already on `origin/<branch>`)
    - the last line of `install.sh` output, only when an approved run happened
+   - the working files deleted at the end (`env_info.json`, `installation_plan.yaml`, `install_report.md`)
 
    Never list a check that did not run.
 3. **`Uncertainty:`** — what is unknown or untested, labeled apart from verified facts:
@@ -27,7 +28,7 @@ Format: plain text in the chat. Do not write a report file unless the user asks 
    - each value the user did not confirm (target name, install method, branch)
 
    Write `none` only when every item above is empty.
-4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` A pending approval is a local or container run of `install.sh`. Name each other remaining user action on its own line: committing and pushing `install.sh` so the one-liner resolves, and deleting or ignoring the local working files (`env_info.json`, `installation_plan.yaml`, `install_report.md`), which hold this machine's home path and `PATH`.
+4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` A pending approval is a local or container run of `install.sh`. Name each other remaining user action on its own line: committing and pushing `install.sh` so the one-liner resolves, and saying whether to delete a working file that stayed (full path, `du -sh` size, why it stayed). Such a file holds this machine's home path and `PATH`.
 
 ## Status rules
 
@@ -75,13 +76,13 @@ Evidence:
   shellcheck -S error install.sh: exit 0
   executor.py --dry-run: "DRY RUN: 5 step(s) listed for mytool; nothing was executed." No placeholder warning.
   README.md:42 holds the curl one-liner
+  Working files deleted: env_info.json, installation_plan.yaml, install_report.md
 Uncertainty:
   install.sh was not executed.
   apt, dnf, yum, pacman, zypper and brew branches untested; only the macOS arm64 environment was probed.
   Raw URL not live until install.sh is pushed to main.
 Decision: No approval needed.
   Remaining action: commit and push install.sh, README.md and USAGE_GUIDE.md to main.
-  Remaining action: delete env_info.json, installation_plan.yaml and install_report.md, or add them to .gitignore.
 ```
 
 ## Example: a partial run
@@ -108,6 +109,6 @@ Judge the final report against these four checks, alongside the Acceptance Crite
 - **Main result is findable.** The first line states the status and the one-liner without scrolling through step reports.
 - **Facts and assumptions are separated.** Every `Evidence:` line names a check that ran and its observed result; untested behavior appears only under `Uncertainty:`.
 - **Claims are traceable.** A dry run or `bash -n` pass is not reported as a working installation, and the one-liner is not called live without a 200 from `curl -fsSI`.
-- **Next decision is clear.** `Decision:` names the approval needed, or says `No approval needed.`, and lists the push and cleanup actions left to the user.
+- **Next decision is clear.** `Decision:` names the approval needed, or says `No approval needed.`, and lists the push action and any working file left to the user.
 
 When a human reviews the report, ask whether they could find the result, separate facts from assumptions, trace each claim, and name the next decision. Without a response, human understanding is unconfirmed; agent inspection cannot confirm it.

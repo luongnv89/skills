@@ -9,7 +9,7 @@
 
 > Publish or update a static website on GitHub Pages via GitHub Actions, in this repo or any other, and get back a URL that was checked live.
 
-Version: **1.1.2** · Author: Luong NGUYEN · License: MIT
+Version: **1.2.0** · Author: Luong NGUYEN · License: MIT
 
 ## Highlights
 
@@ -65,6 +65,7 @@ Requires `git`, an authenticated `gh` (with the `repo` scope, and `workflow` whe
 | `assets/text-page.html` | Fallback page shell for text when `frontend-design` is unavailable |
 | `references/content-prep.md` | Text brief, ready-file rules, check-site error handling |
 | `references/troubleshooting.md` | Symptom → cause → fix for pushes, Pages settings, runs and the live check |
+| `references/cleanup.md` | Deleting the temporary work folder at every end, and when it is kept |
 | `tests/test_pages_publish.py` | Unit tests for `sync-site`, `check-site` and `workflow --offline` against temp git repos; no network |
 
 ## Tests

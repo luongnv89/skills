@@ -17,7 +17,33 @@ A gate that waits for the user's answer in a live conversation does not end the 
 - `Result:` the status, the scope, the counts per kind (and unsure), and what changed: comments deleted, ADRs written, issues filed or drafted, ratchet added.
 - `Evidence:` each check that ran, with its result: the deletion check, the baseline checks before and after with test counts, each ratchet probe, and the ADR paths and issue numbers. Then the sync line. Cite only checks that ran.
 - `Uncertainty:` approximations (a scanner instead of a tokenizer, or the degraded sort with its agreement rate; label the estimate as resting on them), comment-like lines left out inside embedded programs, languages left out, unsure entries, pre-sync paths, an unverified deletion, the ratchet's known gaps, and the two figures: the estimate if every comment went, and the comment lines deleted this run (blank lines and inline edits apart). With nothing else to say, still give the two figures.
-- `Decision:` what waits on the user (unsure kinds, unapproved groups, issue drafts to file, checks to run elsewhere), or "No approval needed". Then the remaining user action, such as reviewing the branch or opening a pull request.
+- `Decision:` what waits on the user (unsure kinds, unapproved groups, issue drafts to file, checks to run elsewhere), or "No approval needed". Then the remaining user action, such as reviewing the branch or opening a pull request. Last, the audit folder's full path and size, and why it is kept, plus any older scratch *Clean-up* listed.
+
+## Clean-up
+
+Run it when a check is done with its copy, and again before the report at every end once Step 0 created the audit folder, stops included. The audit folder stays: the user and a continued run read `audit.md`, the plans, the issue drafts and the helper scripts in it. Only the four scratch names below go. While a check still needs one of them (`ratchet-base` before the probes are done), leave its name out.
+
+```bash
+audit="<the audit folder path this run printed>"; repo="<the repository root>"
+tmp="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"; real="$(cd -- "${audit:-/nonexistent}" 2>/dev/null && pwd -P)"
+ok=""; case "$real" in "$tmp"/*/*) ;; "$tmp"/comment-audit-*) [ -z "$tmp" ] || [ -L "${audit%/}" ] || ok=1 ;; esac
+if [ -n "$ok" ]; then
+  for name in copy-orig copy-stripped copy-parse ratchet-base; do
+    [ -d "$real/$name" ] && [ ! -L "$real/$name" ] || continue
+    if [ "$name" = ratchet-base ]; then git -C "$repo" worktree remove --force "$real/$name"; else rm -rf -- "${real:?}/$name"; fi
+  done
+  du -sh "$real"   # kept: the records
+else echo "not deleted, check failed: $audit"; fi
+# Scratch of older runs, idle for a day: listed only.
+find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'comment-audit-*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -z "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || continue
+  for name in copy-orig copy-stripped copy-parse ratchet-base; do
+    if [ -d "$old/$name" ]; then du -sh "$old/$name"; fi
+  done
+done
+```
+
+Older scratch it lists comes from interrupted runs. Name it with its size under `Decision:` and offer to delete it. Only on the user's yes, run the block with that folder as `audit` and its own repository as `repo` (`ratchet-base/.git` names it). If a deletion is refused or fails, do not try another way: report the path and size.
 
 ## PARTIAL example
 
@@ -25,7 +51,7 @@ A gate that waits for the user's answer in a live conversation does not end the 
 Result: PARTIAL. Sorted 37 comments in services/sync/ (Tautology 21, Excuse 6, Stale 7, Decision Record 3) and stopped at Gate A: no user is present to approve, so nothing was changed.
 Evidence: inventory by tokenizer for 12 Python files; Gate 0 took its no-change path (no sync, no branch, no checks); plan for 2 ADRs in audit.md.
 Uncertainty: Estimate if every comment went: 64 lines (4.1% of 1,560 non-blank lines); comment lines deleted this run: 0. 4 machine-read comments are excluded (2 noqa, 1 license header, 1 doctest).
-Decision: Approve, change or skip the Gate A plan (2 ADRs) to continue; Gates B to D follow.
+Decision: Approve, change or skip the Gate A plan (2 ADRs) to continue; Gates B to D follow. Kept for that: /tmp/comment-audit-sync-9b1e4d2/ (audit.md and the plans, 96K).
 ```
 
 ## BLOCKED example

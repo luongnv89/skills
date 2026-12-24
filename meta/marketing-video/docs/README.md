@@ -9,7 +9,7 @@
 
 > Plan and render short marketing videos for your products: a launch video, a release announcement, a promo for a product that is out, or an evergreen video people actually watch. It covers X, TikTok, Instagram and Facebook Reels, and YouTube, with free AI voice and visuals.
 
-Version: 1.5.1
+Version: 1.6.0
 
 ## Highlights
 

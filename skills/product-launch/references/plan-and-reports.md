@@ -392,6 +392,10 @@ Uncertainty: <unverified platform facts (catalog date), unknown profile fields, 
 Decision: <the approval needed, or "No approval needed."> Next for you: <the earliest dated action in README.md>
 ```
 
+If the Step 1 explorer returned a `Clean-up:` line, add its folders and sizes to Decision and
+offer to delete the older ones. Only on the user's yes, run the block in
+`references/product-profile.md` (Clean-up) with that path as `run_dir`.
+
 **Status rule:**
 
 - COMPLETE: Steps 5 and 6 passed, and every opted-in action ran or was declined (a ph-mcp "Not yet", blockers left, a failed copy check, an L-day to pick, or no user to ask is declined). Set `Status: kit-complete <date>`.

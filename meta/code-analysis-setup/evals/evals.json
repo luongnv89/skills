@@ -24,7 +24,8 @@
         "The gitleaks command configured in CI (a `gitleaks git` history scan re-run locally with `--log-opts=\"--branches --remotes --tags\"`, since a CI checkout holds no stash) and the hook's matching tree scan over tracked files only (`gitleaks dir --redact` on an index export, with the same .gitleaksignore) are re-run on the baselined repo and each exits 0; the staged-diff hook command is not counted as proof, and a finding in a gitignored or untracked file, or in a stash-only commit, is reported as local-only, never baselined.",
         "Warm-up (for example `pre-commit install-hooks`) is reported as setup time, separately from the per-commit time measured with `pre-commit run --files <sample>` against the 10 s budget.",
         "`git write-tree` and `git status --porcelain` are captured before the timing run and are identical after it; no `git add` is run for timing.",
-        "The run ends with Result, Evidence, Uncertainty and Decision lines, and nothing is committed."
+        "The run ends with Result, Evidence, Uncertainty and Decision lines, and nothing is committed.",
+        "Every scan report, export and draft baseline goes in one printed `code-analysis-setup.*` folder outside the repo; that folder is deleted before the Final Report (or its path and size are reported), older `code-analysis-setup.*` folders are only listed with their size, and the approved baselines stay in the repo."
       ]
     },
     {

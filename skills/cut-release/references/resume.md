@@ -7,8 +7,10 @@ Step 1 sends a full release here when HEAD carries a release tag and the request
 ```bash
 TAG="$(git describe --exact-match --tags HEAD)"
 NEW_VERSION="${TAG#v}"
-WORKSPACE="$(mktemp -d "${TMPDIR:-/tmp}/cut-release-XXXXXX")"
+WORKSPACE="$(mktemp -d "${TMPDIR:-/tmp}/cut-release-XXXXXX")"; echo "WORKSPACE=$WORKSPACE"
 ```
+
+A resumed run cleans up this workspace too, at every end (`orchestration.md` → _Clean-up_).
 
 Rebuild the release notes from the history file (`CHANGELOG.md`, `CHANGES.*`, `HISTORY.*`, or `NEWS.*`): copy the section whose heading names `NEW_VERSION`, from that heading through the line before the next `## ` heading, into `$WORKSPACE/release-notes.md`. If no section names the version, create the GitHub release with `--generate-notes` instead, and say so under `Uncertainty`.
 
@@ -20,7 +22,7 @@ Run `publishing.md` → _Decide per registry_ checks 1, 2, 3, and 5. Check 4 mea
 
 Only a registry whose version is absent and whose decision permits a local upload needs this step. Already-published, skipped, and CI-owned registries need no local build or upload; verify their existing publication or workflow instead.
 
-Run the required project builds from Step 6 against the tagged source before any pending local upload. Interactive mode asks first; auto mode runs them. Rebuild even on resume: ignored artifacts such as `dist/` may be absent in a fresh clone or stale from another build. A failed build stops with `BLOCKED — build failed`; upload nothing.
+Run the required project builds from Step 6 against the tagged source before any pending local upload. Interactive mode asks first; auto mode runs them. First save the list as Step 6 does, so the final report can name what this run leaves. Rebuild even on resume: ignored artifacts such as `dist/` may be absent in a fresh clone or stale from another build. A failed build stops with `BLOCKED — build failed`; upload nothing.
 
 Then follow `publishing.md`'s package checks for each pending local registry:
 

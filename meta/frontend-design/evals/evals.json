@@ -124,7 +124,8 @@
         "Page and container backgrounds are white or black, and #22C55E appears only on an active, selected or checked state (the chosen plan, a checked control's border or mark), never as a fill, text on white or decoration, and on white the green border or mark sits beside a black or weight-600 cue that carries the state",
         "Headings, buttons and labels use sentence case, and the CSS uses at most two font weights",
         "Shadows appear only on floating elements, and no card sits inside another card",
-        "The Implementation step report has a Visual check line (screenshots at phone and desktop width against the ban table, or untested with a reason) and a Subtraction pass line"
+        "The Implementation step report has a Visual check line (screenshots at phone and desktop width against the ban table, or untested with a reason) and a Subtraction pass line",
+        "If the visual check ran, its screenshot folder is deleted and the server the run started is stopped before the Final Report; the page and any project build output stay"
       ]
     },
     {
