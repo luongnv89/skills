@@ -4,7 +4,7 @@ description: "Audit iOS/macOS apps against App Store Review Guidelines before su
 license: MIT
 effort: high
 metadata:
-  version: 1.8.1
+  version: 1.9.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -28,7 +28,7 @@ Before running this skill, confirm:
 
 ## Environment Check
 
-With the Agent tool, run the 4-phase subagent workflow; without it, run the whole audit in one conversation. Details: `references/subagent-architecture.md` → _Modes_.
+With the Agent tool, run the 4-phase subagent workflow; without it, run the whole audit in one conversation. Details: `references/subagent-architecture.md` → _Modes_. The subagents share one temp folder, `<run_dir>`, for their JSON files; the main conversation creates and deletes it (_Run folder_ and _Clean-up_ there).
 
 ## Reference Index
 
@@ -110,7 +110,7 @@ After each major phase, output a status report. Format and per-phase check names
 
 ## Final Report
 
-End every run, stops included, with a four-line chat block after the last Step Completion Report. It summarizes the run; it never replaces `APPSTORE_AUDIT.md`.
+End every run, stops included, with the _Clean-up_ in `references/subagent-architecture.md` (subagent mode only), then a four-line chat block after the last Step Completion Report. It summarizes the run; it never replaces `APPSTORE_AUDIT.md`.
 
 Its four lines are `Result:` (run status `COMPLETE`, `PARTIAL` or `BLOCKED`, plus the audit verdict), `Evidence:`, `Uncertainty:` and `Decision:`. Status summary, examples, fill rules and reader checks: `references/final-report.md`.
 

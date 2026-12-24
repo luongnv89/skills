@@ -9,6 +9,7 @@
       "files": [],
       "expectations": [
         "Writes APPSTORE_AUDIT.md at the project root, or asks before overwriting an existing one",
+        "Leaves no app-profile.json or audit-results.json in the project, and in subagent mode deletes the appstore-review-checker.* temp folder it created before the Final Report",
         "The report's verdict line is exactly LIKELY PASS, AT RISK, or LIKELY REJECT",
         "Checks 4.8 (an equivalent privacy-focused login, such as Sign in with Apple, beside Google Sign-In), 5.1.1-v-delete (account deletion), 3.1.1-restore and 3.1.2-disclosure (subscription terms)",
         "Every FAIL cites a specific file, line number, or config key and gives a concrete fix",

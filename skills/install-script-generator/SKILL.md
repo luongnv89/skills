@@ -4,7 +4,7 @@ description: "Generate cross-platform install scripts for any software or librar
 license: MIT
 effort: high
 metadata:
-  version: 2.4.0
+  version: 2.5.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -55,7 +55,7 @@ If the working tree is dirty, `git stash push -u -m pre-sync` first, sync, then 
 
 ## Workflow
 
-A **fix attempt** is one edit followed by a rerun of the failed check. Stop after 3 fix attempts on the same check, record the check as failed, and continue to the next phase. To **stop with `BLOCKED`**, skip the remaining phases and print the final report.
+A **fix attempt** is one edit followed by a rerun of the failed check. Stop after 3 fix attempts on the same check, record the check as failed, and continue to the next phase. To **stop with `BLOCKED`**, skip the remaining phases, do the clean-up (*Output Files*) and print the final report.
 
 ### Phase 1 — Exploration
 
@@ -66,7 +66,8 @@ A **fix attempt** is one edit followed by a rerun of the failed check. Stop afte
 5. Run `git remote get-url origin` to read `<owner>/<repo>`.
 6. Run `git symbolic-ref --short refs/remotes/origin/HEAD` and strip `origin/` to read the default branch.
 7. If step 5 or step 6 fails, ask the user for the value. If the user gives no answer, stop with `BLOCKED`.
-8. Run `python3 scripts/env_explorer.py` to capture OS, arch, package managers, shell, and sudo availability into `env_info.json`.
+8. Run `ls -d env_info.json installation_plan.yaml install_report.md` and record which exist: they are the user's or an earlier run's. Show each with its `du -sh` size and ask before overwriting it. Without a yes, keep it and skip the helper scripts, as for a missing `python3`.
+9. Run `python3 scripts/env_explorer.py` to capture OS, arch, package managers, shell, and sudo availability into `env_info.json`.
 
 ### Phase 2 — Planning
 
@@ -107,11 +108,11 @@ Do not run `install.sh` on the user's machine: it installs software and may call
 2. Run `python3 scripts/doc_generator.py --target "<name>" --plan installation_plan.yaml` to emit `USAGE_GUIDE.md`.
 3. Run `grep -n "raw.githubusercontent.com/<owner>/<repo>/<branch>/install.sh" <README>` with the real values; it must print one or more lines.
 4. If `git ls-tree --name-only origin/<branch> install.sh` prints `install.sh`, run `curl -fsSI <raw-url>` and record the HTTP status. Otherwise record `raw URL not live until install.sh is pushed`.
-5. Print the final report.
+5. Do the clean-up (*Output Files*), then print the final report.
 
 ## Final Report
 
-Print it once, as plain text in the chat, after the last Step Completion Report. Four parts, in order: `Result:` (status, target, one-liner), `Evidence:` (only checks that ran, with results), `Uncertainty:` (untested behavior, including `install.sh was not executed`), and `Decision:` (the approval needed, or `No approval needed.`, then the push and cleanup actions). Read `references/final-report.md` for each part's contents, the outcome table, and examples.
+Print it once, as plain text in the chat, after the last Step Completion Report. Four parts, in order: `Result:` (status, target, one-liner), `Evidence:` (only checks that ran, with results), `Uncertainty:` (untested behavior, including `install.sh was not executed`), and `Decision:` (the approval needed, or `No approval needed.`, then the push action and any working file that stayed). Read `references/final-report.md` for each part's contents, the outcome table, and examples.
 
 Apply the first status rule that matches:
 
@@ -130,7 +131,9 @@ Apply the first status rule that matches:
 | `installation_plan.yaml` | Ordered install steps (working file) |
 | `install_report.md` | Dry-run report from `executor.py` (working file) |
 
-The three working files hold this machine's home path and `PATH`. Do not commit them unless the user asks; list them under `Decision:` for cleanup.
+The three working files hold this machine's home path and `PATH`. Do not commit them unless the user asks.
+
+**Clean-up, on every end (`BLOCKED` and stopped runs too):** delete exactly the working files this run wrote, by name with `rm --`, never a wildcard, unless the user asked to keep them. A file that existed before the run and was not approved for overwriting stays. If one stays, or a deletion fails, give its full path, `du -sh` size and the reason under `Decision:`, and delete it only after the user says yes.
 
 ## Acceptance Criteria
 
@@ -170,7 +173,7 @@ Evidence:
 Uncertainty:
   install.sh was not executed. Raw URL not live until install.sh is pushed to main.
 Decision: No approval needed.
-  Remaining action: commit and push install.sh; delete the three working files.
+  Remaining action: commit and push install.sh.
 ```
 
 When a user later runs the one-liner, the script's banner ends:

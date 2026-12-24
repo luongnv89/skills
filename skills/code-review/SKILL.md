@@ -3,7 +3,7 @@ name: code-review
 description: "Review or improve code in four modes: bug/security review (default), performance, clean-code audit, slop cleanup (mode:review|perf|clean|cleanup). Don't use for features, tests (test-coverage) or a full comment audit (comment-audit)."
 license: MIT
 metadata:
-  version: 2.10.0
+  version: 2.11.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "router (4 modes, each a self-contained workflow in references/)"
   effort: "high"
@@ -64,6 +64,8 @@ they must not otherwise mutate the index, refs, stash, branch, worktree, or remo
   unchanged; with no Agent tool it reviews inline, and the report and `Uncertainty` say
   `self-review, not independent` (*Independent Review*).
 - **Confirm before the first write** in `cleanup`, and follow that mode's own gating.
+- `cleanup` deletes its `.slop-cleanup/` scratch once `SLOP_CLEANUP.md` is complete. After an early
+  stop it keeps that folder and reports its path, size and why (*Delete the Scratch*).
 
 ## Repo Sync Before Edits (mandatory)
 
@@ -76,7 +78,8 @@ git fetch origin && git pull --rebase origin "$branch"
 ```
 
 - If the working tree is dirty in `clean`, stash first, sync, then pop the stash.
-- If the working tree is dirty in `cleanup`, stop and ask the user to commit or stash first.
+- If the working tree is dirty in `cleanup`, stop and ask the user to commit or stash first. A
+  leftover `.slop-cleanup/` is handled before that check (*Prepare*).
 - If `origin` is missing, or the pull or stash pop conflicts, stop and ask the user. Do not write any file.
 - If the target is not a git repo, `clean` skips the sync and notes that in its report.
 

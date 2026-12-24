@@ -19,6 +19,7 @@
 - Leave your existing tests alone: it never edits, skips, retries or deletes a test that was there before, and never adds a retry or rerun marker to make a test pass
 - Never mocks a whole module (`vi.mock`, `jest.mock`): code reachable only that way is reported as an untested gap instead, so JavaScript coverage gains can be smaller
 - Create feature branch automatically before adding tests
+- Delete the coverage files the run created (`coverage.out`, `.coverage`, `coverage/`) when it ends; coverage files you already had are kept
 - Final report states the result, the commands that ran, what was not checked, and any action left to you
 
 ## When to Use

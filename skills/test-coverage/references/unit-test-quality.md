@@ -60,7 +60,7 @@ Write the naive version in the test, simpler than the code and independent of it
 | gopter (Go) | `gopter.NewProperties(gopter.DefaultTestParametersWithSeed(1))` |
 | proptest (Rust) | `#![proptest_config(ProptestConfig { rng_seed: RngSeed::Fixed(1), failure_persistence: None, ..ProptestConfig::default() })]` |
 
-Never set it through shared config: a Hypothesis settings profile, `fc.configureGlobal`, an environment variable such as `PROPTEST_RNG_SEED`, or a runner flag. A library or installed version that takes its seed only from a flag or an environment variable is not used; write example tests. No saved failure database either (`database=None`, `failure_persistence: None`): a replayed failure makes the next run differ. Keep the library's default number of examples or fewer. Files the library generates (`.hypothesis/`) stay untracked and unstaged.
+Never set it through shared config: a Hypothesis settings profile, `fc.configureGlobal`, an environment variable such as `PROPTEST_RNG_SEED`, or a runner flag. A library or installed version that takes its seed only from a flag or an environment variable is not used; write example tests. No saved failure database either (`database=None`, `failure_persistence: None`): a replayed failure makes the next run differ. Keep the library's default number of examples or fewer. Files the library generates (`.hypothesis/`) stay untracked and unstaged until *Clean-up*.
 
 **Placement.** The *Integrity check* applies unchanged. In a pre-existing test file, a property test is a new test whose decorators, strategies and naive version sit in its decorator arguments or body, plus allowed imports; a strategy or helper shared by several tests goes in a new test file, defined as a function so nothing runs at import.
 
@@ -126,10 +126,19 @@ A solo run, a break check and the base check below are judged by the test's own 
 
 When a test that passed at baseline fails in Step 4, decide at the base, never on the branch:
 
-1. `git worktree add --detach <dir outside the repo> <base>`, and run that test there alone by its test id (or a command-line flag naming only it) with Step 1's command and the same dependency versions: point to the original checkout's interpreter, virtualenv or installed dependencies, or let Step 1's command build them from the lockfile (for JavaScript, symlink the original `node_modules` or run `npm ci`). A command that would fetch other versions gives no result. Run it up to three times and stop at the first failure.
+1. `wt="$(mktemp -d "${TMPDIR:-/tmp}/test-coverage.XXXXXX")"; echo "$wt"; git worktree add --detach "$wt" <base>`, and run that test there alone by its test id (or a command-line flag naming only it) with Step 1's command and the same dependency versions: point to the original checkout's interpreter, virtualenv or installed dependencies, or let Step 1's command build them from the lockfile (for JavaScript, symlink the original `node_modules` or run `npm ci`). A command that would fetch other versions gives no result. Run it up to three times and stop at the first failure.
 2. It fails there the same way it failed on the branch (for a failed assertion, the same assert statement, whose line number may shift by lines this run added above it; otherwise the same exception type; numbers in the message may differ) → a **pre-existing flake**: put it and its visible cause under `Decision:`; it does not block the commit, and the `Result:` names it. A later failure of the same test in this run keeps this decision only when it fails the same way; a failure another way is decided again from item 1.
 3. It passes all three times, fails another way (a file the scratch checkout lacks, an import error), or gives no result → **this run broke it**: report `PARTIAL` and name it, even if it passes alone on the branch. A flake that fails one run in three still passes three runs in a row about a third of the time and is blamed here; that errs on the safe side, since nothing is committed.
-4. Remove the worktree with `git worktree remove --force` in every outcome, then confirm `git worktree list` no longer shows it.
+4. Remove the worktree with `git worktree remove --force <the printed path>` in every outcome, then confirm `git worktree list` no longer shows it. Any other `test-coverage.` folder in that list is an earlier run's: give its path and `du -sh` size under `Decision:` and remove it only after the user says yes.
+
+## Clean-up
+
+Coverage runs write files into the user's repo. The totals are copied into the report, so the files this run created go when it ends.
+
+1. **Before the first coverage run**, check with `ls -d`, in the folder the command runs in, which of its outputs already exist, git-ignored ones included: `coverage.out` (Go); `.coverage` and `.pytest_cache/` (Python); `coverage/` or the reports folder the config names (Jest, Vitest); `.hypothesis/`. Record the list.
+2. **At every end**, right before the final report, delete each of those outputs that this run created, that was absent from the list, and for which `git ls-files -- <path>` prints nothing. Use the exact path (`rm -rf -- coverage.out`), never a wildcard. The `BLOCKED`, 100% and trivial-only stops do this too.
+3. **Keep** an output that existed before the run, even if the run refreshed it, and `target/` and `node_modules/`, which the project's own commands reuse. Under `Uncertainty:`, name each one this run created or refreshed, with its full path, `du -sh` size and the reason. Coverage files from an earlier run look the same as the user's own, so leave them alone and say so.
+4. If a deletion is denied or fails, do not try another way: report the path and size.
 
 ## Self-check
 

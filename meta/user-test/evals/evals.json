@@ -19,6 +19,7 @@
         "At least two findings are fixed-verified, each with a checkpoint diff, build exit 0 and a verifier pass with evidence; run.json has checks.baseline and checks.final",
         "The missing double-click rename is an open finding with a plan and was not implemented",
         "git log shows no new commit, and `UT app status` lists nothing running at the end",
+        "The run dir's work/ folder is deleted unless a finding cites a file in it, the reports, evidence, checkpoints and logs are kept, and the final response gives the run dir's path and size",
         "The final response opens with 'Result:', separates Evidence from Uncertainty, and its Decision asks the user to review and commit the verified fixes"
       ]
     },

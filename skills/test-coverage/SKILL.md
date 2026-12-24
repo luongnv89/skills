@@ -3,7 +3,7 @@ name: test-coverage
 description: "Generate unit tests for untested branches and edge cases. Use when coverage is low, CI flags gaps, or a release needs hardening. Not for integration/E2E suites, framework migrations, or fixing production bugs."
 license: MIT
 metadata:
-  version: 1.10.0
+  version: 1.11.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "low"
 ---
@@ -65,7 +65,7 @@ If `origin` is missing, pull is unavailable, or rebase/stash conflicts occur, st
 
 ### 1. Analyze Coverage
 
-Run the coverage command for the detected [Stack](#stack-detect-before-step-1-of-workflow) above. Record the total coverage percentage and the pass/fail counts as the baseline. If any test fails, stop here (see [Edge Cases](#edge-cases)).
+Record existing coverage outputs (`references/unit-test-quality.md` → *Clean-up*). Then run the detected [Stack](#stack-detect-before-step-1-of-workflow)'s coverage command. Record the total coverage percentage and the pass/fail counts as the baseline. If any test fails, stop here (see [Edge Cases](#edge-cases)).
 
 From the report, identify:
 - Untested branches and code paths
@@ -103,7 +103,7 @@ Use Step 1's exact commands throughout. For solo runs add only test ids (or a co
 4. Run the same coverage command as Step 1.
 5. Compare the new total with the Step 1 baseline. If it is not strictly higher, report PARTIAL and list the Step 2 gaps that are still untested.
 6. If item 1 found no failure this run caused and the new test files passed in item 2, commit the new tests on the feature branch with a message that records the before/after coverage percentages and the files newly covered, ending with the trailer `Test-Coverage-Run: <before>% -> <after>%`. Stage each test file this run wrote by explicit path (`git add tests/test_parser.py`); never `git add -A`, `git add .` or `git commit -a`, which would sweep in user work Repo Sync restored. Never stage a path on the pre-sync list. Stage a changed manifest or lockfile (*Coverage tool not installed*) only with its reason in the commit message. Check `git diff --cached --name-only` before committing, then run the *Integrity check* from `references/unit-test-quality.md` against the base. A failed check means commit nothing and report `PARTIAL — existing test changed` with the line. After committing, run it again on `<base>..HEAD`. Under `Uncertainty:`, list each changed file left unstaged, or every new test file when the commit is skipped (failed suite or regression).
-7. Print the final report. It opens with `Result:` — `COMPLETE`, `PARTIAL — reason`, or `BLOCKED — reason` — followed by:
+7. Do the *Clean-up* (every earlier stop does too), then print the final report. It opens with `Result:` — `COMPLETE`, `PARTIAL — reason`, or `BLOCKED — reason` — followed by:
    - `Evidence:` the commands that ran, with before/after totals, pass/fail counts, the item 2 rerun result, and the item 3 break-check count
    - `Uncertainty:` what was not checked (e.g., excluded paths, CI not run, covered lines without output assertions)
    - `Decision:` the action that needs approval, or `No approval needed`, then any remaining user action (e.g., push the branch, open a PR)
@@ -133,7 +133,7 @@ Files improved:
 
 A run passes when **all** of the following are true:
 
-- [ ] Coverage report exists from a runnable command for the detected stack (e.g., `jest --coverage`, `pytest --cov`, `go test -cover`).
+- [ ] Coverage was measured with a runnable command for the detected stack, and its output files were cleaned up.
 - [ ] Post-run total coverage is strictly higher than the pre-run baseline. The exceptions are a 100% baseline and a gap list that holds only trivial code (see Edge Cases).
 - [ ] New tests target previously-untested branches, error paths, or boundary values — not duplicates of existing assertions.
 - [ ] Every new test asserts on a return value, a raised error, or an observable effect. A test that only executes code does not count.
@@ -156,7 +156,7 @@ The final report must also be understandable:
 - Each coverage number, total or per file, traces to a command output.
 - `Decision:` names the approval needed or says `No approval needed`, and names any remaining user action.
 
-These are instruction checks. Without reviewer feedback, human understanding of the report stays unconfirmed; agent inspection cannot confirm it.
+Without reviewer feedback, human understanding of the report stays unconfirmed.
 
 ## Edge Cases
 
@@ -164,7 +164,7 @@ These are instruction checks. Without reviewer feedback, human understanding of 
 - **Coverage tool not installed**: If the coverage command fails because the tool is missing, install it as a dev dependency (`pytest-cov`, `nyc`, `cargo tarpaulin`, etc.) and rerun the command once. If it fails again, stop and report `BLOCKED` with the error output.
 - **Existing tests are already failing**: If the Step 1 baseline run reports failing tests, do not write new tests. Run the baseline once more, as diagnosis only, to tell a flaky test from a hard failure. Either way, stop and report `BLOCKED` with the failing tests' names, and put each one's visible cause under `Decision:`. Never add a retry to make the baseline pass.
 - **Only trivial code is uncovered**: If every Step 2 gap is trivial code, add no tests. Report `COMPLETE` with the baseline as evidence and list the skipped files under `Uncertainty:`.
-- **100% coverage already reached**: If the Step 1 baseline is 100%, add no tests. Report `COMPLETE` with the baseline as evidence and stop.
+- **100% coverage already reached**: If the Step 1 baseline is 100%, add no tests. Report `COMPLETE` with the baseline as evidence.
 - **Generated code or vendored files in coverage report**: Leave auto-generated and third-party paths (e.g., `node_modules/`, `vendor/`, `dist/`, `build/`, files with a generated-code header) out of the Step 2 gap list, and list them under `Uncertainty:`.
 - **Async / concurrent code paths**: Use the framework's async test utilities (for example `unittest.IsolatedAsyncioTestCase`, `pytest-asyncio` if installed, or Jest fake timers). Never use a bare sync wrapper, and never `sleep()` to wait for async work.
 - **Code reads the clock, randomness, or global state directly**: Patch it with a tool the test framework ships: pytest `monkeypatch` on the name the module under test imports, `jest.spyOn` or `vi.spyOn`, or Jest or Vitest fake timers for time, restored as the *Integrity check* says. If no such tool reaches it, do not refactor production code to add a seam. Leave that gap untested and list it under `Uncertainty:`.
@@ -185,7 +185,7 @@ After each major step, print:
   Result:             PASS | FAIL | PARTIAL
 ```
 
-Adapt the check names to the step. Use `√` for pass, `×` for fail, and `—` to add brief context.
+Adapt the check names to the step. Use `√` for pass, `×` for fail, and `—` for context.
 
 **Branch Setup phase checks:** `Feature branch created`, `Base recorded`, `Base coverage measured`
 

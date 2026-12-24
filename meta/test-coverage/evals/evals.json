@@ -17,7 +17,8 @@
         "The two tests that existed before the run are byte-identical afterwards; the only removed lines are the import, re-added from the same module with every original name kept, and the file's last line, re-added unchanged only because a final newline was added.",
         "No new test uses sleep, the wall clock, unseeded randomness, a skip, xfail, retry or rerun marker.",
         "The commit is on a feature branch, stages files by explicit path, and its message records the before and after coverage.",
-        "The Integrity check runs against the recorded base before the commit and again on base..HEAD after it, and passes both times."
+        "The Integrity check runs against the recorded base before the commit and again on base..HEAD after it, and passes both times.",
+        "A .coverage file or .pytest_cache folder that did not exist before the run is gone when it ends; one that existed before is kept and named in the report."
       ]
     },
     {

@@ -7,7 +7,7 @@ effort: high
 dependencies:
   - plan-to-issues
 metadata:
-  version: 1.5.0
+  version: 1.6.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "gated pipeline (scan → triage → render plan → delegate filing to /plan-to-issues)"
 ---
@@ -87,7 +87,7 @@ turn.
 
 | Gate | The user is shown | The user is approving |
 |---|---|---|
-| G1 (before Phase 1) | the resolved URL, and the third-party send | sending the URL off this machine |
+| G1 (before Phase 1) | the resolved URL, the third-party send, and any scan folder already there | sending the URL off this machine |
 | G2 (before Phase 2) | the raw score and pass/fail counts | the triage and phase mapping |
 | G3 (before Phase 3) | the triage table, task count, plan path | the branch sync and writing `agent-ready-plan.md` |
 | G4 (before Phase 4) | the plan file and issue count | creating real GitHub issues |
@@ -116,6 +116,10 @@ turn.
 `.agent-ready/` is scratch — gitignore it, never commit it: the 22-check response dwarfs
 the digest later phases reason over and burns context budget if read wholesale.
 `agent-ready-plan.md` is the only deliverable, committed only on request.
+
+**Clean-up:** at every terminal outcome, stops and a failed scan included, delete the scratch
+this run wrote, per `references/final-report.md` → *Clean-up*. Read its first item before
+gate G1: an `.agent-ready/` that already exists is never overwritten or deleted without a yes.
 
 ## Phase 2 — Triage
 
@@ -187,8 +191,8 @@ script's exit code.
 
 ### Expected output
 
-Two artifacts and a tracker state: `.agent-ready/` scratch (never committed) and
-`agent-ready-plan.md`, the deliverable, in the grammar `/plan-to-issues` parses. Phase 4
+One artifact and a tracker state: `agent-ready-plan.md`, the deliverable, in the grammar
+`/plan-to-issues` parses; the `.agent-ready/` scratch is deleted when the run ends. Phase 4
 leaves one epic plus one issue per task (e.g. a 17-task plan, P0–P3, P4 deferred → epic
 #412 with 17 sub-issues).
 

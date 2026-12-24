@@ -26,6 +26,9 @@ Install (each default No):
   I2 npm i --no-save playwright into node_modules/ (package.json and the lockfile unchanged), then npx playwright install chromium into .verify/cache/ms-playwright (PLAYWRIGHT_BROWSERS_PATH) — no browser tool found; without it F3, F5 stay UNVERIFIED
 Pointer:
   P1 AGENTS.md +1 line: "- Before committing, follow `.agents/skills/verify/SKILL.md`"
+Delete (left by earlier runs, each default No):
+  D1 .verify/runs/: 4 run folders, 2.1M
+  D2 .verify/tmp/: 12 entries, 48M
 Ask: F8 "Export CSV" has no expected result in the repo. What should it produce?
 Reply: approve all · approve <IDs> · change … · stop
 ```
@@ -56,9 +59,27 @@ After each step, print a compact block: one `√` or `×` line per check, then `
 | 4 Write | `Sync done or skipped with reason`, `Only approved files written`, `Copies identical`, `No <…> placeholder left`, `Nothing outside the repo` |
 | 5 Stress test | `3 runs completed`, `Per-step comparison done`, `Flaky steps reported`, `Teardown after every run` |
 | 6 Pointer | `AGENTS.md exists`, `Approved`, `At most one line added` (or skipped, with the reason) |
-| 7 Report | `Files and statuses listed`, `Final Report printed` |
+| 7 Report | `.verify/tmp emptied`, `Files and statuses listed`, `Final Report printed` |
 
 A skipped optional step reports `— skipped` with the reason and `Result: PASS`.
+
+## Clean-up
+
+Run it after the last teardown, before the Final Report, at every end of a run that reached Step 4: a full run, a failed or declined install, a port conflict, a user stop. A run that stopped earlier created no `.verify/`: do nothing and never create one. A question waiting for the user is not an end.
+
+1. **Empty `.verify/tmp`**, and nothing else. It holds only temp files of the harness's own commands:
+
+   ```bash
+   V="$(git rev-parse --show-toplevel)/.verify"
+   [ -d "$V/tmp" ] && [ ! -L "$V" ] && find "$V/tmp" -mindepth 1 -delete
+   ```
+
+   When the plan listed entries that earlier runs left there and the user did not approve deleting them, skip this command and delete only the entries this run added, by name.
+2. **Keep the rest of `.verify/`:** `cache/` and `data/`, because the verify skill reuses them on every run; `runs/` and `logs/`, because they are the evidence for the report. Installs the user approved (`node_modules/`, `.venv/`) stay too: the verify skill needs them.
+3. **Report** what stays under `Evidence:` with its full path, its `du -sh` size and the reason.
+4. **Earlier runs:** Step 3 lists their `.verify/runs/` folders and `.verify/tmp` entries with sizes. Delete, by exact path, only the items the user approved; the others stay.
+
+If a deletion is denied or fails, do not try another way: report the path and size.
 
 ## Final Report
 
@@ -75,7 +96,7 @@ The four-line block that ends every run, stops included. It follows the Step 7 s
 ### Fill rules
 
 - `Result:` the status, the verify skill's path, the app type, the feature count, and the statuses across the runs.
-- `Evidence:` the sourced boot and ready commands, each run's duration, the log folder, and the sync line. Cite only commands that ran.
+- `Evidence:` the sourced boot and ready commands, each run's duration, the log folder, what stays in `.verify/` and its size (*Clean-up*), and the sync line. Cite only commands that ran.
 - `Uncertainty:` `UNVERIFIED` rows and why, flaky steps with their three results, stable failures, assumptions the user approved (a ready timeout, a missing lockfile), and paths outside the repo the app writes to.
 - `Decision:` what waits on the user (expected results to give, variables to set, fixes to approve, installs declined), or "No approval needed". Then the remaining action, such as reviewing and committing the new files.
 

@@ -3,7 +3,7 @@ name: verify-setup
 description: "Write a repo-local verify skill to boot and drive a web app, API or CLI end to end against a feature map, then stress-test it three times. Don't use for unit tests (test-coverage), exploratory testing (user-test) or CI (devops-pipeline)."
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -99,6 +99,7 @@ Print the plan in the format in `references/final-report.md` → *Plan*, then as
 - the mutating rows and the local or test setup they run against;
 - each install, as its own item, default No (*Rules* 4);
 - the optional AGENTS.md pointer (*Step 6*), as its own item;
+- run folders and temp files that earlier runs left under `.verify/`, with their sizes, each an item to delete, default No;
 - the *Repo Sync* it will run after approval (stash a dirty tree, `git pull --rebase` the current branch), or that it will be skipped and why (no `origin`).
 
 Only the user's reply to this plan approves it. An approval given before the plan was shown, a "do everything" in the request, or another agent's reply does not count. A question or change request is not an approval: answer or revise, then ask again. With no user to answer (a subagent, an unattended run), write and run nothing: print the plan and the drafts, and end `PARTIAL`.
@@ -138,7 +139,9 @@ Skip it when a line already points there. Never create AGENTS.md or CLAUDE.md fo
 
 ### Step 7: Report
 
-Summarize the files written, the feature count by status, the flaky steps, and what waits on the user. Do not commit, push or open a pull request unless the user asks. Close with the Final Report.
+First do the clean-up in `references/final-report.md` → *Clean-up*: it empties `.verify/tmp` and reports the path, size and reason for the rest of `.verify/`, which stays. Any stop after Step 4 began does it too.
+
+Then summarize the files written, the feature count by status, the flaky steps, and what waits on the user. Do not commit, push or open a pull request unless the user asks. Close with the Final Report.
 
 ## Final Report
 
@@ -152,7 +155,7 @@ Fill rules and examples: `references/final-report.md`. Expected output of a full
 
 ```text
 Result: COMPLETE. Wrote .claude/skills/verify/ (SKILL.md, feature-map.md, 9 features) and its copy in .agents/skills/verify/ for the web app; 3 runs agree: 8 PASS, 1 FAIL (F7 export button, all 3 runs).
-Evidence: boot `npm run dev` (package.json:7), ready on GET /health (src/server.ts:41); runs 1-3 took 41s, 39s, 40s; logs in .verify/runs/; sync: pulled main, already up to date.
+Evidence: boot `npm run dev` (package.json:7), ready on GET /health (src/server.ts:41); runs 1-3 took 41s, 39s, 40s; kept /work/notepad/.verify (212M): run logs in runs/, caches the verify skill reuses; .verify/tmp emptied; sync: pulled main, already up to date.
 Uncertainty: F7 fails in all 3 runs: a bug or a wrong expected result, not decided here.
 Decision: Check F7 (feature-map.md). Remaining action: review and commit the new files.
 ```
@@ -173,6 +176,7 @@ Decision: Check F7 (feature-map.md). Remaining action: review and commit the new
 - The feature map lists, per feature, how to reach it and the expected result, and the verify skill grades against it.
 - The harness ran three times, and every step whose result changed is reported with all three results.
 - AGENTS.md gained at most one line, only with approval.
+- `.verify/tmp` holds nothing this run added at the end, and the report gives `.verify/`'s path, size and why it stays.
 - The run closes with the Final Report.
 
 ## Step Completion Reports

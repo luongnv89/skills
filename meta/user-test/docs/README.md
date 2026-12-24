@@ -9,7 +9,7 @@
 
 > Launch an app, API or CLI, use every feature the way a real user would, log bugs, slowness and UX problems with evidence, fix the simple and medium ones with a verified rebuild, and get one report with a plan for the rest.
 
-Version: **1.1.0** · Author: Luong NGUYEN · License: MIT
+Version: **1.2.0** · Author: Luong NGUYEN · License: MIT
 
 ## Highlights
 
@@ -78,4 +78,4 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 ## Output
 
-A run dir `.user-test/<UTC stamp>/` in the project (excluded from git) holding `report.md`, `report.html`, `findings.json`, `features.json`, `run.json`, evidence files, logs and per-fix checkpoints. The final response opens with `Result: COMPLETE | PARTIAL | BLOCKED`, then lists evidence, what stayed untested, and the decision left to you: usually reviewing and committing the verified fixes.
+A run dir `.user-test/<UTC stamp>/` in the project (excluded from git) holding `report.md`, `report.html`, `findings.json`, `features.json`, `run.json`, evidence files, logs and per-fix checkpoints. The scratch folder `work/` is deleted when the run ends; the rest is kept and the final response gives its size. The final response opens with `Result: COMPLETE | PARTIAL | BLOCKED`, then lists evidence, what stayed untested, and the decision left to you: usually reviewing and committing the verified fixes.

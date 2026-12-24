@@ -2,7 +2,7 @@
 
 Load this file only as a worker's input slice. `UT` means `python3 <skill-dir>/scripts/user_test.py`.
 
-Contents: 1 Roles · 2 Mapping features · 3 Driving the app · 4 Testing an area · 5 Performance · 6 UX, UI and accessibility · 7 Evidence · 8 Side effects and test data · 9 Area file schema · 10 Severity rubric · 11 Verifying a fix
+Contents: 1 Roles · 2 Mapping features · 3 Driving the app · 4 Testing an area · 5 Performance · 6 UX, UI and accessibility · 7 Evidence · 8 Side effects and test data · 9 Area file schema · 10 Severity rubric · 11 Verifying a fix · 12 Edge cases · 13 Example run · 14 Clean-up
 
 ## 1. Roles
 
@@ -295,3 +295,22 @@ Run:    Local · focus checkout, search · fix mode on · driver Playwright scri
 Output: .user-test/20261020T101500Z/report.md and report.html
         Result: COMPLETE · 9 journeys: 7 pass, 2 fail · 3 fixed and verified, 3 open with a plan
 ```
+
+## 14. Clean-up (main agent)
+
+Run it at every end: after `report.html` is checked (Step 6.3), or as soon as the run stops earlier (a missing service or secret, an invalid map, the user stops it). Waiting for the user's answer is not an end.
+
+1. Run `UT app stop --run-dir <run_dir>`; it stops only processes this run started. Stop the services recorded in `run.json` with `docker compose stop <service>`, never `down`.
+2. Delete `<root>/.env` only if `run.json` has `created_env: true` and `cmp -s <root>/.env.example <root>/.env` exits 0. If the two differ, someone added a value: keep the file and say so.
+3. Delete `<run_dir>/work/` and nothing else in the run dir. First look for findings that cite it:
+
+   ```bash
+   run_dir="<run_dir>"
+   find "${run_dir:?}" -mindepth 1 -maxdepth 2 -name '*.json' ! -name run.json ! -path "$run_dir/work/*" -exec grep -lE "\"work/|${run_dir##*/}/work/" {} +
+   ```
+
+   No output: `rm -rf -- "${run_dir:?}/work"`. Any output: a finding needs a file in `work/`, so keep the folder and say which finding.
+4. The rest of the run dir stays: the reports link to `evidence/` and `checkpoints/`, and `logs/` explains failed checks. Give its full path, its `du -sh` size and that reason under `Evidence:`. If this run downloaded a browser, also name the folder the install printed and its size: it is Playwright's shared cache, so never delete it.
+5. List what earlier runs left with `find <root>/.user-test -mindepth 2 -maxdepth 2 -type d -name work ! -path "<run_dir>/*" -exec du -sh {} +`. Name those folders and sizes under `Decision:` and delete them only after the user says yes, never the reports beside them.
+
+If a deletion is denied or fails, do not try another way: report the path and size.

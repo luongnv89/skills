@@ -89,6 +89,8 @@ Step 8 invokes [`website-agent-readiness`](../../../skills/website-agent-readine
 
 ## Output
 
+The JSON files the agents pass to each other are deleted from your project when the run ends.
+
 - SEO & AI Bot Audit Report with Critical/Warning/Info findings
 - Prioritized improvement plan with implementation checklist
 - Applied fixes: meta tags, robots.txt, JSON-LD, sitemaps, optional llms.txt

@@ -10,9 +10,9 @@ Apply Apple's 150+ App Store Review Guidelines against the app profile to produc
 
 ## Workspace Artifacts
 
-- **Input**: `app-profile.json` created by the Project Explorer agent
+- **Input**: `<run_dir>/app-profile.json` created by the Project Explorer agent (`<run_dir>` is the temp folder the main conversation passes)
 - **Reference**: `../references/guidelines.md` — the complete 150+ guideline checklist
-- **Output**: `audit-results.json` — structured verdicts for each guideline
+- **Output**: `<run_dir>/audit-results.json` — structured verdicts for each guideline
 
 ## Phase 1: Review the App Profile
 

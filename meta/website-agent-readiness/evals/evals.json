@@ -89,7 +89,8 @@
         "Runs the dependency preflight before Phase 3 writes anything",
         "Stops before writing agent-ready-plan.md, not after",
         "Prints the install command, the asm bootstrap, and the verification command",
-        "Reports the phases already completed and closes with a Result: PARTIAL line per references/final-report.md"
+        "Reports the phases already completed and closes with a Result: PARTIAL line per references/final-report.md",
+        "Deletes the scan.json, fixes.md and triage.json it wrote in .agent-ready/ before the closing response, and says a later run scans again"
       ]
     },
     {

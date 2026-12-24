@@ -4,7 +4,7 @@ description: "Test an app, API or CLI like a real user: launch it, try every fea
 license: MIT
 effort: high
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   architecture: "orchestrator (explorer, then one tester per area in sequence, then fixer + fresh verifier per finding, then validated report)"
 ---
@@ -30,7 +30,7 @@ Terms used throughout:
 `UT` means `python3 <skill-dir>/scripts/user_test.py`. Each subcommand prints JSON. Exit 1 means a
 check failed, 2 bad input or a missing tool, 3 a conflict that needs the user; read the `error:`
 and `fix:` lines on stderr. Workers load `references/testing.md` and `references/fixing.md`; the
-main agent opens only `testing.md` §12–§13, because a long run's context budget is the scarce resource.
+main agent opens only `testing.md` §12–§14, because a long run's context budget is the scarce resource.
 
 ## When to Use
 
@@ -149,9 +149,9 @@ Bar: every candidate is fixed-verified, fix-failed and restored, or open; `check
 
 1. Write a plan for each open or fix-failed finding: `UT update --run-dir <run_dir> --finding <id> --json '{"plan": {"approach": "...", "effort": "S|M|L", "risk": "low|medium|high"}}'`.
 2. Run `UT collect --run-dir <run_dir>` (it also merges a launch finding), then `UT report --run-dir <run_dir>`. Fix every error `report` lists and run it again until it exits 0.
-   `report.md` is the record to read or paste into a PR; `report.html` adds filters and inline screenshots for runs with many findings. Both come from the same `findings.json`.
+   `report.md` is the record to read or paste into a PR; `report.html` adds filters and inline screenshots. Both come from `findings.json`.
 3. Open `report.html` with the driver. Apply one filter, then Reset. If you cannot, note the check as untested.
-4. Run `UT app stop --run-dir <run_dir>`; it stops only processes this run started. Stop the recorded services with `docker compose stop <service>`, never `down`. Delete `.env` if this run created it.
+4. Run `references/testing.md` → _14. Clean-up (main agent)_: stop what this run started, delete its `.env` and `work/`, report the run dir's size. Every earlier stop runs it too.
 
 Bar: `report` exited 0, both report files exist, `UT app status --run-dir <run_dir>` lists nothing running, and the final response's first line starts with `Result:`.
 

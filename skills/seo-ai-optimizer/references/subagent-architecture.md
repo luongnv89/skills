@@ -66,3 +66,12 @@ Website Project
 ```
 
 Each agent is self-contained, with clear responsibilities and structured outputs that can be reviewed independently.
+
+## Clean-up
+
+`seo-audit.json`, `seo-research-findings.json` and `seo-validation-report.json` only pass data between the agents. With `output-dir`, leave them: the orchestrator owns that folder. In `<project_root>`:
+
+1. **Before Phase 1**, record which of the three names already exist. They are the user's or an earlier run's: show each with its `du -sh` size and ask before overwriting it. Without a yes, keep it and run the audit in one conversation, which writes none of these files.
+2. **When the run ends**, right before the Final Report, delete exactly the ones this run wrote, by name with `rm --`, never a wildcard. This covers a declined plan, a refused diff, a failed step, an audit-only run and a user stop. A plan or diff still waiting for an answer is not an end: the next agents read these files.
+3. **Keep** every site file and any `.bak` copy the user accepted in Step 6: it is their backup.
+4. Name each kept older file or `.bak`, and any file that could not be deleted, under `Decision:` with its full path, `du -sh` size and the reason. Delete it only after the user says yes.
