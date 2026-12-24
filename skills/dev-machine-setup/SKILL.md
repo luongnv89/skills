@@ -1,11 +1,11 @@
 ---
 name: dev-machine-setup
-description: "Set up or tune any dev machine, fresh or drifted, on macOS, Linux, or Windows: report what's missing, install only that, then fix PATH, duplicate runtimes, and shell config. Don't use for Dockerfiles, CI images, or single package installs."
+description: "Set up or tune a dev machine, fresh or drifted, on macOS, Linux, or Windows: report what's missing, install only that, then fix PATH, duplicate runtimes, shell config, agent history. Don't use for Dockerfiles, CI images, or single package installs."
 license: MIT
 compatibility: "macOS, Linux (Debian/Ubuntu/Fedora/Arch), Windows (winget/PowerShell). Needs network and a package manager or permission to install one. Additive by default; anything that changes a working install needs an explicit per-item yes."
 effort: high
 metadata:
-  version: 0.11.2
+  version: 0.12.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -63,6 +63,7 @@ resuming; schema, reconcile and pause output: `references/session.md`.
 - "install my dev environment" (Node, Python, agents)
 - "optimize / clean up my dev setup", "my machine is a mess"
 - "I installed X but the command isn't found"
+- "make Claude Code, Codex and my other agents keep their history for 6 months" (`tune`)
 - Windows OEM bloat, trial antivirus, preinstalled games
 
 Don't use for: Dockerfiles, CI runners, or installing a single named package.

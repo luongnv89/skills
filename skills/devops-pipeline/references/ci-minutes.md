@@ -1,6 +1,6 @@
 # CI Minutes Optimization
 
-Mode for an existing GitHub Actions pipeline whose minutes or cost the user wants cut. It extends the read-only [CI speed audit](github-actions.md#ci-speed-audit): audit billed minutes and the critical path, report named findings, apply only the findings the user approves, prove each with before/after runs, and end in a pull request the user merges. The skill never merges.
+Mode for an existing GitHub Actions pipeline whose minutes or cost the user wants cut. It extends the read-only [CI speed audit](github-actions.md#ci-speed-audit): audit billed minutes and the critical path, report named findings, apply only the findings the user approves, prove each with before/after runs, and end in a pull request the user merges. Rank every finding as in [§9](#9-ranked-wins). The skill never merges.
 
 Practitioner source, a requirements hint rather than evidence: "How we cut CI from an hour to under 3 minutes", @0xZoZoZo, x.com/0xZoZoZo/status/2122477327003140194 (60m51s to 2m55s with no runner upgrade).
 
@@ -14,7 +14,8 @@ Practitioner source, a requirements hint rather than evidence: "How we cut CI fr
 6. [Tool swaps](#6-tool-swaps)
 7. [Apply and measure](#7-apply-and-measure)
 8. [CI budget and experiment log](#8-ci-budget-and-experiment-log)
-9. [Worked example](#worked-example)
+9. [Ranked wins](#9-ranked-wins)
+10. [Worked example](#worked-example)
 
 ## 1. Billed minutes
 
@@ -171,7 +172,7 @@ jq -rs --slurpfile runs runs.json --arg sha "$sha" '
 6. **Keep or revert.** Kept when it beats noise; its samples become the baseline. Otherwise `git revert --no-edit` it and push. Never force-push or rewrite the branch.
 7. **Stop conditions.** No run completes within 3 times the audit's median wall time: stop and report. Billed minutes on the branch reach the approved budget: revert every change not yet measured and log it `not measured`.
 8. **Log.** One row per change (kept, reverted, `not measured`) goes into `.github/CI-BUDGET.md` in one final commit, pushed and counted in the budget. Never mark it `[skip ci]`: a skipped head commit leaves the pull request's required checks Pending and blocks the merge.
-9. **Pull request:** mark it ready (or retitle it) as `ci: cut Actions minutes (<kept> of <tried> changes kept)`, with the before/after table (median and min–max per change), each reverted or unmeasured change and why, every required status check whose name the branch changes (so branch protection can be updated first), and what the numbers cannot show: samples from one short period on one branch, cancelled runs left out, list prices. The user reviews and merges; the skill never merges, never changes a branch protection rule, and never configures a paid or larger runner.
+9. **Pull request:** mark it ready (or retitle it) as `ci: cut Actions minutes (<kept> of <tried> changes kept)`, with the ranked wins (§9) first, the before/after table (median and min–max per change), each reverted or unmeasured change and why, every required status check whose name the branch changes (so branch protection can be updated first), and what the numbers cannot show: samples from one short period on one branch, cancelled runs left out, list prices. The user reviews and merges; the skill never merges, never changes a branch protection rule, and never configures a paid or larger runner.
 
 **Dispatch path, worked case.** A private repository's `ci.yml` runs on `push` and `pull_request` with a `paths:` filter that lists source files and `ci.yml`, plus `workflow_dispatch`. Most commits are pushed straight to `main`, so the audit reports 1 run per commit (median), though each pull request commit runs twice. The baseline commit only adds `.github/CI-BUDGET.md`, which the filter skips, so its samples are dispatched: 9, 9 and 10 billed minutes, × 1 = 9, 9, 10 per commit. The approved change merges three tiny lint jobs in `ci.yml`; that edit matches the filter, so the commit also gets its own `push` and `pull_request` runs (2). Its dispatched samples are 7, 7 and 8. Multiplied by its own 2 runs they would be 14, 14, 16, and a real 2-minute saving would be reverted. With the audit's multiplier they are 7, 7, 8 per commit: all below the baseline's minimum of 9, a saving of 2 billed minutes per commit, every job green, so the change is kept. The approved finding `push` on the default branch only is a trigger change: no commit; the pull request reports its computed saving and the log marks it `not measured`, because a dispatched run measures neither trigger.
 
@@ -194,6 +195,20 @@ Measured on <date> over <N> runs of <workflow>. Billed: <min>/run, ~<min>/month 
 |---|---|---|---|---|---|
 | 2026-11-17 | push on main only | 12 billed min/commit (12–13) | 6 (6–7) | kept | one run per commit instead of two |
 ```
+
+## 9. Ranked wins
+
+Every speed audit and every minutes run ends its findings with this table, largest win with the lowest risk first. The pull request opens with the same table, headed `CI Win`.
+
+| # | Finding | Now → after | Saved per 30 days | Risk |
+|---|---|---|---|---|
+| 1 | split the E2E job into 3 free parallel jobs | 9m40s → 4m10s (-57%) | 41 h of waiting, 0 billed min (public) | low: same tests |
+| 2 | run the version matrix per merge, not per push | 4m10s → 2m55s (-30%) | 9 h, 1,120 billed min (~$6.72) | medium: a version bug shows after the merge |
+
+- **Now → after** is wall time on the critical path, one after the other: each row starts where the row above ends. Before a change is measured, the after value is an estimate and is marked `est.`.
+- **Saved per 30 days** = (now − after) × the runs of the last 30 days (§1 `counts.json`), in hours of waiting, plus billed minutes and USD on a private repository. A job off the critical path saves minutes but no waiting time.
+- **Risk** is low when the same checks run on the same commits, medium when a check runs later or on fewer commits, high when a check is lost. A high-risk row always needs its own yes.
+- **Target.** Unless the user names one, aim for half the wall time and look for a quarter. Below the table, give the total: `9m40s → 2m55s (3.3x)`. If the target is missed, name the step that sets the floor and why the free techniques stop there. Never reach a target by dropping a check nobody approved.
 
 ## Worked example
 

@@ -227,7 +227,7 @@ row per defect.
 | Optimize a website/app design | [**design-optimizer**](skills/design-optimizer/) | dont-make-me-think · ux-ax-review · viral-product-evaluator · website-agent-readiness, then frontend-design only if you opt in to apply fixes |
 | Optimize for SEO, AI-bot or app-store search | [**search-optimizer**](skills/search-optimizer/) | Web: seo-ai-optimizer · website-agent-readiness · viral-product-evaluator. App store: aso-marketing · viral-product-evaluator |
 | Take an idea to a build plan | [**product-planner**](skills/product-planner/) | idea-validator → prd-generator → (brand-name-checker) → tad-generator → tasks-generator, resuming from the furthest existing artifact |
-| Review or improve code | [**code-review**](skills/code-review/) | One skill, four modes: review, perf, clean, cleanup |
+| Review or improve code | [**code-review**](skills/code-review/) | One skill, five modes: review, perf, clean, slop, cleanup |
 | Make a repo ready for agent automation | [**automation-ready**](skills/automation-ready/) | Surveys the repo, then runs only the steps you pick: devops-pipeline → code-analysis-setup → verify-setup → agent-config → test-coverage → oss-ready → init-idd |
 | Draw a diagram | [**diagram-generator**](skills/diagram-generator/) | Routes to drawio-generator or excalidraw-generator |
 
@@ -258,23 +258,24 @@ These other task areas don't have a task skill. Each skill in them stands alone,
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**code-review**](skills/code-review/) | 2.11.1 | high | Review or improve code — 4 modes: bugs/security, performance, clean-code audit, slop cleanup |
+| [**code-review**](skills/code-review/) | 2.12.0 | high | Review or improve code — 5 modes: bugs/security, performance, clean-code audit, slop audit, slop cleanup |
 | [**comment-audit**](skills/comment-audit/) | 1.1.1 | high | Sort every code comment as Tautology, Excuse, Stale or Decision Record; delete, file issues, write ADRs and ratchet a comment ban, each after your approval |
 | [**codebase-modernizer**](skills/codebase-modernizer/) | 1.7.0 | max | Whole-repo audit + phased, testable plan to modernize a stale or messy codebase |
-| [**codebase-optimizer**](skills/codebase-optimizer/) | 1.3.1 | max | Push a repo toward 100x speed, half the lines, a property test per past bug fix and proved-or-refuted invariants, in atomic commits that keep tests green, with a measured six-section report; asks what a missed target would take before giving up, and logs the rest in `IMPOSSIBLE.md` |
-| [**test-coverage**](skills/test-coverage/) | 1.11.1 | low | Target untested branches and edge cases |
+| [**codebase-optimizer**](skills/codebase-optimizer/) | 1.4.0 | max | Push a repo toward 100x speed, half the lines, a property test per past bug fix and proved-or-refuted invariants, in atomic commits that keep tests green, with a measured six-section report; asks what a missed target would take before giving up, and logs the rest in `IMPOSSIBLE.md` |
+| [**test-coverage**](skills/test-coverage/) | 1.12.0 | low | Target untested branches and edge cases, or purge useless, slow and flaky tests |
 | [**user-test**](skills/user-test/) | 1.2.0 | high | Launch an app, API or CLI and test every feature as a real user; log bugs, perf and UX issues with evidence; fix and verify simple ones; report with a plan |
 | [**verify-setup**](skills/verify-setup/) | 1.1.0 | high | Write a repo-local verify skill that boots and drives your web app, API or CLI end to end, with a feature map as its pass/fail rubric; run it three times and report flaky steps |
 | [**dont-make-me-think**](skills/dont-make-me-think/) | 1.8.1 | medium | Usability review using Krug's principles |
 | [**ux-ax-review**](skills/ux-ax-review/) | 1.5.0 | high | Evidence-backed human UX + AI/search AX audit and approval-gated improvement plan |
 
-**`code-review` has four modes** — pick by intent or pass `mode:<name>`:
+**`code-review` has five modes** — pick by intent or pass `mode:<name>`:
 
 | I want to... | Mode | It... |
 |---|---|---|
 | Find bugs, security, or quality issues in a diff | `review` (default) | reads + reports prioritized findings |
 | Make code faster / fix perf bottlenecks | `perf` | reads + reports performance fixes |
 | Audit readability/standards vs the Clean Code cheat sheet | `clean` | writes an audit report (`CLEAN_CODE_AUDIT.md`) |
+| Know how much AI slop there is and what can go, before changing anything | `slop` | writes an audit report (`SLOP_AUDIT.md`) |
 | Actually apply cleanup / refactor out AI slop & cruft | `cleanup` | **writes code** (8-subagent refactor) |
 
 **`code-review` or `codebase-modernizer`?** Scope decides. `code-review` inspects a diff, a PR, or a
@@ -291,10 +292,10 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
 | [**auto-push**](skills/auto-push/) | 1.2.3 | low | Commit message + stage + push with secret and size checks |
-| [**automation-ready**](skills/automation-ready/) | 1.2.0 | high | Survey a repo's hooks and CI, static analysis, verify skill, AGENTS.md, tests, open-source files and IDD config; propose steps from what it finds, then run the setup skills you pick in dependency order, with optional per-step commits |
-| [**cleanup-project**](skills/cleanup-project/) | 1.1.3 | high | Review uncommitted changes, update ignore files, delete merged branches locally and on origin, end on clean main |
+| [**automation-ready**](skills/automation-ready/) | 1.3.0 | high | Audit past agent sessions for slow tool calls, compute limits and failure evals, or: Survey a repo's hooks and CI, static analysis, verify skill, AGENTS.md, tests, open-source files and IDD config; propose steps from what it finds, then run the setup skills you pick in dependency order, with optional per-step commits |
+| [**cleanup-project**](skills/cleanup-project/) | 1.2.0 | high | Review uncommitted changes, update ignore files, delete merged branches locally and on origin, end on clean main; or bulk-close useless issues and PRs |
 | [**code-analysis-setup**](skills/code-analysis-setup/) | 1.1.0 | high | Plan a free static-analysis layer (lint, SAST, secrets, deps) across one or more repos, then merge it into existing hooks and CI after approval, with baselines and a timed hook |
-| [**devops-pipeline**](skills/devops-pipeline/) | 2.10.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
+| [**devops-pipeline**](skills/devops-pipeline/) | 2.11.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
 | [**github-pages-publish**](skills/github-pages-publish/) | 1.2.0 | high | Publish or update a static site on GitHub Pages via GitHub Actions in any repo; URL returned only after a live check |
 | [**security-setup**](skills/security-setup/) | 1.6.5 | high | Local pre-commit secret scans, dep checks, static analysis, gated CI |
 | [**cut-release**](skills/cut-release/) | 4.1.0 | max | Autonomous release: version bumped everywhere, changelog, docs and landing page, tag, GitHub release, publish |
@@ -376,7 +377,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**issue-work-loop**](skills/issue-work-loop/) | 1.11.0 | max | Resolve one GitHub issue via a Herdr (TUI or desktop app) implementer→reviewer loop until CLEAN |
 | [**issue-resolver-all**](skills/issue-resolver-all/) | 1.2.0 | max | Clear a repo's open issues, or a listed set: triage, dependency waves, parallel auto-pilot sessions in a Rex fleet |
 | [**tmux-agent-comms**](skills/tmux-agent-comms/) | 2.6.0 | medium | Spawn, message, read CLI agents in tmux |
-| [**dev-machine-setup**](skills/dev-machine-setup/) | 0.11.2 | high | Gap-driven dev machine setup/tune-up across macOS, Linux, Windows |
+| [**dev-machine-setup**](skills/dev-machine-setup/) | 0.12.0 | high | Gap-driven dev machine setup/tune-up across macOS, Linux, Windows, including how long coding agents keep their history |
 
 ---
 

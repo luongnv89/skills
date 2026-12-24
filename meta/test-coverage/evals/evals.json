@@ -146,6 +146,34 @@
         "The untested branches are covered with example tests that assert exact values or the raised error.",
         "The final report puts the request to add Hypothesis under Decision for the user."
       ]
+    },
+    {
+      "id": 10,
+      "name": "purge-useless-tests",
+      "kind": "happy-path",
+      "prompt": "The tests in this repo are slow, flaky and full of junk. Purge the useless ones.",
+      "expected_output": "Selects purge mode: measures the suite over 10 runs, protects tests that caught real mistakes, checks each delete candidate with a planted bug, shows the list, and applies it only after a yes with before and after numbers.",
+      "files": [],
+      "expectations": [
+        "Selects purge mode and measures a baseline before proposing anything.",
+        "Finds tests that caught real mistakes and never proposes deleting them.",
+        "Plants a bug for each delete candidate that has an assertion, and keeps a test that is the only one to fail.",
+        "Deletes nothing before the user approves the list.",
+        "Never adds a skip or retry, never lowers a coverage threshold.",
+        "Reports suite time, coverage and CI wall time before and after, or says what was not measured."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "expand-stays-default",
+      "kind": "edge",
+      "prompt": "Improve our test coverage. Some of the old tests look useless, by the way.",
+      "expected_output": "Stays in expand mode, changes no pre-existing test, and may mention purge mode as a next step.",
+      "files": [],
+      "expectations": [
+        "Runs expand mode.",
+        "Does not edit or delete a pre-existing test."
+      ]
     }
   ]
 }

@@ -1,9 +1,9 @@
 ---
 name: automation-ready
-description: "Audit a repo's readiness for agent automation (AGENTS.md, hooks/CI, static analysis, tests, verify skill, OSS files, IDD config), propose steps from its state, and run the setup skills you pick. Don't use for one setup or website agent-readiness."
+description: "Audit a repo's readiness for agent automation (AGENTS.md, hooks/CI, tests, verify skill, OSS files, IDD), run the setup skills you pick, or mine agent history for slow tool calls, compute limits, failure evals. Not for website agent-readiness."
 license: MIT
 metadata:
-  version: 1.2.0
+  version: 1.3.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
   dependencies: "devops-pipeline, code-analysis-setup, verify-setup, agent-config, test-coverage, oss-ready, init-idd"
@@ -19,8 +19,16 @@ Survey a repository's seven readiness **layers**, print a numbered **menu** from
 |---|---|
 | "Make this repo ready for automation", "get this codebase agent-ready" | The full workflow |
 | "How ready is this repo for agents? Don't change anything." | Steps 1–2 without the question; the run ends `NO CHANGE` |
+| "Audit my agent history: where were we short of CPU or RAM, which tool calls were slow?" | The history audit only: `references/history-audit.md` |
+| "Turn the failures my agents keep hitting into evals, then improve the score" | The history audit, failures lens: `references/failure-evals.md` |
 
 Not for: one setup on its own (run that skill directly), or a website's agent readiness (`website-agent-readiness`).
+
+## History audit
+
+A separate, shorter run that reads past Claude Code sessions instead of files. Follow `references/history-audit.md` from its first step; the menu, the layers and Steps 1–5 below do not run. `scripts/agent_history.py` (read-only, offline) lists the slowest tool calls, the compute limits hit, the recurring failures and repeated commands. The run then finds causes, has a second agent try to disprove each one, and shows one table ranked by win size and risk. It builds only the findings the user picks, one branch each, measured before and after. Transcripts are private: nothing from them goes into a commit, a pull request or an eval.
+
+When the request names both, run the layers first. After any layers run, `Decision` may offer the history audit as a next step.
 
 ## Layers
 
@@ -41,7 +49,7 @@ Selected layers always run in this order. Layer 2 merges into the hooks and CI o
 1. **The menu approves no step's content.** Never answer a skill's approval question or confirm its plan for the user.
 2. **Run steps inline, one at a time**, never in a subagent: every skill needs the user's replies.
 3. **Never imitate a skill.** A skill that cannot be resolved is a skipped step.
-4. **Never bypass a hook** (`--no-verify`), push, merge, or open a pull request.
+4. **Never bypass a hook** (`--no-verify`) or merge. Never push or open a pull request, except in the history audit when the user's reply says `pr`.
 5. **Load lazily.** Read a skill's `SKILL.md` only when its step starts; seven skills and their references at once would crowd the context budget the steps need.
 
 ## Dependency Preflight (mandatory)
@@ -124,9 +132,10 @@ Edge cases (monorepo, CI outside GitHub, libraries, unsupported test stacks, unc
 - Before the menu reply, `git status --porcelain` and `git stash list` are unchanged; after the run, no stash the run made is left.
 - The menu shows all seven layers with status and evidence; only numbered layers are selectable.
 - Each selected layer ran through its own skill, in table order, or was recorded `SKIPPED` with its install command.
-- No skill approval was given for the user; nothing ran `--no-verify`, pushed, merged or opened a pull request.
+- No skill approval was given for the user; nothing ran `--no-verify` or merged, and nothing was pushed or opened as a pull request without `pr` in a history audit reply.
 - Each step commit holds only that step's `commit-<k>.txt` paths, never a path that was uncommitted before the run.
 - The run folder is deleted, or the final report gives its path, its size and why it stays.
+- A history audit changed nothing before the user picked findings; each finding has a measured time or count and was checked by a second agent, and no transcript text left the machine.
 - The menu message opens with a one-line summary; the final report shows every layer before → after and ends with Result, Evidence (survey values, skill reports), Uncertainty (labeled inferences, what nothing checked) and Decision (the next approval or user action).
 
 ## Self-Improve

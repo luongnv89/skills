@@ -9,7 +9,7 @@
 
 > Get a repo to a clean foundation before the next feature: every uncommitted change decided, ignore files updated, merged branches gone locally and on the remote, and you back on an up-to-date `main`.
 
-Version: **1.1.3** · Author: Luong NGUYEN · License: MIT
+Version: **1.2.0** · Author: Luong NGUYEN · License: MIT
 
 ## Highlights
 
@@ -18,6 +18,7 @@ Version: **1.1.3** · Author: Luong NGUYEN · License: MIT
 - Detects merged branches three ways: ancestry, patch equivalence (including multi-commit squash merges), and a merged PR whose head matches the branch tip.
 - Deletes merged branches locally and on `origin` after one confirmation of the full table. Protected branches are never touched.
 - Runs the whole flow, one phase, a read-only report, or a single-branch drill-down (Delete / Archive / Open PR / Keep).
+- Closes useless GitHub issues and pull requests in bulk (`backlog` scope): every open item is checked against the current code, you see totals, 20 examples and 3 sample comments first, and each item is rechecked for new activity right before it closes.
 
 ## When to Use
 
@@ -27,6 +28,7 @@ Version: **1.1.3** · Author: Luong NGUYEN · License: MIT
 | "Delete the branches that are already merged, local and remote." | Build the evidence table, confirm once, delete |
 | "My working tree is a mess, help me get back to main." | Walk each change with you (commit, keep on disk + ignore, stash, leave, or discard), then switch and pull |
 | "Is `spike/llm-cache` worth keeping?" | Drill into that one branch and offer Delete / Archive / Open PR / Keep |
+| "Too many open issues and PRs. Close what nobody needs." | Review every item, show the plan, close after your yes |
 | "Which branches are merged? Don't touch anything." | Show the evidence table and the unmerged list, change nothing |
 
 ## When not to use

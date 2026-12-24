@@ -7,15 +7,15 @@
 
 # Code Review
 
-> One skill for reviewing and improving code — four modes behind a single entry point. It infers
-> the mode from your request, or you pass an explicit `mode:`. Three modes are read-only; one
+> One skill for reviewing and improving code — five modes behind a single entry point. It infers
+> the mode from your request, or you pass an explicit `mode:`. Four modes are read-only; one
 > (`cleanup`) writes code and only runs when you ask for it.
 
 ## Highlights
 
-- Four modes behind one entry point: bug/security review, performance, clean-code audit, slop cleanup
+- Five modes behind one entry point: bug/security review, performance, clean-code audit, slop audit, slop cleanup
 - Explicit `mode:` override, or the mode is inferred from your wording; ambiguous asks get a question
-- Three modes never touch source files; `cleanup` runs only on explicit request and confirms first
+- Four modes never touch source files; `cleanup` runs only on explicit request and confirms first
 - Every run ends with a result, the evidence behind it, what was not verified, and the next decision
 
 ## Modes
@@ -25,6 +25,7 @@
 | **review** (default) | find bugs, security holes, quality issues in a diff/PR | read-only | prioritized findings report |
 | **perf** | make code faster — bottlenecks, leaks, algorithmic waste | read-only | performance findings report |
 | **clean** | audit readability/standards vs the bbv Clean Code cheat sheet | read-only | `CLEAN_CODE_AUDIT.md` |
+| **slop** | know how much AI slop there is and what can go, before anything changes | read-only | `SLOP_AUDIT.md` |
 | **cleanup** | actually refactor out AI slop, dead code, duplication, cruft | **writes code** | modified source files |
 
 ## When to Use
@@ -34,6 +35,7 @@
 | "Review this PR", "find bugs", "any security issues?" | review |
 | "This is slow", "optimize this", "find the bottleneck" | perf |
 | "Clean-code audit", "clean code review", "check this against clean code" | clean |
+| "Slop audit", "how much of this is junk?" | slop |
 | "Clean up the codebase", "remove the AI slop and dead code" | cleanup |
 | "code-review mode:perf" (explicit override) | perf |
 | "Review and optimize this" (two modes) | asks which mode to use |
@@ -46,10 +48,12 @@ graph TD
     M -->|review| R["Bug/security/quality review -> report"]
     M -->|perf| P["Performance analysis -> report"]
     M -->|clean| C["Clean Code audit -> CLEAN_CODE_AUDIT.md"]
+    M -->|slop| L["Slop audit -> SLOP_AUDIT.md"]
     M -->|cleanup| U["Refactor out slop -> writes code (opt-in)"]
     R --> S["Result, evidence, uncertainty, decision"]
     P --> S
     C --> S
+    L --> S
     U --> S
     style A fill:#4CAF50,color:#fff
     style U fill:#FF5722,color:#fff

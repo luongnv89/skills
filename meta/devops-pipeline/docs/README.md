@@ -22,6 +22,7 @@
 - Audit an existing pipeline's speed from real runs: queue wait, setup, and work per job, cache scope, and the slowest job
 - Cache container image builds: a Dockerfile order that keeps the dependency install cached when only source changes, a `.dockerignore`, and a free GitHub Actions build cache (`cache-from` / `cache-to type=gha`); the speed audit flags a layout that reinstalls dependencies on every change
 - Never generate test retries: existing retry config (pytest `--reruns`, `jest.retryTimes`, Vitest `retry`, Playwright `retries`) is an audit finding fixed by root-causing the flaky test or deleting it with a written reason, and removed only once the user approves that finding
+- Rank every CI win: now → after, time and cost saved per 30 days, and risk, with the largest low-risk win first
 - Cut Actions minutes: billed minutes per runner OS with a monthly estimate, the step-level critical path, and named findings the user approves one by one, each measured before and after on a branch and kept only when it beats noise, ending in a pull request the user merges
 
 ## When to Use

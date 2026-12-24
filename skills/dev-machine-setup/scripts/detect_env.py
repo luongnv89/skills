@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,9 @@ import sys
 # computed from the machine.
 NODE_MIN_MAJOR = 22  # oldest Node LTS still receiving security fixes
 PYTHON_MIN_MINOR = 11  # oldest CPython 3.x still receiving security fixes
+
+# How long agent sessions should stay on disk, so later audits have something to read.
+HISTORY_MIN_DAYS = 180
 
 BASELINE_UNIX = ("git", "node", "npm", "python3", "uv", "zsh", "starship")
 BASELINE_WINDOWS = ("git", "node", "npm", "python3", "uv")
@@ -218,6 +222,82 @@ def externally_managed() -> bool:
     )
 
 
+def _read_json(path: str) -> dict | None:
+    """{} when the file is absent, None when it is there but cannot be read or parsed."""
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _days(age: object) -> float | None:
+    """Gemini CLI retention age in days: '24h', '30d', '1w', '6m'."""
+    match = re.fullmatch(r"(\d+)([hdwm])", age) if isinstance(age, str) else None
+    if not match:
+        return None
+    return int(match.group(1)) * {"h": 1 / 24, "d": 1, "w": 7, "m": 30}[match.group(2)]
+
+
+def claude_history_days(config_dir: str) -> float | None:
+    """Days Claude Code keeps transcripts under this config directory; None when unknown."""
+    settings = _read_json(os.path.join(config_dir, "settings.json"))
+    if settings is None:
+        return None
+    days = settings.get("cleanupPeriodDays", 30)
+    return days if isinstance(days, (int, float)) and not isinstance(days, bool) else None
+
+
+def codex_history_off(config_dir: str) -> bool:
+    """True when config.toml has persistence = "none" under [history]. No tomllib before Python 3.11."""
+    try:
+        with open(os.path.join(config_dir, "config.toml"), encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, ValueError):
+        return False
+    section = re.search(r"^\s*\[history\]\s*(?:#.*)?$(.*?)(?=^\s*\[|\Z)", text, re.M | re.S)
+    return bool(section and re.search(r"^\s*persistence\s*=\s*[\"']none[\"']", section.group(1), re.M))
+
+
+def gemini_history_days(config_dir: str) -> float | None:
+    """Days Gemini CLI keeps chats; infinite when its cleanup is off, None when unknown."""
+    settings = _read_json(os.path.join(config_dir, "settings.json"))
+    if settings is None:
+        return None
+    general = settings.get("general")
+    retention = general.get("sessionRetention") if isinstance(general, dict) else None
+    retention = retention if isinstance(retention, dict) else {}
+    if retention.get("enabled") is False:
+        return float("inf")
+    return _days(retention.get("maxAge", "30d"))
+
+
+def history_findings() -> list[dict[str, str]]:
+    """Agent CLIs that delete or never write their session history. Reads settings only."""
+    out: list[dict[str, str]] = []
+    claude = os.environ.get("CLAUDE_CONFIG_DIR") or _home(".claude")
+    if os.path.isdir(claude):
+        days = claude_history_days(claude)
+        if days is not None and days < HISTORY_MIN_DAYS:
+            out.append(find("claude-history-short", "medium", "agents",
+                            f"Claude Code deletes session transcripts after {days:g} days ({claude}); "
+                            f"{HISTORY_MIN_DAYS} or more keeps them available for later audits."))
+    codex = os.environ.get("CODEX_HOME") or _home(".codex")
+    if os.path.isdir(codex) and codex_history_off(codex):
+        out.append(find("codex-history-off", "medium", "agents",
+                        f"Codex writes no history ([history] persistence = \"none\" in {codex}/config.toml)."))
+    gemini = _home(".gemini")
+    if os.path.isdir(gemini):
+        days = gemini_history_days(gemini)
+        if days is not None and days < HISTORY_MIN_DAYS:
+            out.append(find("gemini-history-short", "medium", "agents",
+                            f"Gemini CLI deletes chats after {days:g} days; {HISTORY_MIN_DAYS} or more keeps them."))
+    return out
+
+
 def find(fid: str, severity: str, area: str, detail: str) -> dict[str, str]:
     return {
         "id": fid,
@@ -313,6 +393,8 @@ def findings(os_name: str, arch: str, tools: dict[str, str | None], mgrs: list[s
     if os_name != "windows" and getattr(os, "geteuid", lambda: 0)() != 0 and not shutil.which("sudo"):
         out.append(find("no-sudo", "medium", "packaging",
                         "Not root and sudo is absent; system-wide installs will fail."))
+
+    out.extend(history_findings())
 
     order = {"high": 0, "medium": 1, "low": 2}
     out.sort(key=lambda f: order.get(f["severity"], 3))

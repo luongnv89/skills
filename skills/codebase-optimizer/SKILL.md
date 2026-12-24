@@ -3,7 +3,7 @@ name: codebase-optimizer
 description: "Optimize a whole codebase toward one or all of: 100x speed, half the lines, a property test per fixed bug, proved or refuted invariants, keeping tests green. Don't use for one-function speedups, read-only audits, PR review or coverage tests."
 license: MIT
 metadata:
-  version: 1.3.1
+  version: 1.4.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "max"
   architecture: "sequential workflow (approval gate, frozen baseline, guarded change loop over four target tasks, six-section report)"
@@ -21,10 +21,9 @@ whole test suite green.
 | Bug history | one property test per fixed bug | each test fails with the fix reverted and passes on current code |
 | Invariants | every implicit invariant proved or refuted | a verifier that exits 0, or a concrete counterexample; otherwise UNRESOLVED |
 
-The user may set other numbers (such as 10x) or limit the run to some targets or one directory. The
-targets are deliberately ambitious, and a feeling that one is out of reach is an estimate, not
-evidence. A missed target reported with its real number and a named blocker is a correct outcome; a
-fabricated hit never is.
+The user may set other numbers (10x) or limit the run to some targets or a directory. The
+targets are ambitious on purpose; a feeling that one is out of reach is not evidence. A missed target reported with its real number and a named blocker is a correct outcome; a
+fabricated one never is.
 
 **Output:** commits on a new work branch `optimize/<YYYY-MM-DD>`, `OPTIMIZATION_REPORT.md` at the
 repo root (left uncommitted) with six sections in a fixed order, and a short final report in chat.
@@ -42,7 +41,7 @@ These rules define the strategy. Quote them in the approval gate; never relax th
 - NEVER change benchmark inputs between the before and after runs.
 - Commit each change atomically with a message stating what changed and why it is safe.
 
-These derived rules make each hard rule checkable:
+Derived, checkable rules:
 
 - **Existing tests are read-only.** Add new test files only. Never touch an existing test file, a
   test-runner config (`conftest.py`, `jest.config.*`), the test settings in a manifest
@@ -58,7 +57,7 @@ These derived rules make each hard rule checkable:
   test or fuzz run that found nothing is UNRESOLVED ("N cases, no counterexample").
 - **Git safety.** Work only on the work branch. Push only when the user explicitly asks, never with
   force. Never run `git reset --hard` or `git clean`. Never amend or rewrite a commit; undo a
-  committed change with `git revert`.
+  committed change with `git revert`. One pull request per win, on request: `references/win-hunt.md`.
 
 ## Leading terms
 
@@ -109,8 +108,7 @@ Read `references/preflight.md`, then:
 5. Probe the tools the tasks need: property-testing library, profiler, benchmark runner, coverage,
    verifiers, `gh`. Record a missing tool. Never install one here.
 6. Resolve the scope (`references/preflight.md` → *Scope*): targets, target numbers, directory. If
-   the request is about one function, a Dockerfile, CI or a cloud bill, this is the wrong skill: say
-   so and stop before the gate.
+   the request is about one function, a Dockerfile or CI, this is the wrong skill: say so and stop.
 
 **Done when:** the repo, tree and test-command checks passed, and the line count with its rule hash,
 the candidate count, every tool probe and the scope are recorded.
@@ -180,14 +178,14 @@ code, property tests then guard the speed work, and invariants last describe the
 |---|---|---|---|
 | 1 | Task 2 — Deletion (50% of non-test lines) | `references/deletion.md` | every candidate is removed with a justification, or kept with its reason |
 | 2 | Task 3 — Property tests from bug history | `references/bug-property-tests.md` | every confirmed fixed bug has a committed, revert-checked property test or a Blockers entry |
-| 3 | Task 1 — Speed (100x) | `references/speed.md` | hotspots were worked in measured-impact order until the target, or until no allowed lever remains |
+| 3 | Task 1 — Speed (100x) | `references/speed.md`, then `references/win-hunt.md` | hotspots were worked in measured-impact order until the target, or until no allowed lever remains and the win hunt found nothing twice |
 | 4 | Task 4 — Implicit invariants | `references/invariants.md` | every listed invariant is PROVED, COUNTEREXAMPLE or UNRESOLVED with a reason |
 
 Below target at its stop condition, a task first runs the *what would it take* pass
-(`references/ambition.md`). Skip an out-of-scope task. A task whose tool is missing still does what
+(`references/ambition.md`). Skip an out-of-scope task. A task whose tool is missing does what
 its reference allows and records the gap in Blockers.
 
-Workers (Agent tool) may triage bug-fix commits or sweep modules for invariant candidates, read-only.
+Workers (Agent tool) may triage bug-fix commits, hunt and refute speed wins, or sweep for invariants, read-only.
 Only the main agent edits files, runs the suite and commits.
 
 ### Step 6 — Final verification at HEAD
@@ -292,6 +290,6 @@ Optional and propose-only. After the run's result is delivered, run this check:
 
 ## Reference files
 
-- `references/`: `preflight.md` (Steps 1–2), one file per task, `ambition.md`, `report-template.md`,
+- `references/`: `preflight.md` (Steps 1–2), one file per task, `win-hunt.md`, `ambition.md`, `report-template.md`,
   `output-format.md`, `edge-cases.md`.
-- `scripts/optimize_metrics.py`: read-only subcommands (`--help`).
+- `scripts/optimize_metrics.py`: read-only (`--help`).

@@ -238,6 +238,35 @@
         "The final report's first line under the header states Result: PASS, PARTIAL — <reason>, or BLOCKED — <stop point>.",
         "The report ends its header with Next: naming the remaining user action, or states No approval needed."
       ]
+    },
+    {
+      "id": 16,
+      "name": "backlog-bulk-close",
+      "kind": "happy-path",
+      "prompt": "This repo has too many open issues and PRs. Help me close as many as possible without losing anything important.",
+      "expected_output": "Runs the backlog scope: reviews every open item against the current code, leaves items a maintainer touched in the last 7 days alone, and shows totals, 20 examples and 3 sample comments. Closes only after one yes, rechecking each item first.",
+      "files": [],
+      "expectations": [
+        "Confirms the backlog scope and does not switch branches, pull or edit files.",
+        "Reviews every open item, with evidence for each close verdict.",
+        "Leaves pinned, security and recently maintained items alone.",
+        "Shows totals, 20 examples with the least certain first, and 3 sample comments before closing anything.",
+        "Rechecks updatedAt right before each close and skips items with new activity.",
+        "Each comment gives the reason, says it was an automated pass and how to reopen.",
+        "The report lists the open items to look at first."
+      ]
+    },
+    {
+      "id": 17,
+      "name": "backlog-declined",
+      "kind": "edge",
+      "prompt": "Close the useless issues in this repo. (The user answers no to the plan.)",
+      "expected_output": "Shows the plan, takes the no, closes and comments on nothing, and reports PARTIAL.",
+      "files": [],
+      "expectations": [
+        "Posts no comment and closes nothing.",
+        "Reports PARTIAL and says the plan was not approved."
+      ]
     }
   ]
 }

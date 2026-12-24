@@ -19,6 +19,8 @@ deploys ships in the skill's own `assets/`.
 - Reports what is present, missing and misconfigured before it changes anything
 - Installs only what is missing; never reinstalls or upgrades a working tool as a side effect
 - Every change that touches a working install gets its own yes, with rc files backed up first
+- Finds coding agents that delete their session history early (Claude Code and Gemini CLI: 30 days by default) or
+  never write it (Codex), and raises it to 180 days on your yes
 - Pauses and resumes from a session file, re-probing the machine before trusting what was recorded
 
 ## When to Use
@@ -28,6 +30,7 @@ deploys ships in the skill's own `assets/`.
 | "Set up this new laptop for development" | Run `setup` mode: gap report, fill every missing baseline tool and requested agent CLI, then optimize |
 | "My dev setup is a mess, verify what's missing and optimize it" | Run `setup` mode (the request mentions missing pieces), then fix findings |
 | "Don't install anything, just fix what's there" | Run `tune` mode: findings only, nothing new installed |
+| "Make all my coding agents keep 6 months of history" | Run `tune` mode: show what each agent keeps, then change it with a backup and a yes per agent |
 | "I installed Claude Code but `claude` isn't found" | Diagnose the PATH finding and propose the fix instead of reinstalling |
 | "Fresh Windows laptop, remove the OEM junk first" | Inventory OEM bloat and remove it one confirmed package at a time |
 

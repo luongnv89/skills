@@ -16,7 +16,8 @@
 - Adapt to any testing framework (Jest, Vitest, pytest, Go, Rust)
 - Write deterministic, isolated tests: no network, real database, wall clock, unseeded randomness, or `sleep()`, and every test asserts on behavior, not just executed lines
 - Rerun the new tests on their own to catch flaky ones. A test that exposes a suspected bug is reported to you, never weakened to pass
-- Leave your existing tests alone: it never edits, skips, retries or deletes a test that was there before, and never adds a retry or rerun marker to make a test pass
+- Purge mode, only when you ask: measure the suite over 10 runs, protect the tests that caught real mistakes, check each delete with a planted bug, and remove only what you approved
+- Otherwise leave your existing tests alone: it never edits, skips, retries or deletes a test that was there before, and never adds a retry or rerun marker to make a test pass
 - Never mocks a whole module (`vi.mock`, `jest.mock`): code reachable only that way is reported as an untested gap instead, so JavaScript coverage gains can be smaller
 - Create feature branch automatically before adding tests
 - Delete the coverage files the run created (`coverage.out`, `.coverage`, `coverage/`) when it ends; coverage files you already had are kept
@@ -29,6 +30,7 @@
 | "Increase test coverage" | Find gaps and write new tests |
 | "Add more tests" | Target untested branches and edges |
 | "Cover edge cases" | Write tests for boundaries and errors |
+| "Purge the useless, slow and flaky tests" | Run purge mode and report time and coverage before and after |
 | "Improve test coverage" | Measurably increase coverage metrics |
 
 ## How It Works

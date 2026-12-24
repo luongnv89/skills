@@ -30,7 +30,9 @@
   the missing checks before retrying. It watches each task's revert rate and slows down when checks
   can't keep up. What it still couldn't do goes into `IMPOSSIBLE.md` for the next run (after Addy
   Osmani's "Your Ambition is your Agent's Bottleneck").
-
+- Hunts for wins the profile can't show (repeated database trips, large payloads, jobs nobody needs). A
+  second worker tries to disprove each one, and the hunt stops after two empty rounds. On request, each
+  win gets its own pull request, never merged for you.
 - Cleans up after itself. When a run ends, its builds, worktrees and benchmark output in
   `~/.cache/codebase-optimizer/` are deleted and only small records (ledger, line counts, timings)
   stay. The approval gate also lists older runs left idle for 7 days and sweeps them after your "go".
@@ -41,6 +43,7 @@
 |---|---|
 | "Optimize this codebase: 100x faster, 50% fewer lines, property tests for every past bug, prove the invariants" | run all four tasks and write the six-section report |
 | "Make this 100x faster without changing what it prints" | profile, optimize hotspots in measured order, verify against golden outputs |
+| "Find the hidden 10x win and open one PR per win" | run the speed task with the win hunt, then open one ranked pull request per win |
 | "Delete half the codebase without breaking anything" | remove dead, duplicated and commented-out code, each removal justified |
 | "Turn every bug we've ever fixed into a property test" | mine the history, write and revert-check one property test per fixed bug |
 | "Find all implicit invariants and prove them or find counterexamples" | sweep for invariants, search for counterexamples, prove with an installed verifier |

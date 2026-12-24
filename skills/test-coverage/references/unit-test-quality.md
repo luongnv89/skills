@@ -162,6 +162,8 @@ Each of these raises coverage without catching a bug. Delete or rewrite a new te
 | Mock-only | Every collaborator mocked, and the only assertion is that a mock was called | Assert on the returned value or resulting state; keep call assertions for a faked external boundary |
 | Assertion-free | Runs the code and passes when nothing throws, or asserts only "not null" | Assert the exact value, error type, or effect |
 | Duplicate | Same input and assertion as an existing test | Drop it, or pick an input from an untested partition or boundary |
+| Restates the type checker | Asserts that a typed function returns its declared type | Drop it; assert the value |
+| Ghost | Checks that a removed feature is still gone | Drop it |
 | Private access | Calls a private method or reads a private field | Reach the branch through the public interface |
 
 Coverage is a signal, not a target. A line executed by a test with no meaningful assertion counts as covered but is still untested, and 100% coverage with weak assertions proves nothing.

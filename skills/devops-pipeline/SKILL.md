@@ -3,16 +3,16 @@ name: devops-pipeline
 description: "Configure pre-commit hooks and lean GitHub Actions for shift-left QA. Use when adding, auditing, speeding up CI/CD or Dockerfile builds, or cutting Actions minutes or cost: max local checks, free CI. Skip for Terraform/K8s, deploys, non-GitHub CI."
 license: MIT
 metadata:
-  version: 2.10.0
+  version: 2.11.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---
 
 # DevOps Pipeline
 
-Implement DevOps quality gates adapted to the project, **shift-left**: run as many checks as possible locally via pre-commit, so feedback is fast and CI is a safety net, not the primary gate.
+Implement quality gates adapted to the project, **shift-left**: run as many checks as possible locally via pre-commit, so CI is a safety net, not the primary gate.
 
-**Core principle**: if a check can run on a developer's machine, it runs there. GitHub Actions runs only what a laptop genuinely cannot — matrix version testing, CI-only scans, deployment, the coverage summary — plus one cheap job proving the hooks were not bypassed. Speed comes only from free techniques.
+**Core principle**: if a check can run on a developer's machine, it runs there. GitHub Actions runs only what a laptop cannot, plus one cheap job proving the hooks were not bypassed. Speed comes only from free techniques.
 
 ## Check Routing Table
 
@@ -49,11 +49,11 @@ This skill writes config into someone else's repository and installs git hooks:
   3. Show the user the diff between `<file>.bak` and the merged content.
   4. If the user confirms, write the merged file. If the user declines, leave the original file unchanged and record the merge as declined.
   5. Keep `<file>.bak` until the user confirms the written result.
-- **Show every new file as a diff before writing it.**
+- **Show each new file as a diff first.**
 - **Validate and dry-run before installing hooks**, in Step 2's order, so findings surface without blocking any commit.
 - **Check for an existing git hook before installing.** `pre-commit install` moves a foreign hook to `<hook>.legacy` and runs it in migration mode. Never pass `-f`/`--overwrite`, which deletes it silently; deleting it needs the user's explicit confirmation.
 - **Never run `git commit --no-verify` or `git push --no-verify` on the user's behalf**, except `security-setup`'s recorded-override commit. A failing hook is a finding to report, not an obstacle to route around.
-- **Surface failures, never suppress them.** Do not add a hook id to `SKIP` or lower a coverage threshold to turn a run green or make it faster, nor relax a lint rule or delete or skip a test without the user's approval of that named finding; a blanket "delete the slow tests" or "make it green" approves nothing. Report the failure and let the user decide.
+- **Surface failures, never suppress them.** Do not add a hook id to `SKIP` or lower a coverage threshold to turn a run green or make it faster, nor relax a lint rule or delete or skip a test without the user's approval of that named finding; a blanket "delete the slow tests" or "make it green" approves nothing. Let the user decide.
 - **No test retries.** Generated config never reruns a failing test (pytest `--reruns`, `jest.retryTimes`, Vitest `retry`, Playwright `retries`). Existing retry config is a named audit finding, removed only after that finding's approval.
 - **Never configure anything paid**: no third-party or larger runners, no sharding on a private repo, no Actions cache above the free 10 GB, no paid or third-party service such as Codecov; coverage goes to the job summary.
 - **Never merge.** Committed changes end in a pull request the user merges; measurement runs are budgeted and approved before any push.
@@ -127,11 +127,11 @@ CI runs exactly four kinds of thing:
 
 #### CI Speed Audit (existing pipelines)
 
-Run it before changing an existing workflow, or alone when the user asks why CI is slow. It is read-only and runs no hooks; follow [references/github-actions.md](references/github-actions.md#ci-speed-audit). Done when each job's queue/setup/work split comes from real runs, or the report says why none were measured, and the retry and Dockerfile checks ran.
+Run it before changing an existing workflow, or alone when the user asks why CI is slow. Rank its findings by size of win and risk ([ranked wins](references/ci-minutes.md#9-ranked-wins)). It is read-only and runs no hooks; follow [references/github-actions.md](references/github-actions.md#ci-speed-audit). Done when each job's queue/setup/work split comes from real runs, or the report says why none were measured, and the retry and Dockerfile checks ran.
 
 #### CI Minutes Optimization (existing pipelines)
 
-When the user wants Actions minutes or cost cut, follow [references/ci-minutes.md](references/ci-minutes.md): audit billed minutes per runner OS and the critical path, then report named findings. Apply only approved findings, on a branch, one atomic commit each, measured before and after; keep a change only when it beats noise with all jobs green, else revert it and log it in `.github/CI-BUDGET.md`. It ends in a pull request.
+When the user wants Actions minutes or cost cut, follow [references/ci-minutes.md](references/ci-minutes.md): audit billed minutes per runner OS and the critical path, then report named findings. Apply only approved findings, on a branch, one atomic commit each, measured before and after; keep a change only when it beats noise with all jobs green, else revert it and log it in `.github/CI-BUDGET.md`. It ends in a pull request that opens with the ranked wins.
 
 ### 4. Verify Pipeline
 
@@ -183,14 +183,13 @@ A run passes when **all** of the following are true:
 
 ## Edge Cases
 
-- **Pre-commit not installed**: Show the install command and stop; do not install it or write anything.
+- **Pre-commit not installed**: Show the install command and stop; write nothing.
 - **Monorepo with multiple languages**: One config with per-language sections and `files:` filters. Local `language: system` entries must also target the package dir (`npm --prefix frontend`, `pytest backend/tests`): `files:` does not change cwd.
-- **No `origin` remote**: Stop and ask the user whether a local-only setup with no repo sync is acceptable; do not proceed automatically.
+- **No `origin` remote**: Stop and ask whether a local-only setup with no repo sync is acceptable.
 - **Tests take >60 seconds**: Select affected tests on `pre-push` (default-branch full run as backstop) or demote to the next lane; record the measured time in a hook comment.
-- **User asks for a faster paid runner**: Decline and offer step 3's free techniques, starting with the audit.
-- **Audit without `gh` auth or run history**: Review the workflow statically; say under `Uncertainty:` that no runs were measured.
-- **Team bypasses hooks with `--no-verify`**: Local gates cannot stop this. Keep the CI bypass guard, and report the bypass rate rather than adding more hooks.
-- **Windows-only repo**: Substitute PowerShell-compatible hook entries and flag any Unix-specific commands.
+- **User asks for a paid runner**: Decline and offer the audit and step 3's free techniques.
+- **Team bypasses hooks with `--no-verify`**: Keep the CI bypass guard and report the bypass rate.
+- **Windows-only repo**: Use PowerShell hook entries; flag Unix-only commands.
 
 ## Step Completion Reports
 
@@ -230,7 +229,7 @@ Optional and propose-only. After the run's result is delivered, run this check:
 - [references/precommit-configs.md](references/precommit-configs.md) — hook configs and fast tools per language
 - [references/github-actions.md](references/github-actions.md) — workflow templates, CI speed audit
 - [references/cli-e2e.md](references/cli-e2e.md) — CLI E2E script and hook
-- [references/ci-minutes.md](references/ci-minutes.md) — billed minutes, measured cuts
+- [references/ci-minutes.md](references/ci-minutes.md) — billed minutes, measured cuts, ranked wins
 - [references/docker-builds.md](references/docker-builds.md) — Dockerfile layer caching
 - [references/final-report.md](references/final-report.md) — report shape, step-report checks
 - [references/cleanup.md](references/cleanup.md) — scratch, worktree, test images
