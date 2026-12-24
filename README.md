@@ -215,6 +215,22 @@ Use:
 npx skills@1.7.0 add https://github.com/luongnv89/skills --skill <name>
 ```
 
+### Find by Situation
+
+Not sure what you need? Pick the moves that fit where your project is, in this order. [**Which skill, when**](docs/which-skill.md) explains the method, with examples from "beginning of a project" to "handing it over".
+
+| Move | When you think | Try first |
+|---|---|---|
+| Understand | "I don't know what state this is in" | [codebase-modernizer](skills/codebase-modernizer/) |
+| Decide | "What should I do? Is it worth it?" | [product-planner](skills/product-planner/) |
+| Clear | "Too much junk in the way" | [cleanup-project](skills/cleanup-project/) |
+| Protect | "If I break something, will I notice?" | [automation-ready](skills/automation-ready/) |
+| Change | "Build it, fix it, make it faster" | [codebase-optimizer](skills/codebase-optimizer/), or issue-resolver from [luongnv89/idd](https://github.com/luongnv89/idd) |
+| Prove | "Can people rely on it?" | [user-test](skills/user-test/) |
+| Explain | "Would a newcomer understand it?" | [readme-generator](skills/readme-generator/) |
+| Ship | "Get it out" | [cut-release](skills/cut-release/) |
+| Reach | "It works, but nobody knows" | [product-launch](skills/product-launch/) |
+
 ### Find by Task
 
 One skill to invoke per task. The task skills call the related skills for you. In the two
@@ -397,6 +413,7 @@ Mirror the layout for your own multi-skill products.
 
 | Doc | Purpose |
 |---|---|
+| [docs/which-skill.md](docs/which-skill.md) | Which skills to run, in what order, for any project situation |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribute skills; structure and versioning |
 | [docs/guide-building-agent-skills.md](docs/guide-building-agent-skills.md) | Authoring guide (plan → write → validate → distribute) |
 | [docs/brand_kit.md](docs/brand_kit.md) | Logo files, colors, typography |
