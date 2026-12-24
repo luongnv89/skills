@@ -205,7 +205,7 @@ Result: PUBLISHED | PARTIAL | BLOCKED | DRY-RUN — <URL, or what is missing>
 Evidence: <repo and visibility; commit sha; run URL and conclusion; files matched N/N at the URL; Pages build_type; site folder and rule>
 Uncertainty: <unverified items: custom-domain HTTPS, stale files kept, fallbacks used, assumptions>
 Decision: <the approval still needed (merge PR, run an auth command), or "No approval needed">
-Log: <run log path>
+Log: <run log path> (<size>; kept: the record of each step and gate answer)
 ```
 
 Example (expected result of a first publish to a new repo):
@@ -215,7 +215,7 @@ Result: PUBLISHED — https://octo.github.io/tea-club/ (live check: 4/4 files ma
 Evidence: created public repo octo/tea-club (gate answered yes); site folder "." (rule 4); workflow .github/workflows/pages.yml created (checkout v7, upload-pages-artifact v5, deploy-pages v5); Pages build_type workflow; run https://github.com/octo/tea-club/actions/runs/123 success; 2 root-absolute links rewritten in index.html (/css/style.css, /about.html)
 Uncertainty: none beyond these checks; the page was not reviewed visually
 Decision: No approval needed
-Log: .pages-publish/run-20261013T101500Z.md
+Log: .pages-publish/run-20261013T101500Z.md (4 KB; kept: the record of each step and gate answer)
 ```
 
 PARTIAL names the step that

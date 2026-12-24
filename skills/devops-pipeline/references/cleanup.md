@@ -1,7 +1,7 @@
 # Clean-up — devops-pipeline
 
 Run this before the final report, at every end of a run that created a scratch folder, a trial
-worktree or a test image: `COMPLETE`, `PARTIAL`, `BLOCKED`, declined or stopped by the user.
+worktree or a test image, wrote a `<file>.bak` or ran a hook: `COMPLETE`, `PARTIAL`, `BLOCKED`, declined or stopped by the user.
 Waiting for an answer, or for a CI run you still measure, is not an end. A run the user will resume
 keeps everything and reports the paths and sizes. Skip each part the run did not use.
 
@@ -28,7 +28,8 @@ error. The branch `ci/minutes-<yyyymmdd>` always stays.
 `docker image rm` the two `devops-pipeline-check:<stamp>-…` tags this run built, by exact name, also
 when the second build failed. Undo the test edit in the source file by hand, never with
 `git restore`: the file may hold the user's own changes. The build cache is shared with the user's
-other builds: never run `docker builder prune` or `docker system prune`; say that it stays.
+other builds: never run `docker builder prune` or `docker system prune`; say that it stays, with that
+reason and its size from `docker system df`.
 
 ## 3. The audit scratch folder
 
@@ -64,5 +65,18 @@ path as `run_dir`). A `devops-pipeline-wt.*` folder may hold unpushed commits of
 `rmdir` it when it is empty, else run part 1's block from the repository its `.git` file names. Never
 `rm -rf` it.
 
-A denied or failed deletion is not tried another way: report the path and size. `<file>.bak` copies
-are the user's rollback: they stay until the user confirms ([final-report.md](final-report.md)).
+A denied or failed deletion is not tried another way: report the path and size.
+
+## Kept on purpose
+
+Name each of these under `Evidence:` with its path, its `du -sh` size and the reason it stays:
+
+- **Each `<file>.bak`** this run made: the user's rollback, kept until the user confirms the written
+  result. Each `<hook>.legacy` that `pre-commit install` made: the user's own hook, which pre-commit
+  still runs.
+- **pre-commit's cache**, after any `pre-commit run`: `$PRE_COMMIT_HOME`, else `pre-commit` under
+  `${XDG_CACHE_HOME:-$HOME/.cache}`. All the user's repositories share it, and the installed hooks
+  reuse it. Never run `pre-commit clean` or `pre-commit gc`.
+- **Any other cache a hook's tool filled**, in the repo (`.mypy_cache/`, `.ruff_cache/`) or shared (npm,
+  Go, Cargo): the next hook run reuses it. Take the folder from the tool's cache setting or the
+  default its `--help` shows; if the tool shows none, write `location unknown`.

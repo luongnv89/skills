@@ -5,7 +5,9 @@ gate, a dry run, a failed push. Waiting for the user's answer is not an end. `<w
 staged content, the clone and `paths.txt`. If the run never created the folder, skip this.
 
 Never clean the user's checkout: in an in-place run the workspace is not under `<work>`. The
-run log in `.pages-publish/` stays, because the report points to it.
+run log in `.pages-publish/` stays, because it is the record of each step and gate answer: the
+report's Log line gives its path, its `du -h` size (taken after the final row) and that reason, also
+when the run stopped before `<work>` existed.
 
 **Keep `<work>`** when it holds the only copy of something:
 
