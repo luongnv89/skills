@@ -20,6 +20,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -39,6 +40,8 @@ MAC_FONT_FILES = {"Didot": "/System/Library/Fonts/Supplemental/Didot.ttc",
                   "Bodoni 72": "/System/Library/Fonts/Supplemental/Bodoni 72.ttc",
                   "DIN Condensed": "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf",
                   "Helvetica": "/System/Library/Fonts/Helvetica.ttc"}
+
+STOP_SIGNALS = [getattr(signal, s) for s in ("SIGTERM", "SIGHUP") if hasattr(signal, s)]
 
 
 def die(msg, fix=None):
@@ -574,8 +577,19 @@ def cmd_compose(a):
     print("overview:", os.path.join(fr, "overview.jpg"))
 
 
+def stop_on_signal(signum, _frame):
+    """SIGTERM/SIGHUP (a stopped agent or a closed terminal) exit through cmd_render's cleanup, which a second one must not cut short."""
+    for sig in STOP_SIGNALS:
+        signal.signal(sig, signal.SIG_IGN)
+    print("Error: render stopped by signal %d; cleaning up." % signum, file=sys.stderr)
+    sys.exit(128 + signum)
+
+
 def cmd_render(a):
     plan = load_plan(a.dir)
+    for sig in STOP_SIGNALS:
+        if signal.getsignal(sig) != signal.SIG_IGN:  # nohup ignores SIGHUP on purpose: the render goes on
+            signal.signal(sig, stop_on_signal)
     # A folder of its own inside the work dir, gone on every exit: the user may have a seg/ or check/ there.
     scratch = tempfile.mkdtemp(prefix="ccvideo-render.", dir=a.dir)
     try:

@@ -112,7 +112,7 @@ For each selected layer, in table order:
 
 ### Step 5: Survey again and report
 
-1. Run the survey block again.
+1. Run the survey block again. After a layer 5 step, coverage `none` or `unparsed` takes the total `test-coverage` reported (`references/survey.md` → *Coverage after a layer 5 step*).
 2. Clean up the run folder (`references/git.md` → *Clean-up*). Every end after Step 3 item 4 does this, stops included.
 3. Print the final report: before → after per layer, the step ledger, then Result, Evidence, Uncertainty and Decision (with `commit` off, it drafts one commit per step).
 4. Release the dependency lease (Dependency Preflight, item 3).

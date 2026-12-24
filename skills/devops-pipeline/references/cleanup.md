@@ -48,10 +48,21 @@ done
 
 ## Older leftovers
 
-List them with their sizes under `Decision:`: the folders the block prints, worktrees on a
+Part 3's block does not match the worktree folders. List the ones idle for a day:
+
+```bash
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'devops-pipeline-wt.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+List them with their sizes under `Decision:`: the folders both blocks print, worktrees on a
 `ci/minutes-*` branch in `git worktree list` that this run did not add, and other
 `devops-pipeline-check` tags in `docker image ls`. Delete one only on the user's explicit yes, the
-same way as this run's own (an older folder: the block again with that path as `run_dir`).
+same way as this run's own (an older scratch folder: the block again with that
+path as `run_dir`). A `devops-pipeline-wt.*` folder may hold unpushed commits of another repository:
+`rmdir` it when it is empty, else run part 1's block from the repository its `.git` file names. Never
+`rm -rf` it.
 
 A denied or failed deletion is not tried another way: report the path and size. `<file>.bak` copies
 are the user's rollback: they stay until the user confirms ([final-report.md](final-report.md)).

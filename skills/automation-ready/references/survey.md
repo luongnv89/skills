@@ -94,12 +94,13 @@ Give each layer the first status whose rule matches, reading left to right. Cite
 | 2 | — | all four `no` | one to three `yes`: name each `no` | — | all four `yes` |
 | 3 | no verify skill and `app_signals=none` | no verify skill | — | `cmd_changes` above 0 | a verify skill, `cmd_changes=0` or `uncommitted` |
 | 4 | — | no `AGENTS.md` and no CLAUDE file | a CLAUDE file but no `AGENTS.md`, any `no-import`, or `AGENTS.md` at 150 lines or more | `cmd_changes` above 0 | otherwise |
-| 5 | `manifests=none` | `test_files=0` | tests, and coverage `none`, `unparsed` or below `threshold` | — | coverage at or above `threshold` |
+| 5 | `manifests=none` | `test_files=0` | tests, and coverage `none`, `unparsed` or below `threshold` (after a layer 5 step: *Coverage after a layer 5 step* below) | — | coverage at or above `threshold` |
 | 6 | — | `license`, `contributing`, `conduct`, `security`, `issue_template` and `pr_template` all `none` (a README alone does not count) | any of the seven values `none`: name each | — | none of the seven is `none` |
 | 7 | — | `idd_config=none` and `legacy_config=none` | a `legacy_config` without an `idd_config`, or an `idd_config` with `cache_ignored=no` | — | an `idd_config` with `cache_ignored=yes` |
 
 - `cmd_changes` counts the commits since the file last changed that touched CI, task runners or hook config: the commands an agent runs may have moved. Changes to package manifests do not count, because dependency bumps would flag every repo.
-- A coverage report is from an earlier run and may be out of date. Say so in the Evidence column; `test-coverage` measures again in its own Step 1. `.coverage` (Python) is `unparsed`: after a layer 5 step, the final report cites the coverage `test-coverage` measured, labeled as reported by the skill.
+- A coverage report is from an earlier run and may be out of date. Say so in the Evidence column; `test-coverage` measures again in its own Step 1. `.coverage` (Python) is `unparsed`.
+- **Coverage after a layer 5 step.** `test-coverage` deletes the coverage files it created, so the second survey often prints `none` even though the step succeeded. When a layer 5 step ran in this run and the second survey prints `none` or `unparsed`, use the final total from `test-coverage`'s report as the coverage, compare it with `threshold`, and label it "reported by test-coverage". The step reported no total → keep the surveyed value. Under Uncertainty, say that a later run will read `none` again, because the report was cleaned up.
 - Layer 6 matches file names only, in any letter case, at the root, in `.github/` or in `docs/`. `oss-ready` also checks `docs/`, the manifest fields and `.gitignore`, and writes only what is missing.
 - Layer 7: `legacy_config` is a `.gitissue.yml` from before IDD's rename; `init-idd` migrates it. `cache_ignored` reads the repo's own `.gitignore` for `.idd/` or `.idd/cache/`.
 - Layer 1 with `other_ci` only: CI outside GitHub is out of `devops-pipeline`'s scope, so the layer is about hooks only.

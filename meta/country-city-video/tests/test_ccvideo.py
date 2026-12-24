@@ -3,9 +3,11 @@ python3 -m unittest discover -s tests -p 'test_*.py'). The render test runs only
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -139,6 +141,59 @@ class CliErrorTests(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(d)), ["check", "plan.json", "seg"])
         for name in ("seg", "check"):
             self.assertEqual(Path(d, name, "mine.txt").read_text(), "user file")
+
+
+@unittest.skipUnless(os.name == "posix", "POSIX signals")
+class RenderSignalTests(unittest.TestCase):
+    """A real render, stopped while a stub ffmpeg runs."""
+
+    def start(self, prefix=()):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        work, stubs = Path(d, "work"), Path(d, "bin")
+        (work / "frames").mkdir(parents=True)
+        stubs.mkdir()
+        (work / "plan.json").write_text(json.dumps(plan(6)))
+        for name in ("00_base.png", "00_txt.png"):
+            (work / "frames" / name).write_text("")
+        stub = stubs / "ffmpeg"
+        stub.write_text('#!/bin/sh\necho $$ > "$STUB_PID.new"; mv "$STUB_PID.new" "$STUB_PID"\nexec sleep 30\n')
+        stub.chmod(0o755)
+        env = dict(os.environ, PATH="%s%s%s" % (stubs, os.pathsep, os.environ["PATH"]), STUB_PID=str(Path(d, "pid")))
+        p = subprocess.Popen(list(prefix) + [sys.executable, str(SCRIPT), "render", str(work)], env=env,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (p.poll() is None and p.kill(), p.communicate()))
+        self.wait_for(lambda: Path(d, "pid").exists())
+        self.assertTrue(list(work.glob("ccvideo-render.*")))
+        return p, work, int(Path(d, "pid").read_text())
+
+    def wait_for(self, ready, seconds=20):
+        end = time.monotonic() + seconds
+        while not ready():
+            self.assertLess(time.monotonic(), end, "timed out")
+            time.sleep(0.02)
+
+    def check_stopped(self, p, work, ffmpeg, sig):
+        self.assertIn("stopped by signal %d" % sig, p.communicate(timeout=20)[1])
+        self.assertEqual(p.returncode, 128 + sig)
+        self.assertEqual(sorted(os.listdir(work)), ["frames", "plan.json"])
+        with self.assertRaises(ProcessLookupError):
+            os.kill(ffmpeg, 0)
+
+    def test_stop_signals_leave_no_scratch_and_no_ffmpeg(self):
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig):
+                p, work, ffmpeg = self.start()
+                p.send_signal(sig)
+                self.check_stopped(p, work, ffmpeg, sig)
+
+    def test_nohup_render_survives_a_closed_terminal(self):
+        p, work, ffmpeg = self.start(["/bin/sh", "-c", 'trap "" HUP; exec "$@"', "sh"])
+        p.send_signal(signal.SIGHUP)
+        time.sleep(0.5)
+        self.assertIsNone(p.poll())
+        p.send_signal(signal.SIGTERM)
+        self.check_stopped(p, work, ffmpeg, signal.SIGTERM)
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("magick") and ccvideo.find_font(ccvideo.TITLE_FONTS)

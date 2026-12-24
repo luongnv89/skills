@@ -24,7 +24,8 @@ Snapshot before and after Phase 0:
 ```bash
 snap="$(mktemp "${TMPDIR:-/tmp}/codebase-modernizer-status.XXXXXX")" && echo "snapshot: $snap"
 git status --porcelain > "$snap"
-git status --porcelain --ignored > "$snap.ignored"   # which build directories already existed
+# Which build directories already existed; the flag overrides a user's status.showUntrackedFiles=no.
+git status --porcelain --ignored --untracked-files=normal > "$snap.ignored"
 # ... run the probes; in a later shell call, set snap to the printed path again ...
 git status --porcelain | diff "$snap" - || echo "PROBE MUTATED THE TREE"
 ```
