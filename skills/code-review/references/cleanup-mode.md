@@ -327,7 +327,7 @@ A run passes when **all** of the following are true:
 - [ ] Each wave recorded its test count before and after, and a drop the listed deleted tests do not explain stopped the pipeline.
 - [ ] `SLOP_CLEANUP.md` lists every deleted test under `## Deleted Tests` with the deleted code it covered.
 - [ ] Final `SLOP_CLEANUP.md` report exists and lists per-category counts (files touched, lines removed, deletions skipped).
-- [ ] `.slop-cleanup/` is gone after a full run; after an early stop its path, size and reason are reported.
+- [ ] `.slop-cleanup/` is gone after a full run, and after an early stop that left only `before.txt`; a folder kept because it holds a report is reported with its path, size and reason.
 - [ ] Deletions exceeding 50 items or crossing module boundaries were surfaced for user approval before being applied.
 - [ ] Subagents missing their required tool (knip, madge, ts-prune, vulture, ruff) fall back to manual analysis and note "degraded mode" in their category report.
 
