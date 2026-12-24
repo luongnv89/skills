@@ -75,8 +75,8 @@ Run it after the last teardown, before the Final Report, at every end of a run t
    ```
 
    Otherwise skip this command: delete only the entries missing from that list (this run's) and those the user approved, each by its exact path, and report the rest under `Decision:`.
-2. **Keep the rest of `.verify/`:** `cache/` and `data/`, because the verify skill reuses them on every run; `runs/` and `logs/`, because they are the evidence for the report. Installs the user approved (`node_modules/`, `.venv/`) stay too: the verify skill needs them.
-3. **Report** what stays under `Evidence:` with its full path, its `du -sh` size and the reason.
+2. **Keep the rest of `.verify/`:** `cache/` and `data/`, because the verify skill reuses them on every run; `runs/` and `logs/`, because they are the evidence for the report. Installs the user approved (`node_modules/`, `.venv/`) stay too: the verify skill needs them. So does what the app's own commands wrote outside `.verify/`, such as `.next/`, `dist/` or `target/`: the next build or run reuses it. To find it, run `git status --porcelain --ignored` again and compare it with `.verify/logs/before.txt`. A new `??` or `!!` entry was created by this run. One that was already listed was refreshed when `find <path> -newer .verify/logs/before.txt | head -n 1` prints something. Leave out `.verify/` and the files the plan wrote. If the run started the repo's compose stack, its volumes and an image it pulled stay for the next start (sizes: `docker system df -v`).
+3. **Report** each thing that stays under `Evidence:` with its full path, its `du -sh` size and the reason.
 4. **Earlier runs:** Step 3 lists their `.verify/runs/` folders and `.verify/tmp` entries with sizes. Delete, by exact path, only the items the user approved; the others stay.
 
 If a deletion is denied or fails, do not try another way: report the path and size.
@@ -96,7 +96,7 @@ The four-line block that ends every run, stops included. It follows the Step 7 s
 ### Fill rules
 
 - `Result:` the status, the verify skill's path, the app type, the feature count, and the statuses across the runs.
-- `Evidence:` the sourced boot and ready commands, each run's duration, the log folder, what stays in `.verify/` and its size (*Clean-up*), and the sync line. Cite only commands that ran.
+- `Evidence:` the sourced boot and ready commands, each run's duration, the log folder, what stays in `.verify/` and outside it, with path, size and reason (*Clean-up*), and the sync line. Cite only commands that ran.
 - `Uncertainty:` `UNVERIFIED` rows and why, flaky steps with their three results, stable failures, assumptions the user approved (a ready timeout, a missing lockfile), and paths outside the repo the app writes to.
 - `Decision:` what waits on the user (expected results to give, variables to set, fixes to approve, installs declined), or "No approval needed". Then the remaining action, such as reviewing and committing the new files.
 

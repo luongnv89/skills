@@ -22,7 +22,7 @@ Run `publishing.md` → _Decide per registry_ checks 1, 2, 3, and 5. Check 4 mea
 
 Only a registry whose version is absent and whose decision permits a local upload needs this step. Already-published, skipped, and CI-owned registries need no local build or upload; verify their existing publication or workflow instead.
 
-Run the required project builds from Step 6 against the tagged source before any pending local upload. Interactive mode asks first; auto mode runs them. Rebuild even on resume: ignored artifacts such as `dist/` may be absent in a fresh clone or stale from another build. A failed build stops with `BLOCKED — build failed`; upload nothing.
+Run the required project builds from Step 6 against the tagged source before any pending local upload. Interactive mode asks first; auto mode runs them. First save the list as Step 6 does, so the final report can name what this run leaves. Rebuild even on resume: ignored artifacts such as `dist/` may be absent in a fresh clone or stale from another build. A failed build stops with `BLOCKED — build failed`; upload nothing.
 
 Then follow `publishing.md`'s package checks for each pending local registry:
 

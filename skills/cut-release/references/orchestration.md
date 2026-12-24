@@ -39,7 +39,7 @@ echo "WORKSPACE=$WORKSPACE"
 
 ### Clean-up
 
-Before the final report, at every end of a run that created a workspace: `COMPLETE`, `PARTIAL`, `BLOCKED`, a declined prompt, and notes-only or bump-only requests. Waiting for the user's answer is not an end. First print what the user still needs from it: the drafted notes on a notes-only request, the open issues after a failed review.
+Before the final report, at every end of a run that created a workspace: `COMPLETE`, `PARTIAL`, `BLOCKED`, a declined prompt, and notes-only or bump-only requests. Waiting for the user's answer is not an end. First print what the user still needs from it: the drafted notes on a notes-only request, the open issues after a failed review. Then do _Build output and caches_ below, because its list is in the workspace.
 
 **Keep the workspace** when the GitHub release is left to the user: the command under `Decision` reads `release-notes.md` in it. Write the literal path in that command, not `$WORKSPACE`, and add the workspace's path, its `du -sh` size and that it can go once the release exists. Then run the block with `run_dir=""`, which deletes nothing and only lists older folders.
 
@@ -55,7 +55,16 @@ find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'cut-release-*' -user "$(id -u
 done
 ```
 
-Any other folder it lists is a leftover of an earlier run. Name each with its size under `Decision` and offer to delete it. Only on the user's yes, run the block again with that path as `run_dir`. If a deletion is refused or fails, do not try another way: report the path and size. Build output in the project, such as `dist/`, is never part of this clean-up.
+Any other folder it lists is a leftover of an earlier run. Name each with its size under `Decision` and offer to delete it. Only on the user's yes, run the block again with that path as `run_dir`. If a deletion is refused or fails, do not try another way: report the path and size. Build output in the project, such as `dist/`, is never deleted here.
+
+### Build output and caches
+
+When the run built, checked or published anything, resumed runs and failed builds included, report what it left. Run `git status --porcelain --ignored` again and compare it with `$WORKSPACE/before-build.txt`. A new `??` or `!!` entry was created by this run. One that was already listed was refreshed when `find <path> -newer "$WORKSPACE/before-build.txt" | head -n 1` prints something. Under `Evidence`, give each one's full path, `du -sh` size and reason:
+
+- **Release artifacts** (`dist/`, a packed file): what was uploaded, or what a pending upload needs.
+- **Other build and check output** (`build/`, `*.egg-info`, `target/`, `node_modules/`, a test cache): the project's next build or test run reuses it.
+- **Shared caches** that `uvx`, `pip install`, `npm pack`, `npm publish` or the build's downloads filled: all the user's projects use them. Take the folder from the tool (`uv cache dir`, `python -m pip cache dir`, `npm config get cache`); if it shows none, write `location unknown`.
+- **A package `pip install --upgrade` put outside the project** (`build`, `twine`): the next release uses it. Give the `Location` that `python -m pip show <package>` prints, and the size of the package's folder there.
 
 ## File ownership
 

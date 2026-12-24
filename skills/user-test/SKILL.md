@@ -85,7 +85,7 @@ the step inline one area at a time, and run `UT update --run-dir <run_dir> --not
 ### Step 1: Preflight
 
 1. Run `UT init --root <root> --branch <local|local-reuse|remote> --scope <all|"a,b"> --fix <on|off> [--url <url>]`. Record `run_dir`. Then run the Repo Sync.
-2. Run `UT doctor` and `UT detect --root <root>`. Prefer a command the README documents over a detected one.
+2. Run `UT doctor` and `UT detect --root <root>`. Prefer a command the README documents over a detected one. Unless Remote, save what exists for the clean-up: `git -C <root> status --porcelain --ignored > <run_dir>/logs/before.txt` (no git repo: `ls -A <root>`).
 3. Pick a driver every subagent can use: Playwright MCP or a Playwright script with a fresh profile for a web UI, never the user's own browser profile; `curl` for an API; the shell or `tmux` for a CLI or TUI. Record it: `UT update --run-dir <run_dir> --json '{"driver": "<driver>"}'`.
 
 Bar: `run.json` names the branch, scope, fix mode and driver.
@@ -151,7 +151,7 @@ Bar: every candidate is fixed-verified, fix-failed and restored, or open; `check
 2. Run `UT collect --run-dir <run_dir>` (it also merges a launch finding), then `UT report --run-dir <run_dir>`. Fix every error `report` lists and run it again until it exits 0.
    `report.md` is the record to read or paste into a PR; `report.html` adds filters and inline screenshots. Both come from `findings.json`.
 3. Open `report.html` with the driver. Apply one filter, then Reset. If you cannot, note the check as untested.
-4. Run `references/testing.md` → _14. Clean-up (main agent)_: stop what this run started, delete its `.env` and `work/`, report the run dir's size. Every earlier stop runs it too.
+4. Run `references/testing.md` → _14. Clean-up (main agent)_: stop what this run started, delete its `.env` and `work/`, report what stays. Every earlier stop runs it too.
 
 Bar: `report` exited 0, both report files exist, `UT app status --run-dir <run_dir>` lists nothing running, and the final response's first line starts with `Result:`.
 
@@ -173,7 +173,8 @@ Use this template. The first line of the message is the `Result:` line: no greet
 Result: <COMPLETE | PARTIAL | BLOCKED> · <the headline `report` printed>
 
 Evidence: <report.md and report.html paths; journey counts; each fixed finding with its files
-and verifier evidence; baseline and final check exits; run dir size and reason>
+and verifier evidence; baseline and final check exits; what stays (run dir, installs,
+build output, caches): path, size, reason>
 
 Uncertainty: <journeys not tested and why; dev-build performance numbers; checks you could not
 run; requested fixes left in the plan; suspicions kept as notes>

@@ -119,7 +119,7 @@ Validate the result: frontmatter holds `name` (equal to its folder) and a quoted
 
 ### Step 5: Stress-test the harness
 
-Follow `references/stress-test.md`.
+Follow `references/stress-test.md`. Before the first install or run, save `git status --porcelain --ignored` to `.verify/logs/before.txt`: *Clean-up* uses it to name what the run leaves outside `.verify/`.
 
 Run the verify skill exactly as written, three times, each run from boot to teardown with fresh state. For each step, record status (`PASS`, `FAIL`, `UNVERIFIED`), exit code, the observation compared against the expected result, and duration.
 
@@ -139,7 +139,7 @@ Skip it when a line already points there. Never create AGENTS.md or CLAUDE.md fo
 
 ### Step 7: Report
 
-First do the clean-up in `references/final-report.md` → *Clean-up*: it deletes this run's files in `.verify/tmp` and reports the path, size and reason for the rest of `.verify/`, which stays. Any stop after Step 4 or 5 began does it too.
+First do the clean-up in `references/final-report.md` → *Clean-up*: it deletes this run's files in `.verify/tmp` and reports the path, size and reason for what stays: the rest of `.verify/`, approved installs and build output. Any stop after Step 4 or 5 began does it too.
 
 Then summarize the files written, the feature count by status, the flaky steps, and what waits on the user. Do not commit, push or open a pull request unless the user asks. Close with the Final Report.
 
@@ -155,7 +155,7 @@ Fill rules and examples: `references/final-report.md`. Expected output of a full
 
 ```text
 Result: COMPLETE. Wrote .claude/skills/verify/ (SKILL.md, feature-map.md, 9 features) and its copy in .agents/skills/verify/ for the web app; 3 runs agree: 8 PASS, 1 FAIL (F7 export button, all 3 runs).
-Evidence: boot `npm run dev` (package.json:7), ready on GET /health (src/server.ts:41); runs 1-3 took 41s, 39s, 40s; kept /work/notepad/.verify (212M): run logs in runs/, caches the verify skill reuses; .verify/tmp emptied; sync: pulled main, already up to date.
+Evidence: boot `npm run dev` (package.json:7), ready on GET /health (src/server.ts:41); runs 1-3 took 41s, 39s, 40s; kept /work/notepad/.verify (212M): run logs in runs/, caches the verify skill reuses; no install or build output outside it; .verify/tmp emptied; sync: pulled main, already up to date.
 Uncertainty: F7 fails in all 3 runs: a bug or a wrong expected result, not decided here.
 Decision: Check F7 (feature-map.md). Remaining action: review and commit the new files.
 ```
@@ -176,7 +176,7 @@ Decision: Check F7 (feature-map.md). Remaining action: review and commit the new
 - The feature map lists, per feature, how to reach it and the expected result, and the verify skill grades against it.
 - The harness ran three times, and every step whose result changed is reported with all three results.
 - AGENTS.md gained at most one line, only with approval.
-- `.verify/tmp` holds nothing this run added at the end, and the report gives `.verify/`'s path, size and why it stays.
+- `.verify/tmp` holds nothing this run added at the end, and the report gives the path, size and reason for `.verify/` and for each install and build output outside it.
 - The run closes with the Final Report.
 
 ## Step Completion Reports

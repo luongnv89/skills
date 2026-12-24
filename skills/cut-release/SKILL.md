@@ -121,6 +121,8 @@ Run the same sweep for each drifted `current` value in `version_sources`. Use on
 [ -f pyproject.toml ] && grep -q '^\[build-system\]' pyproject.toml && echo "python -m build"
 ```
 
+Before the build, or before Step 7 when there is none, run `git status --porcelain --ignored > "$WORKSPACE/before-build.txt"`: the clean-up uses it to name what this run leaves in the project (`references/orchestration.md` → _Build output and caches_).
+
 Interactive mode asks first; auto mode runs it. A failed build stops the run: `BLOCKED — build failed`. No build step → skip and say so.
 
 ## Step 7: Commit, Verify, Tag, Push (inline)
@@ -176,7 +178,7 @@ Follow `references/publishing.md`, using the per-registry decision made in Step 
 
 ## Expected Output
 
-Every run, including one that stops early, first cleans up its workspace (`references/orchestration.md` → _Clean-up_), then ends with: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Mode:`, `Evidence:` (checks that ran, plus each auto decision and its reason), `Uncertainty:` (not verified), and `Decision:` (pending user action, or "No approval needed"). Then the post-release checklist. Status rules, an example report for each status, and the checklist: `references/final-report.md`.
+Every run, including one that stops early, first cleans up its workspace (`references/orchestration.md` → _Clean-up_), then ends with: `Result:` (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), `Mode:`, `Evidence:` (checks that ran, each auto decision and its reason, and the build output and caches kept), `Uncertainty:` (not verified), and `Decision:` (pending user action, or "No approval needed"). Then the post-release checklist. Status rules, an example report for each status, and the checklist: `references/final-report.md`.
 
 ## Edge Cases
 
@@ -196,6 +198,7 @@ Every run, including one that stops early, first cleans up its workspace (`refer
 - [ ] A landing page's report covers version, end-user changelog, feature list, and documentation, each with a status and evidence
 - [ ] The tag is confirmed on origin by `git ls-remote`; the GitHub release exists when `gh` is available
 - [ ] The workspace is deleted at every end, or the final report gives its path, its size and why it stays
+- [ ] Build output and caches this run made or refreshed are reported with path, size and why they stay
 - [ ] The final report passes the reader checks in `references/final-report.md`: result findable first, facts separated from assumptions, claims traceable to evidence, next decision named. Without reviewer feedback, human understanding stays unconfirmed
 
 ## Step Completion Reports
