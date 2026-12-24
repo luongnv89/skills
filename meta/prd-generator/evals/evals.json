@@ -32,7 +32,7 @@
         "Offline mode is labeled Must and the MVP target date reads Q2",
         "§10 revision history has a new row with the date and a one-line summary",
         "The commit includes the backup file and prd.md, staged by path",
-        "The Final Report Result: line says COMPLETE and modify mode, and Evidence: names the backup file"
+        "The Final Report Result: line says COMPLETE and modify mode, and Evidence: gives the backup file's path, size and the reason it is kept"
       ]
     },
     {

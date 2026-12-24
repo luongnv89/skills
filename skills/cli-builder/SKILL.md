@@ -3,7 +3,7 @@ name: cli-builder
 description: "Build production-quality CLIs with language detection and a five-step approval-gated workflow. Use when wrapping an existing module or app. Don't use for GUI/TUI apps, web APIs, or one-off shell scripts."
 license: MIT
 metadata:
-  version: 1.5.0
+  version: 1.6.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "high"
 ---
@@ -144,7 +144,7 @@ Use the same approval loop as Step 2 for the plan.
 
 ### Step 4: Execute
 
-Before the first file write, apply the Branch-First Safety Rule. Then, for each task in the approved plan:
+Before the first file write, apply the Branch-First Safety Rule and record what is already there (`references/final-report.md` → *Clean-up*). Then, for each task in the approved plan:
 
 1. Implement the task.
 2. Run the project's test command, taken from the manifest (for example `pytest`, `npm test`, `go test ./...`, `cargo test`).
@@ -162,10 +162,10 @@ If a task needs a change to the approved design (a command, option, or output fo
 
 ### Step 5: Summarize
 
-Print the final report once, after the last Step Completion Report, as plain text in the chat. Do not write a report file unless the user asks for one. Read `references/final-report.md` for each part's contents, the status rules, and two examples. The four parts, in this order:
+If any file was written, first do the *Clean-up* in `references/final-report.md`, also after an early stop. Print the final report once, after the last Step Completion Report, as plain text in the chat. Do not write a report file unless the user asks for one. Read `references/final-report.md` for each part's contents, the status rules, and two examples. The four parts, in this order:
 
 1. `Result:` — the status first (`COMPLETE`, `PARTIAL — <reason>`, or `BLOCKED — <reason>`), then the tool name.
-2. `Evidence:` — only checks that ran: files, test counts, demo exit codes.
+2. `Evidence:` — only checks that ran: files, test counts, demo exit codes; then what tests, demos and installs left.
 3. `Uncertainty:` — untested behavior and assumptions, labeled apart from verified facts.
 4. `Decision:` — the approval needed, or `No approval needed.`, then each remaining user action.
 

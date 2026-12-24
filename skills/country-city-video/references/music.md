@@ -24,3 +24,12 @@ For a country with a living folk tradition and no public-domain recording found,
 3. `ccvideo music <work dir> --track "File:<exact title>" --label <name>` downloads Wikimedia's MP3 copy (falling back to the original), picks the start at the onset with the loudest following window, fades out the last 1.6 s and normalises to −14 LUFS. The credit names the author as listed on Commons, which may be the uploader rather than the performer; say so in the report.
 4. If the user says the cut sounds wrong, rerun with `--start <seconds>`.
 5. To use the user's own track: `--track /path/file.mp3 --license "<licence they state>" --author "<artist>"`.
+
+## Downloaded or supplied
+
+`ccvideo music` saves a Commons track in `music/`. A user's track is read from its own path, never copied, but the user may keep it in `music/` too. Before deleting a file there, decide which it is:
+
+- **Downloaded in this run:** you passed its `File:` title. The file name is the title without `File:`, with every character other than a letter, digit, `_`, `.` or `-` replaced by `_`, plus `.mp3` when Wikimedia's MP3 copy was used. A command that failed after the download leaves the file too, and a cut-off download leaves the same name plus `.part`.
+- **Downloaded in an earlier run:** an entry under `music_credits` in `plan.json` has a Commons page as `url`, and its `work` gives the file name by the same rule.
+- **Supplied by the user:** its entry has an empty `url`. Never delete it.
+- **No entry matches:** origin unknown. List it as that, and delete it only when the user names it.

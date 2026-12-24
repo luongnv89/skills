@@ -9,7 +9,7 @@
 
 > Make a short montage (20 s by default, or a vertical reel) of any country, region or city: a curated shot list, AI or Wikimedia Commons images, titled slides that cut faster and faster, public-domain music and a full credits file.
 
-Version: 1.1.0
+Version: 1.1.1
 
 ## Highlights
 

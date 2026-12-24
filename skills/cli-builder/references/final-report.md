@@ -17,6 +17,7 @@ A **file write** is any file this skill creates or modifies in the user's projec
    - each test command with its pass/fail counts (coverage only if the runner printed it)
    - each demo command with its exit code
    - each commit made, by short SHA and message
+   - what tests, demos and installs left, with path, size and reason (*Clean-up*), or `nothing left`
 
    Never list a check that did not run.
 3. **`Uncertainty:`** — what is unknown or untested, labeled apart from verified facts:
@@ -31,6 +32,22 @@ A **file write** is any file this skill creates or modifies in the user's projec
 4. **`Decision:`** — the action that needs the user's approval, or `No approval needed.` Pending approvals include a proposed design change, continuing after a test command could not run, and how to fix a test that still fails after 3 attempts. Name each other remaining user action on its own line, such as pushing the branch or publishing the package.
 
 After the four parts, print the usage quick-start (install command and 3-5 example invocations) and the next steps (suggested improvements, missing features, distribution TODO).
+
+## Clean-up
+
+Tests, demos and installs write more than the CLI's own files.
+
+1. **Before the first file write**, run `git status --porcelain --ignored --untracked-files=normal` (outside a git repository, `ls -A`) and keep its output as the *before* list.
+2. **Before each demo** that writes a file, check with `ls -d <path>` that the file is absent. If it exists, give the demo another output path: a demo never overwrites the user's file.
+3. **At every end after a file write**, a stopped run included, delete each file a demo wrote that item 2 found absent, by its exact path, never a wildcard. Skip one the user wants to keep, and one for which `git ls-files -- <path>` prints something.
+4. **Keep the rest**, and report it under `Evidence:`. Run the item 1 command again; each new entry that is not a file of the plan came from this run. Give its full path, `du -sh` size and reason:
+   - installed dependencies and environments (`node_modules/`, `.venv/`, `target/`): the CLI needs them to run
+   - build and test output (`dist/`, `.pytest_cache/`, `*.egg-info/`): the next build or test run reuses it
+   - the shared package cache an install filled: the user's other projects use it. Take the folder from the tool (`npm config get cache`, `pip cache dir`, `uv cache dir`, `go env GOMODCACHE`), or write `location unknown`
+
+   An entry that was already in the *before* list is the user's: leave it alone, and name it when an install or a build of this run wrote into it.
+
+If a deletion is denied or fails, do not try another way: report the path and size.
 
 ## Status rules
 
@@ -77,6 +94,8 @@ Evidence:
   pytest: 8 passed, 0 failed
   Demo: mylib --help (exit 0), mylib --version (exit 0), mylib info (exit 0), env -u NO_COLOR FORCE_COLOR=1 mylib info (exit 0, ESC codes present), the same with COLUMNS=40 (exit 0, records stacked)
   Commits: a1b2c3d feat(cli): add mylib CLI foundation; d4e5f6a feat(cli): add info command and JSON output
+  Deleted: results.json (demo output)
+  Left: /Users/me/mylib/.venv (41 MB, the CLI runs from it); /Users/me/mylib/.pytest_cache (24 KB, reused by the next test run); /Users/me/Library/Caches/pip (310 MB, shared by other projects)
 Uncertainty:
   Tested on macOS with Python 3.12 only.
   Styled output not viewed in a real terminal; light-background terminal not tried; narrow layout not viewed on a phone terminal.
@@ -103,6 +122,7 @@ Evidence:
   go test ./...: 11 passed, 1 failed (TestStatusJSON: output key "state" missing)
   Demo (Phase 1): deploy-tool --help (exit 0), deploy-tool deploy --dry-run (exit 0)
   Commits: 9f8e7d6 feat(cli): add deploy-tool foundation
+  Left: /Users/me/go/pkg/mod (220 MB, module cache shared by other projects)
 Uncertainty:
   Task 2.3 (status --format json) is not done; its test still fails after 3 fix attempts.
   Tasks 2.4-2.5 not started.

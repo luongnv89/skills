@@ -123,7 +123,13 @@ date_tag=$(date +%Y%m%d)
 git checkout -b "chore/code-review-cleanup-${date_tag}"
 ```
 
-Detect the stack (language, package manager, test command, typecheck command) and write a one-line summary the user sees before dispatch begins. Then run the test command once and record its count as Wave 1's before count (*Test Count per Wave*).
+Detect the stack (language, package manager, test command, typecheck command) and write a one-line summary the user sees before dispatch begins. Then save the list that *Build and Test Output* compares against:
+
+```bash
+before="$(git status --porcelain --ignored --untracked-files=normal)" && mkdir .slop-cleanup && printf '%s\n' "$before" > .slop-cleanup/before.txt
+```
+
+Then run the test command once and record its count as Wave 1's before count (*Test Count per Wave*).
 
 ### 2. Dispatch Wave 1 in parallel
 
@@ -164,6 +170,7 @@ Read each subagent's category report and produce `SLOP_CLEANUP.md` at the repo r
 **Tests:** ✓ passing  |  **Typecheck:** ✓ clean
 **Test count:** Wave 1: N → N (N deleted)  |  Wave 2: N → N (N deleted)
 **Worktrees:** N removed  |  kept: path, branch and size of each, or none
+**Build and test output:** kept: path, size and reason of each, or none
 
 ## Summary
 - Files deleted: N
@@ -203,6 +210,8 @@ Anything each subagent flagged as "delete at your own risk" (external callers un
 - Inspect any kept worktrees, then remove them with `git worktree remove` and `git branch -D`
 ```
 
+**Build and Test Output.** The test, typecheck and build commands write files into the checkout (coverage files, `dist/`, tool caches). They stay, because the project's next build or test run reuses them. Before *Delete the Scratch*, and before any stop report, run `git status --porcelain --ignored --untracked-files=normal` again and compare it with `.slop-cleanup/before.txt`. A new `??` or `!!` entry was created by this run. An entry already listed was refreshed when `find <path> -newer .slop-cleanup/before.txt | head -n 1` prints something. Leave out `.slop-cleanup/` and `SLOP_CLEANUP.md`. Give each one's full path, `du -sh` size and that reason in `SLOP_CLEANUP.md`, or in the stop report when the run ends early.
+
 **Delete the Scratch.** Once `SLOP_CLEANUP.md` holds every category and every `## Deleted Tests` row, delete the reports it was built from. From the repo root:
 
 ```bash
@@ -211,11 +220,11 @@ if [ ! -L .slop-cleanup ] && tracked="$(git ls-files -- .slop-cleanup)" && [ -z 
 else echo "kept: .slop-cleanup"; fi
 ```
 
-When the run stops early, for any reason, keep the folder: with no `SLOP_CLEANUP.md`, its reports are the only record of what landed and which tests were deleted. Name its full path, `du -sh` size and that reason in the stop report, and say that the next run will offer to delete it. A run waiting for an answer has not ended. If the deletion is denied or fails, do not try another way: report the path and size.
+When the run stops early and the folder holds only `before.txt`, delete it with the same command. When it holds a report, keep the folder: with no `SLOP_CLEANUP.md`, its reports are the only record of what landed and which tests were deleted. Name its full path, `du -sh` size and that reason in the stop report, and say that the next run will offer to delete it. A run waiting for an answer has not ended. If the deletion is denied or fails, do not try another way: report the path and size.
 
 ### 5. Hand off to the user
 
-Show the report path, the branch name, the removed and kept worktrees, and summarize: *"Cleaned up N categories across M files, removed L lines, tests passing on branch X. Review `SLOP_CLEANUP.md` and merge when ready."*
+Show the report path, the branch name, the removed and kept worktrees, the build and test output that stays, and summarize: *"Cleaned up N categories across M files, removed L lines, tests passing on branch X. Review `SLOP_CLEANUP.md` and merge when ready."*
 
 ## Graceful Degradation
 

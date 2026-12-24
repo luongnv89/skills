@@ -9,7 +9,26 @@ The report every doc-manager run ends with, including a run that stops early. It
 | `Result:` | The status word first, then one sentence on what changed. |
 | `Evidence:` | The Step 4 checks actually run and what each one showed: FLAG grep count, links checked, orphan check, each `validate-<name>.sh --check` exit code. |
 | `Uncertainty:` | Open `FLAG`s, operator prerequisites that leave `--check` non-zero, and anything not checked (for example, Mermaid not rendered because `mmdc` is missing). Label inferences as inferences. |
-| `Decision:` | What the user must approve or answer: open `FLAG` questions, the deletion of user-authored prose, a commit. If nothing is needed, write `No approval needed.` |
+| `Decision:` | What the user must approve or answer: open `FLAG` questions, the deletion of user-authored prose, a leftover folder the *Diagram check* listed, a commit. If nothing is needed, write `No approval needed.` |
+
+## Diagram check
+
+Without `-o`, `mmdc` writes its output next to the doc. Render each doc that has Mermaid blocks into a temporary folder instead. The files are deleted right away, also when `mmdc` fails; only the exit code and its errors count:
+
+```bash
+out="$(mktemp -d "${TMPDIR:-/tmp}/doc-manager.XXXXXX")" && { mmdc -i "<doc>.md" -o "$out/check.svg"; rc=$?; rm -rf -- "$out"; echo "mmdc exit $rc"; }
+```
+
+A run killed during that command leaves its folder behind. In a run whose docs have diagrams, list such folders once, also when `mmdc` is not installed:
+
+```bash
+# Older leftovers, idle for a day: listed only.
+find "${TMPDIR:-/tmp}/" -mindepth 1 -maxdepth 1 -type d -name 'doc-manager.*' -user "$(id -un)" | while IFS= read -r old; do
+  [ -n "$(find "$old" -ctime -1 2>/dev/null | head -n 1)" ] || du -sh "$old"
+done
+```
+
+Name each listed folder with its size under `Decision:` and offer to delete it. Delete only that exact path, and only on the user's yes. The offer does not change the status. If a deletion is refused or fails, do not try another way: report the path and size.
 
 ## Status rules
 

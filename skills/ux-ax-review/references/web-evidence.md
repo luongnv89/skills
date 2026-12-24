@@ -11,6 +11,8 @@ sample. Never equate DOM extraction with rendered/interactive verification.
 When the product offers a dark or forced-colours scheme (`human-ux.md` → *Visual-system
 check*) and a graphical browser is available, capture one render per offered scheme with
 that scheme emulated, label it with the scheme and environment, and add it to the bundle.
+Save it as `scheme-<name>.png` in the run's evidence folder (`references/evidence-rules.md` →
+*Evidence folder*).
 
 Bound collection to the scoped surfaces plus robots.txt, referenced sitemap, llms.txt and
 supplied/documented public machine-readable routes. Prefer fetching known routes; inspect

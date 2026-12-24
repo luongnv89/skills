@@ -3,7 +3,7 @@ name: doc-manager
 description: "Generate or update docs to match the code, citing each claim to path:line and asking on ambiguity; runbook docs also get a check-only validation script. Don't use for API-reference autogen (JSDoc/Sphinx), landing pages, or CLAUDE.md/AGENTS.md."
 license: MIT
 metadata:
-  version: 2.2.1
+  version: 2.2.2
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---
@@ -112,7 +112,7 @@ For any deploy/release/setup/operational doc, produce a **check-only** validatio
 3. **Orphans**: every `docs/*.md` is reachable from `README.md` or another doc within one hop.
 4. **Inventory closed**: every doc is `updated`, `verified-current`, or `flagged` (with the flag surfaced to the user). None left `unknown`.
 5. **Runbook**: each runbook section links a **well-formed** check-only `validate-<name>.sh`: `bash -n` passes, `--help` exits 0, and with no arguments it defaults to check mode (`MODE="check"`). Run `--check`. Agent-satisfiable local/static checks must pass; env/tool/network gaps that only an operator can close are documented as prereqs/`MANUAL:` rather than forced to exit 0. `docs/troubleshooting.md` reflects any real fix applied.
-6. **Diagrams** (if any): Mermaid renders without error (`mmdc` if available).
+6. **Diagrams** (if any): Mermaid renders without error (`mmdc` if available), into a temporary folder deleted in the same command (`references/change-summary.md` → *Diagram check*).
 
 Present the **change summary** defined in `references/change-summary.md`. It opens with `Result: COMPLETE | PARTIAL | FAIL | BLOCKED`, then `Evidence:`, `Uncertainty:`, `Decision:`, and a per-doc table. A run that stops early still ends with it. **Do not commit unless the user explicitly asks.**
 

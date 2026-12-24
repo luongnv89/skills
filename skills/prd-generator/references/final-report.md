@@ -20,7 +20,7 @@ Next step: Review §3 Feature Requirements with two night-shift nurses, then run
 
 ```
 Result: PARTIAL. modify mode, /Users/me/ideas/2026_10_06_habit_tracker_for_nurses/prd.md. Stopped in Phase 7: user declined the push.
-Evidence: verification 7/7 passed. Backup: prd.backup.20261006_141502.md (18 KB). Commit 4b7d0aa (local only).
+Evidence: verification 7/7 passed. Backup: /Users/me/ideas/2026_10_06_habit_tracker_for_nurses/prd.backup.20261006_141502.md (18 KB), kept to restore the earlier prd.md. Commit 4b7d0aa (local only).
 Uncertainty: The remote does not have this commit; the GitHub links are omitted until it is pushed.
 Decision: No approval needed.
 Next step: Run `git push origin main` in /Users/me/ideas when ready.
@@ -41,7 +41,7 @@ Next step: Address the top concern in validate.md, or confirm to proceed.
 | Line | Fill rule |
 |------|-----------|
 | `Result:` | Status first, then the run mode and the absolute `prd.md` path. For `PARTIAL` or `BLOCKED`, name the phase and step where the run stopped and the `references/edge-cases.md` row or status rule that stopped it. A `BLOCKED` run writes `No prd.md written`. |
-| `Evidence:` | Each check from `references/verification-steps.md` that ran, with its observed count. The backup file name and size, or `no prior prd.md`. The commit hash, marked `local only` when not pushed. One GitHub link per pushed file, built from the current branch. Omit a link or hash that does not exist and say why. |
+| `Evidence:` | Each check from `references/verification-steps.md` that ran, with its observed count. The backup's absolute path and size, and that it is kept to restore the earlier `prd.md`; or `no prior prd.md`. The commit hash, marked `local only` when not pushed. One GitHub link per pushed file, built from the current branch. Omit a link or hash that does not exist and say why. |
 | `Uncertainty:` | Every `TBD` placeholder and its section. Every Phase 3 question left unanswered. Every number or claim inferred instead of read from `idea.md`, `validate.md` or a user answer, labeled as an assumption. Every skipped phase (for example, Phases 6-7 outside an ideas repo). Write `none within the checks run` only when the list is empty. |
 | `Decision:` | `No approval needed.` when nothing waits on the user. Otherwise the exact question the run is waiting on (a negative verdict, a missing `validate.md`, a requirements conflict, a push confirmation). |
 | `Next step:` | One action for the user, tied to the stop reason or to the PRD's weakest section. |

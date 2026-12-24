@@ -258,15 +258,15 @@ These other task areas don't have a task skill. Each skill in them stands alone,
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**code-review**](skills/code-review/) | 2.11.0 | high | Review or improve code — 4 modes: bugs/security, performance, clean-code audit, slop cleanup |
-| [**comment-audit**](skills/comment-audit/) | 1.1.0 | high | Sort every code comment as Tautology, Excuse, Stale or Decision Record; delete, file issues, write ADRs and ratchet a comment ban, each after your approval |
+| [**code-review**](skills/code-review/) | 2.11.1 | high | Review or improve code — 4 modes: bugs/security, performance, clean-code audit, slop cleanup |
+| [**comment-audit**](skills/comment-audit/) | 1.1.1 | high | Sort every code comment as Tautology, Excuse, Stale or Decision Record; delete, file issues, write ADRs and ratchet a comment ban, each after your approval |
 | [**codebase-modernizer**](skills/codebase-modernizer/) | 1.7.0 | max | Whole-repo audit + phased, testable plan to modernize a stale or messy codebase |
-| [**codebase-optimizer**](skills/codebase-optimizer/) | 1.3.0 | max | Push a repo toward 100x speed, half the lines, a property test per past bug fix and proved-or-refuted invariants, in atomic commits that keep tests green, with a measured six-section report; asks what a missed target would take before giving up, and logs the rest in `IMPOSSIBLE.md` |
-| [**test-coverage**](skills/test-coverage/) | 1.11.0 | low | Target untested branches and edge cases |
+| [**codebase-optimizer**](skills/codebase-optimizer/) | 1.3.1 | max | Push a repo toward 100x speed, half the lines, a property test per past bug fix and proved-or-refuted invariants, in atomic commits that keep tests green, with a measured six-section report; asks what a missed target would take before giving up, and logs the rest in `IMPOSSIBLE.md` |
+| [**test-coverage**](skills/test-coverage/) | 1.11.1 | low | Target untested branches and edge cases |
 | [**user-test**](skills/user-test/) | 1.2.0 | high | Launch an app, API or CLI and test every feature as a real user; log bugs, perf and UX issues with evidence; fix and verify simple ones; report with a plan |
 | [**verify-setup**](skills/verify-setup/) | 1.1.0 | high | Write a repo-local verify skill that boots and drives your web app, API or CLI end to end, with a feature map as its pass/fail rubric; run it three times and report flaky steps |
 | [**dont-make-me-think**](skills/dont-make-me-think/) | 1.8.1 | medium | Usability review using Krug's principles |
-| [**ux-ax-review**](skills/ux-ax-review/) | 1.4.0 | high | Evidence-backed human UX + AI/search AX audit and approval-gated improvement plan |
+| [**ux-ax-review**](skills/ux-ax-review/) | 1.5.0 | high | Evidence-backed human UX + AI/search AX audit and approval-gated improvement plan |
 
 **`code-review` has four modes** — pick by intent or pass `mode:<name>`:
 
@@ -308,9 +308,9 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**viral-product-evaluator**](skills/viral-product-evaluator/) | 1.9.0 | high | Score codebase + landing page vs 32 viral principles |
 | [**product-launch**](skills/product-launch/) | 1.8.0 | high | Pick launch sites from 50 (Product Hunt, HN, Reddit, directories) for a product, then write setup guides, posts and pitches after you approve the plan; submits to Product Hunt through its MCP only after you approve the preview |
 | [**marketing-video**](skills/marketing-video/) | 1.6.0 | high | Strategy-first launch, release, promo and product videos for X, TikTok, Reels and YouTube: brief, hook, script gate, the product page's features and screenshots first, then free AI voice and HTML scenes rendered to per-platform cuts with captions; never posts |
-| [**country-city-video**](skills/country-city-video/) | 1.1.0 | high | 20-second montage (or vertical reel) of a country, region or city: shot list, AI or Wikimedia Commons images, local-language title cards, accelerating cuts, public-domain music and full credits |
+| [**country-city-video**](skills/country-city-video/) | 1.1.1 | high | 20-second montage (or vertical reel) of a country, region or city: shot list, AI or Wikimedia Commons images, local-language title cards, accelerating cuts, public-domain music and full credits |
 | [**brand-name-checker**](skills/brand-name-checker/) | 1.9.0 | max | Trademark, domain, social, registry conflicts |
-| [**prd-generator**](skills/prd-generator/) | 1.7.0 | max | Structured PRD from idea or validate notes |
+| [**prd-generator**](skills/prd-generator/) | 1.7.1 | max | Structured PRD from idea or validate notes |
 | [**tad-generator**](skills/tad-generator/) | 1.8.3 | max | Technical architecture document from PRD |
 | [**tasks-generator**](skills/tasks-generator/) | 1.7.1 | max | Sprint tasks and plan from PRD |
 
@@ -342,7 +342,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**doc-manager**](skills/doc-manager/) | 2.2.1 | medium | Generate/update docs to match code, cited to path:line, never invented |
+| [**doc-manager**](skills/doc-manager/) | 2.2.2 | medium | Generate/update docs to match code, cited to path:line, never invented |
 | [**readme-generator**](skills/readme-generator/) | 1.2.1 | high | Write or rewrite a README onboarding-first: pitch, install, the most common use with its output, then every detail |
 | [**landing-page-generator**](skills/landing-page-generator/) | 2.3.1 | high | Landing pages: marketing copy from a brief or a README (read only), with privacy, terms, changelog, and docs pages, built as HTML with frontend-design |
 | [**simulation-showcase**](skills/simulation-showcase/) | 1.1.0 | high | Product site whose home page is only a simulation: the problem, getting the product, using it, solved; captured from a real run, for CLIs, web apps, APIs and libraries. How it works, docs, changelog and contact go on their own pages |
@@ -365,7 +365,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 
 | Skill | Version | Effort | What it does |
 |---|---|---|---|
-| [**cli-builder**](skills/cli-builder/) | 1.5.0 | high | 5-step CLI tool builder with approval gates and btop-inspired output |
+| [**cli-builder**](skills/cli-builder/) | 1.6.0 | high | 5-step CLI tool builder with approval gates and btop-inspired output |
 | [**ollama-optimizer**](skills/ollama-optimizer/) | 1.4.2 | medium | Hardware-aware Ollama tuning |
 | [**install-script-generator**](skills/install-script-generator/) | 2.5.0 | high | Cross-platform install.sh with env detection |
 | [**opencode-runner**](skills/opencode-runner/) | 1.7.2 | medium | Delegate work to opencode free cloud models |
