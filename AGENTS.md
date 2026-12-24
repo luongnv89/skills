@@ -9,6 +9,7 @@ Skill **definitions** live in `skills/<name>/` (suite children in `skills/<umbre
 - Package: `python3 ~/.claude/skills/skill-creator/scripts/package_skill.py skills/<name>` (writes `dist/`)
 - Scaffold: `python3 ~/.claude/skills/skill-creator/scripts/init_skill.py <name> --path skills/`
 - Check every `meta/<name>/evals/evals.json`: `python3 scripts/validate-evals.py`
+- Run every documented clean-up block (`# clean-up: <glob>`) on a fixture (pre-push hook): `bash scripts/validate-cleanup.sh`
 - Install the git hooks once per clone: `pre-commit install && pre-commit install --hook-type pre-push`
 - Test one skill: `cd meta/<name> && python3 -m unittest discover -s tests -p 'test_*.py'` (stdlib `unittest`, not pytest)
 - Test the skills a branch touches: `PRE_COMMIT_FROM_REF=origin/main PRE_COMMIT_TO_REF=HEAD bash scripts/affected-tests.sh` (without the refs it runs all 19 suites, about 4 minutes)
