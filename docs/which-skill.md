@@ -27,7 +27,7 @@ Most situations need two to four moves. Keep the order: each move makes the next
 | **Reach** | "It works, but nobody knows" | `search-optimizer` · `aso-marketing` · `product-launch` · `marketing-video` |
 | **Equip**, any time | "My machine or my agents slow me down" | `dev-machine-setup` · `automation-ready` ("audit my agent history") · `agent-profile` · `opencode-runner` for free models |
 
-† Comes from [luongnv89/idd](https://github.com/luongnv89/idd), not this catalog. It works on GitHub issues and needs `gh`.
+† Comes from [luongnv89/idd](https://github.com/luongnv89/idd), not this catalog. It works on GitHub issues and needs `gh`, as does `issue-resolver-all`.
 
 ## 3. Cut it to your limits
 
