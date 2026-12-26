@@ -1,0 +1,26 @@
+// layout:begin  Vertical. Copy stays in x 60..480 and y 135..620, clear of the TikTok and Reels controls;
+// below y 420 keep copy left of x 390 unless it is the last thing on screen.
+priv const CW: f32 = 540.0
+priv const CH: f32 = 960.0
+priv const W_PX: u32 = 1080
+priv const H_PX: u32 = 1920
+/// Camera distance in world units. A taller canvas needs a longer lens.
+priv const DIST: f32 = 16.0
+priv const CX: f32 = 270.0
+/// Two or three hook lines fit: call headline once per line, 50 points apart.
+priv const HOOK_Y: f32 = 146.0
+priv const HOOK_PT: f32 = 40.0
+/// The picture card. Keep CARD_W / CARD_H equal to the picture's own shape or it stretches.
+priv const CARD_Y: f32 = 316.0
+priv const CARD_W: f32 = 448.0
+priv const CARD_H: f32 = 252.0
+/// The hero object: center and points per grid unit (the plate is 56 units wide).
+priv const HERO_Y: f32 = 310.0
+priv const HERO_K: f32 = 5.2
+/// How close the camera starts; at 1 the plate is its final size.
+priv const HERO_ZOOM: f32 = 1.45
+priv const NAME_Y: f32 = 482.0
+priv const TAG_Y: f32 = 556.0
+priv const URL_Y: f32 = 594.0
+priv const TAG_PT: f32 = 21.0
+// layout:end
