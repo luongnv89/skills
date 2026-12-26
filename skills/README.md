@@ -1,6 +1,6 @@
 # Skills
 
-Every skill in this catalog lives here, one folder per skill: 57 first-party Agent Skills for
+Every skill in this catalog lives here, one folder per skill: 58 first-party Agent Skills for
 engineering work (code review, tests, docs, diagrams, CI, releases, repository
 hygiene), product planning, marketing and launch, App Store work, design and UX
 audits, SEO, agent fleets and machine setup. Each skill is a `SKILL.md` with
@@ -75,6 +75,7 @@ working in. That is the only network access many skills make.
 | aso-marketing | your git remote | none | none; store uploads are left to you | git |
 | auto-push | your git remote | all working-tree changes and the commit message | `git add`, commit and push, automatic once the safety scan passes | git |
 | automation-ready | your git remote; plus whatever each skill you select lists in its own row | none from this skill; the selected skills' own rows apply | after you reply to its menu: pulls the starting branch once, creates a local `chore/automation-ready-<date>` run branch, and runs the skills you picked, each asking for its own approvals; with `commit`, one local commit per step; no push | git, asm (optional); the selected skills' own tools |
+| bloodshot-video | github.com (one clone of anomalyco/bloodshot at a pinned commit, plus its compiler release, only after you say yes) | none | none; writes only in the project folder and its engine cache (`~/.cache/bloodshot-video`); runs the engine's prebuilt compiler and the films it builds; never posts, commits or uploads | python3, git, clang, ffmpeg, ffprobe, magick, the Bloodshot engine, `screencapture` and `xcrun simctl` for captures |
 | brand-name-checker | web search/fetch: npm, PyPI, Homebrew, Debian/Ubuntu packages, social sites, domain registrars, WIPO, EUIPO, INPI | the candidate name | none | web search/fetch, git |
 | cleanup-project | your git remote, GitHub API via `gh` | branch names; on confirmation, commits, branches and PR text | after one confirmation: delete remote branches, push main or archive branches, `gh pr create` | git, gh |
 | cli-builder | your git remote; package registries when adding CLI framework dependencies | dependency names | local branch and commits only | git, pip, npm, go, `npx oclif`, project test runner |

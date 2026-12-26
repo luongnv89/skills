@@ -1,0 +1,388 @@
+// 3D kit: joined to film.blood by the bloodshot-video tool (one file per film is all the engine compiles).
+// The film defines CW, CH, DIST (camera distance), BG and VOID.
+//
+// One unit is 100 canvas points and z = 0 is the picture plane, so a 3D object facing the
+// camera sits exactly where its 2D twin would.
+
+// ── Time and easing. Arrive with snap or eased, move the camera with eased or whip, never use fade for position.
+priv fn snap(t: u64, at_ms: u64, dur_ms: u64) -> f32 {
+    bloodshot.ease_at(bloodshot.Ease.snap(), bloodshot.ramp(t, bloodshot.ms(at_ms), bloodshot.ms(dur_ms)))
+}
+priv fn whip(t: u64, at_ms: u64, dur_ms: u64) -> f32 {
+    bloodshot.ease_at(bloodshot.Ease.whip(), bloodshot.ramp(t, bloodshot.ms(at_ms), bloodshot.ms(dur_ms)))
+}
+priv fn wipe(t: u64, at_ms: u64, dur_ms: u64) -> f32 {
+    bloodshot.ease_at(bloodshot.Ease.QuadInOut, bloodshot.ramp(t, bloodshot.ms(at_ms), bloodshot.ms(dur_ms)))
+}
+priv fn fade(t: u64, at_ms: u64, dur_ms: u64) -> f32 {
+    bloodshot.smoother(bloodshot.ramp(t, bloodshot.ms(at_ms), bloodshot.ms(dur_ms)))
+}
+priv fn eased(t: u64, at_ms: u64, dur_ms: u64) -> f32 {
+    bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.45, y1: 0.0, x2: 0.15, y2: 1.0 }, bloodshot.ramp(t, bloodshot.ms(at_ms), bloodshot.ms(dur_ms)))
+}
+
+// ── Numbers and places.
+priv fn mix(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }
+priv fn fmax(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+priv fn fmin(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+priv fn hyp(a: f32, b: f32) -> f32 { std.f32.sqrt(a * a + b * b) }
+priv fn smin(a: f32, b: f32, k: f32) -> f32 {
+    let h = ui.clamp01(0.5 + 0.5 * (b - a) / k)
+    b + (a - b) * h - k * h * (1.0 - h)
+}
+priv fn smax(a: f32, b: f32, k: f32) -> f32 { 0.0 - smin(0.0 - a, 0.0 - b, k) }
+priv fn hash(i: u64, k: u64) -> f32 {
+    let s = std.f32.sin((i * 127 + k * 311 + 17).to_f32() * 12.9898) * 43758.547
+    s - std.f32.floor(s)
+}
+priv fn p3(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+/// Canvas points to the picture plane.
+priv fn wx(x: f32) -> f32 { (x - CW * 0.5) * 0.01 }
+priv fn wy(y: f32) -> f32 { (CH * 0.5 - y) * 0.01 }
+/// The end of the exposure that opens at t.
+priv fn shutter_end(stage: bloodshot.Stage, t: u64) -> u64 { t + bloodshot.sec(stage.shutter_s.to_f64()) }
+
+// ── Solids. An outline is a signed distance; a solid sweeps outlines through a bevel profile.
+@derive(Copy)
+priv enum Outline {
+    /// Half width, half height, corner radius, center y.
+    Round { w: f32, h: f32, r: f32, cy: f32 }
+    /// Square of half width r with cut corners (|x| + |y| <= cut), softened by s. An octagon when cut = 1.414 r.
+    Cut { r: f32, cut: f32, s: f32 }
+}
+
+priv fn Outline.d(o: Outline, x: f32, y: f32) -> f32 {
+    let ax = x.abs()
+    match o {
+        Outline.Round { w, h, r, cy } => {
+            let qx = ax - w + r
+            let qy = (y - cy).abs() - h + r
+            hyp(fmax(qx, 0.0), fmax(qy, 0.0)) + fmin(fmax(qx, qy), 0.0) - r
+        }
+        Outline.Cut { r, cut, s } => smax(fmax(ax, y.abs()) - r, (ax + y.abs() - cut) * 0.70711, s)
+    }
+}
+
+/// Half the outline's narrowest width: how far it can shrink before it vanishes.
+priv fn Outline.reach(o: Outline) -> f32 { match o { Outline.Round { w, h, r, cy } => fmin(w, h), Outline.Cut { r, cut, s } => r } }
+
+/// One loop of a solid: outline o grown by off, at depth z.
+@derive(Copy)
+priv struct Loop { o: Outline, off: f32, z: f32 }
+
+priv const RAYS: u64 = 720
+
+/// Builds a solid from loops ordered from the front's center outward and round the back.
+/// Rays leave (0, cy). Edges sharper than 40 degrees stay crisp.
+priv fn solid(loops: [Loop], cy: f32, scale: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let n = loops.len
+    let rad: Vec<f32> = []
+    for i in 0..n {
+        for j in 0..RAYS {
+            let a = std.f32.TAU * j.to_f32() / RAYS.to_f32()
+            let dx = std.f32.cos(a)
+            let dy = std.f32.sin(a)
+            let lo: f32 = 0.0
+            let hi: f32 = 120.0
+            for _ in 0..34 {
+                let mid = (lo + hi) * 0.5
+                if loops[i].o.d(dx * mid, cy + dy * mid) - loops[i].off < 0.0 { lo = mid } else { hi = mid }
+            }
+            rad.push(lo)
+        }
+    }
+    // Profile slope of each band, averaged round the loop.
+    let sr: Vec<f32> = []
+    let sz: Vec<f32> = []
+    for i in 0..(n - 1) {
+        let run: f32 = 0.0
+        for j in 0..RAYS { run = run + rad[(i + 1) * RAYS + j] - rad[i * RAYS + j] }
+        run = run / RAYS.to_f32()
+        let rise = loops[i + 1].z - loops[i].z
+        let l = fmax(hyp(run, rise), 0.000001)
+        sr.push(0.0 - rise / l)
+        sz.push(run / l)
+    }
+    for i in 0..(n - 1) {
+        let base = m.positions.len()
+        for e in 0..2 {
+            let k = i + e
+            let nr = sr[i]
+            let nz = sz[i]
+            let other = if e == 0 { if i > 0 { i - 1 } else { i } } else { if i + 2 < n { i + 1 } else { i } }
+            if sr[i] * sr[other] + sz[i] * sz[other] > 0.76 {
+                nr = nr + sr[other]
+                nz = nz + sz[other]
+            }
+            for j in 0..(RAYS + 1) {
+                let q = j % RAYS
+                let a = std.f32.TAU * q.to_f32() / RAYS.to_f32()
+                let r = rad[k * RAYS + q]
+                let x = std.f32.cos(a) * r
+                let y = cy + std.f32.sin(a) * r
+                let gx = loops[k].o.d(x + 0.05, y) - loops[k].o.d(x - 0.05, y)
+                let gy = loops[k].o.d(x, y + 0.05) - loops[k].o.d(x, y - 0.05)
+                let gl = fmax(hyp(gx, gy), 0.000001)
+                m.vertex(p3(x * scale, y * scale, loops[k].z * scale), p3(gx / gl * nr, gy / gl * nr, nz + 0.0001).unit(), 0.0, 0.0)
+            }
+        }
+        for j in 0..RAYS {
+            let a = base + j
+            let b = base + RAYS + 1 + j
+            m.triangle(a, b, a + 1)
+            m.triangle(a + 1, b, b + 1)
+        }
+    }
+    m
+}
+
+/// The flat inside of an outline, facing +z, with the picture stretched over w x h.
+priv fn face(o: Outline, off: f32, z: f32, w: f32, h: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    m.vertex(p3(0.0, 0.0, z), p3(0.0, 0.0, 1.0), 0.5, 0.5)
+    for j in 0..(RAYS + 1) {
+        let a = std.f32.TAU * (j % RAYS).to_f32() / RAYS.to_f32()
+        let dx = std.f32.cos(a)
+        let dy = std.f32.sin(a)
+        let lo: f32 = 0.0
+        let hi: f32 = 120.0
+        for _ in 0..34 {
+            let mid = (lo + hi) * 0.5
+            if o.d(dx * mid, dy * mid) - off < 0.0 { lo = mid } else { hi = mid }
+        }
+        m.vertex(p3(dx * lo, dy * lo, z), p3(0.0, 0.0, 1.0), 0.5 + dx * lo / w, 0.5 + dy * lo / h)
+    }
+    for j in 0..RAYS { m.triangle(0, j + 1, j + 2) }
+    m
+}
+
+/// A rounded slab w x h x deep whose front face is at z = 0. The front is open: cover it with face(), or use tile().
+priv fn slab(w: f32, h: f32, r: f32, deep: f32) -> bloodshot.Mesh3D {
+    let o = Outline.Round { w: w * 0.5, h: h * 0.5, r, cy: 0.0 }
+    let b: f32 = 0.022
+    let loops: Vec<Loop> = [Loop { o, off: 0.0 - b * 1.02, z: -0.0015 }]
+    for i in 0..6 {
+        let a = std.f32.PI * 0.5 * i.to_f32() / 5.0
+        loops.push(Loop { o, off: 0.0 - b + b * std.f32.sin(a), z: 0.0 - b + b * std.f32.cos(a) - 0.0015 })
+    }
+    for i in 0..6 {
+        let a = std.f32.PI * 0.5 * i.to_f32() / 5.0
+        loops.push(Loop { o, off: 0.0 - b + b * std.f32.cos(a), z: 0.0 - deep + b - b * std.f32.sin(a) })
+    }
+    loops.push(Loop { o, off: 0.0 - fmin(w, h) * 0.49995, z: 0.0 - deep })
+    solid(loops.view_of(), 0.0, 1.0)
+}
+
+/// A closed rounded slab in one material.
+priv fn tile(w: f32, h: f32, r: f32, deep: f32) -> bloodshot.Mesh3D {
+    let m = slab(w, h, r, deep)
+    let front = face(.Round { w: w * 0.5, h: h * 0.5, r, cy: 0.0 }, 0.0, 0.0, w, h)
+    bloodshot.mesh_append(mut m, front)
+    m
+}
+
+/// A thick plate with a slot, in a 64-unit grid (1 mesh unit = 100 grid units), front face at z = 0.
+/// The slot is 5 units deep. Scale it with place().
+priv fn socket(plate: Outline, slot: Outline, deep: f32) -> bloodshot.Mesh3D {
+    solid([
+        Loop { o: slot, off: slot.reach() * -0.9995, z: -5.0 }, Loop { o: slot, off: 0.0, z: -5.0 }, Loop { o: slot, off: 0.0, z: -0.3 }, Loop { o: slot, off: 0.3, z: 0.0 }
+        // A broad chamfer catches the key light; small fillets soften both of its edges.
+        Loop { o: plate, off: -2.2, z: 0.0 }, Loop { o: plate, off: -1.9, z: -0.08 }, Loop { o: plate, off: -0.1, z: -1.7 }, Loop { o: plate, off: 0.0, z: -2.0 }
+        Loop { o: plate, off: 0.0, z: 1.0 - deep }, Loop { o: plate, off: -1.0, z: 0.0 - deep }, Loop { o: plate, off: plate.reach() * -0.9995, z: 0.0 - deep }
+    ], 0.0, 0.01)
+}
+/// A low domed disc of radius r, in the same grid: seat at z = -3.3, top at 4.4. It sits in a socket's round slot.
+priv fn disc(r: f32) -> bloodshot.Mesh3D {
+    let o = Outline.Round { w: r, h: r, r, cy: 0.0 }
+    let loops: Vec<Loop> = [Loop { o, off: r * -0.9995, z: 4.4 }]
+    for i in 1..9 {
+        let q = 0.9 * i.to_f32() / 8.0
+        loops.push(Loop { o, off: r * (q - 1.0), z: 2.4 + 2.0 * std.f32.sqrt(1.0 - q * q) })
+    }
+    loops.push(Loop { o, off: -0.45, z: 2.9 })
+    loops.push(Loop { o, off: -0.12, z: 2.3 })
+    loops.push(Loop { o, off: 0.0, z: 1.5 })
+    loops.push(Loop { o, off: 0.0, z: -2.5 })
+    loops.push(Loop { o, off: -0.8, z: -3.3 })
+    loops.push(Loop { o, off: r * -0.9995, z: -3.3 })
+    solid(loops.view_of(), 0.0, 0.01)
+}
+/// Grid scale: k is world units per grid unit.
+priv fn place(k: f32) -> bloodshot.Transform3D { bloodshot.Transform3D {}.scaled(k * 100.0, k * 100.0, k * 100.0) }
+
+priv fn load(mut g: bloodshot.Geometry3D, path: str) -> bloodshot.Map3D needs { bloodshot.Host } fails { bloodshot.Error } {
+    let img = bloodshot.decode_image_rgba(path)?
+    g.image(img.width, img.height, img.rgba.view_of())?
+}
+
+// ── Camera, light and surface.
+/// An orbit about target. Radians; zoom 1 keeps the picture plane at canvas scale.
+priv fn orbit(target: bloodshot.V3, yaw: f32, pitch: f32, zoom: f32, stop: f32) -> bloodshot.Camera3D {
+    let d = DIST / zoom
+    let c = std.f32.cos(pitch)
+    let eye = target.add(p3(std.f32.sin(yaw) * c * d, std.f32.sin(pitch) * d, std.f32.cos(yaw) * c * d))
+    let sensor: f32 = 0.24
+    bloodshot.Camera3D.photograph(eye, target, d, sensor, sensor * DIST / (CH * 0.01), stop)
+}
+
+/// Printed screens want raw samples; glossy solids want a light filter.
+priv fn trace_screen() -> bloodshot.Trace3D { bloodshot.Trace3D { spp: 32u32, bounces: 2u32, denoise_passes: 0u32, coverage_filter: 0.0, environment: VOID, min_spp: 8u32, adaptive_error: 0.05 } }
+priv fn trace() -> bloodshot.Trace3D {
+    bloodshot.Trace3D { spp: 16u32, bounces: 3u32, denoise_passes: 3u32, coverage_filter: 0.62, environment: VOID }
+}
+
+/// Exact display colours on a flat face, whatever the light does.
+priv fn screen(map: bloodshot.Map3D) -> bloodshot.Material3D {
+    bloodshot.Material3D { print_color: p3(1.0, 1.0, 1.0), print_mix: 1.0, albedo_map: map }
+}
+/// Dark coated metal: reads as an object against a near-black ground.
+priv fn shell_mat() -> bloodshot.Material3D {
+    bloodshot.Material3D { albedo: p3(0.05, 0.05, 0.054), metallic: 1.0, roughness: 0.3, clearcoat: 0.6, coat_roughness: 0.12 }
+}
+priv fn plastic(rgb: bloodshot.V3) -> bloodshot.Material3D {
+    bloodshot.Material3D { albedo: rgb, roughness: 0.34, base_ior: 1.45, clearcoat: 1.0, coat_roughness: 0.09 }
+}
+/// Plastic that keeps a saturated brand colour on curved parts: part lit, part printed.
+/// lit is the linear albedo; shown is the display colour, 0 to 1.
+priv fn vivid(lit: bloodshot.V3, shown: bloodshot.V3) -> bloodshot.Material3D {
+    bloodshot.Material3D { print_color: shown, print_mix: 0.3, ..plastic(lit) }
+}
+
+/// Four soft lights about a subject at `at`. `card` is Mesh3D.panel().
+priv fn lights(card: bloodshot.MeshId, mut s: bloodshot.Scene3D, at: bloodshot.V3, power: f32) {
+    let w = bloodshot.kelvin_to_rgb(5600.0)
+    let c = bloodshot.kelvin_to_rgb(8200.0)
+    // Key: a tall soft window, high left. Rim: a cool strip, right. Top: a long narrow bar.
+    s.aimed_silk(card, bloodshot.AimedSilk { position: at.add(p3(-5.0, 4.2, 5.5)), target: at, width: 2.6, height: 4.4, flux: w.mul(560.0 * power) })
+    s.aimed_silk(card, bloodshot.AimedSilk { position: at.add(p3(6.2, 0.6, 1.8)), target: at, width: 0.9, height: 6.0, flux: c.mul(340.0 * power) })
+    s.aimed_silk(card, bloodshot.AimedSilk { position: at.add(p3(0.6, 7.0, 1.2)), target: at, up: p3(0.0, 0.0, 1.0), width: 6.0, height: 0.9, flux: w.mul(300.0 * power) })
+    // A dim wall behind the camera gives flat metal a gradient to reflect.
+    s.aimed_silk(card, bloodshot.AimedSilk { position: at.add(p3(3.2, -2.4, 11.0)), target: at, width: 9.0, height: 7.0, flux: c.mul(170.0 * power) })
+}
+
+// ── Contact.
+/// Leans back when something lands, then settles: 0 before the hit, then a damped swing.
+priv fn knock(t: u64, hit_ms: u64) -> f32 {
+    if t <= bloodshot.ms(hit_ms) { return 0.0 }
+    let a = bloodshot.secs(t - bloodshot.ms(hit_ms))
+    std.f32.exp(0.0 - 7.0 * a) * std.f32.sin(24.0 * a)
+}
+priv fn struck(c: bloodshot.V3, t: u64, hit_ms: u64) -> bloodshot.Transform3D {
+    let q = knock(t, hit_ms)
+    bloodshot.Transform3D.at(c.add(p3(0.0, 0.0, -0.22 * q))).pitch(-0.07 * q)
+}
+/// A part that tumbles from `from` to `over`, waits, then drops to `home` and touches it exactly at hit_ms.
+priv fn land(from: bloodshot.V3, over: bloodshot.V3, home: bloodshot.V3, k: f32, go_ms: u64, hit_ms: u64, turn: f32, t: u64) -> bloodshot.Transform3D {
+    let u = eased(t, go_ms, hit_ms - 150 - go_ms)
+    let drop = bloodshot.ramp(t, bloodshot.ms(hit_ms - 150), bloodshot.ms(150))
+    let p = from.add(over.sub(from).mul(u))
+    let q = p.add(home.sub(p).mul(drop * drop))
+    bloodshot.Transform3D.at(q).rotated_about(p3(0.8, 1.0, 0.25), turn * (1.0 - u)).compose(place(k))
+}
+
+// ── 2D over 3D.
+/// The flat twin of a card: picture `slot` over `rect` with the slab's own corner radius, in points.
+/// Fade it in once the card is square on: it is sharper than the traced one and holds exact colours.
+priv fn flat_card(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, slot: u32, rect: ui.Rect, radius: f32, a: f32) {
+    if a <= 0.004 { return }
+    let px = stage.output.width_px.to_f32() / CW
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: a })
+    stage.image(slot, rect, 1.0)
+    stage.layer_effect(bloodshot.gpu.LayerEffect.mask(bloodshot.gpu.Mask {
+        shape: .RoundedBox, center_x_px: (rect.x + rect.w * 0.5) * px, center_y_px: (rect.y + rect.h * 0.5) * px
+        half_width_px: rect.w * 0.5 * px, half_height_px: rect.h * 0.5 * px, corner_radius_px: radius * px
+    }))
+    stage.layer_end(v)
+}
+/// World to canvas points, for a camera without roll.
+priv fn project(c: bloodshot.Camera3D, p: bloodshot.V3) -> ui.canvas.Pt {
+    let f = c.target.sub(c.eye).unit()
+    let x = f.cross(p3(0.0, 1.0, 0.0)).unit()
+    let y = x.cross(f)
+    let d = p.sub(c.eye)
+    let k = CH * 0.5 / (std.f32.tan(c.fov_y_deg * std.f32.PI / 360.0) * d.dot(f))
+    ui.canvas.Pt { x: CW * 0.5 + d.dot(x) * k, y: CH * 0.5 - d.dot(y) * k }
+}
+/// An exact display colour over a square front face, wherever the object is: path tracing shifts saturated colours.
+/// half and z are the face's half size and depth in the object's own mesh units.
+priv fn paint_face(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, cam: bloodshot.Camera3D, pose: bloodshot.Transform3D, half: f32, z: f32, ink: ui.Color, a: f32) {
+    let facing = pose.vector(p3(0.0, 0.0, 1.0)).unit().dot(cam.eye.sub(pose.origin).unit())
+    let on = a * ui.clamp01((facing - 0.1) * 4.0)
+    if on <= 0.004 { return }
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: on })
+    stage.fill_quad_gradient(
+        project(cam, pose.point(p3(0.0 - half, half, z))), project(cam, pose.point(p3(half, half, z)))
+        project(cam, pose.point(p3(half, 0.0 - half, z))), project(cam, pose.point(p3(0.0 - half, 0.0 - half, z)))
+        ink, ink, ink, ink, 1.0,
+    )
+    stage.layer_end(v)
+}
+
+/// A headline that rolls up out of its own baseline, then fades between out_ms and out_ms + 200.
+/// Each line owns a layer. Without one, some masked lines went missing from rendered frames (cause not traced).
+priv fn headline(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, s: str,
+                 ax: bloodshot.AlignX, y: f32, tb: bloodshot.TypeBox, ink: ui.Color, at_ms: u64, out_ms: u64, t: u64) {
+    let a = 1.0 - fade(t, out_ms, 200)
+    if t < bloodshot.ms(at_ms) || a <= 0.004 { return }
+    let rev = bloodshot.TextReveal.RollUp { at_ns: bloodshot.ms(at_ms), sp: ui.motion.Spring { duration: 0.42, bounce: 0.0 }, lift_em: 0.9 }
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: a })
+    stage.text(mut v, key, s, ax, .Top(y), tb, ink, rev, bloodshot.RevealAccent.none(), t)
+    stage.layer_end(v)
+}
+
+// ── Flat scenes: a terminal, and a camera over a picture.
+/// Advance of one FACE_MONO character per point of size, measured off rendered frames (exact_advance reads 2.5% narrow).
+priv const MONO_W: f32 = 0.6177
+priv fn mono(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, s: str, x: f32, y: f32, pt: f32, ink: ui.Color, a: f32) {
+    bloodshot.draw_text_spec(mut v, mut stage, key, s, bloodshot.TextSpec { x, y, size_pt: pt, face: ui.FACE_MONO, ink: bloodshot.with_alpha(ink, a) })
+}
+/// Types s from at_ms over dur_ms with a hand's rhythm, then a cursor until it is done.
+priv fn type_line(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, s: str, x: f32, y: f32, pt: f32, ink: ui.Color, at_ms: u64, dur_ms: u64, t: u64) {
+    let typed = bloodshot.typed_prefix(s, bloodshot.typing_cadence_u(s, bloodshot.ramp(t, bloodshot.ms(at_ms), bloodshot.ms(dur_ms))))
+    if typed.len > 0 { mono(mut v, mut stage, key, typed, x, y, pt, ink, fade(t, at_ms, 140)) }
+    let a = fade(t, at_ms, 60) * (1.0 - fade(t, at_ms + dur_ms + 380, 100))
+    if a > 0.004 {
+        let box = ui.Rect.new(x + pt * MONO_W * typed.len.to_f32() + 1.0, y + 1.0, pt * 0.53, pt * 1.18)
+        let _ = bloodshot.draw_panel_spec(mut v, "${key}_c", box, bloodshot.PanelSpec { fill: bloodshot.with_alpha(ink, a) })
+    }
+}
+priv fn terminal(mut v: ui.View<bloodshot.PreviewMsg>, r: ui.Rect, a: f32) {
+    let edge = ui.Color.srgb(46u8, 46u8, 46u8, 1.0)
+    let _ = bloodshot.draw_panel_spec(mut v, "term", r, bloodshot.PanelSpec {
+        radius: 14.0, fill: bloodshot.with_alpha(ui.Color.srgb(20u8, 20u8, 20u8, 1.0), a), border: bloodshot.with_alpha(edge, a), border_w: 1.0
+    })
+    for i in 0..3 {
+        let dot = ui.Rect.new(r.x + 18.0 + 17.0 * i.to_f32(), r.y + 16.0, 9.0, 9.0)
+        let _ = bloodshot.draw_panel_spec(mut v, "dot$i", dot, bloodshot.PanelSpec { radius: 4.5, fill: bloodshot.with_alpha(edge, a) })
+    }
+}
+
+/// Which part of a picture fills a viewport: its top-left point, and canvas points per picture point.
+@derive(Copy)
+priv struct Framing { x: f32, y: f32, s: f32 }
+priv fn Framing.to(a: Framing, b: Framing, u: f32) -> Framing { Framing { x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), s: mix(a.s, b.s, u) } }
+/// A rectangle of the picture, on the canvas.
+priv fn Framing.map(c: Framing, view: ui.Rect, r: ui.Rect) -> ui.Rect {
+    ui.Rect.new(view.x + (r.x - c.x) * c.s, view.y + (r.y - c.y) * c.s, r.w * c.s, r.h * c.s)
+}
+/// An outline that draws the eye to one control.
+priv fn focus(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, rect: ui.Rect, ink: ui.Color, a: f32) {
+    if a <= 0.004 { return }
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: a })
+    let _ = bloodshot.draw_panel_spec(mut v, key, rect, bloodshot.PanelSpec { radius: 14.0, border: ink, border_w: 2.0 })
+    stage.layer_end(v)
+}
+
+// ── Sound.
+/// Fades the music to silence between from_ms and stop_ms. (Score.tail_fade does nothing before bounce_raw.)
+priv fn fade_tail(mut b: audio.Buffer, from_ms: u64, stop_ms: u64) {
+    let rate = b.sample_rate.to_f32()
+    let span = (stop_ms - from_ms).to_f32() * 0.001
+    for i in 0..(b.samples.len() / 2) {
+        // Silent 20 ms before the end.
+        let left = ui.clamp01((stop_ms.to_f32() * 0.001 - 0.02 - i.to_f32() / rate) / span)
+        b.samples[i * 2] = b.samples[i * 2] * left * left
+        b.samples[i * 2 + 1] = b.samples[i * 2 + 1] * left * left
+    }
+}

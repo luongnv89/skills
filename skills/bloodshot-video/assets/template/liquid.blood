@@ -1,0 +1,245 @@
+// Liquid kit: runs that slide down a face, drops that fall from an edge, and a slow-motion burst.
+// Joined after kit3d.blood. The film defines LIQUID, the albedo of the liquid.
+
+/// Flow on a flat face: runs that swell, slide, drift and merge, then drain once the source shuts.
+@derive(Copy)
+priv struct Flow {
+    /// Region of the face, in units.
+    x0: f32, x1: f32, y0: f32, y1: f32
+    nx: u64, ny: u64
+    runs: u64
+    /// Source row: center x, half spread, y. The edge the runs reach.
+    sx: f32, half: f32, sy: f32, edge: f32
+    size: f32
+    /// Seconds: first run, last run, source shut.
+    from_s: f32, spread_s: f32, shut_s: f32
+    speed: f32
+    /// Half size of a square source, or 0 for a row of beads.
+    pool: f32
+    /// Deepest rounding of the surface, and the y where the face bends away.
+    cap: f32, bend: f32
+}
+
+priv fn Flow.run_x(b: Flow, i: u64) -> f32 {
+    let u = (i.to_f32() + 0.5 + 0.7 * (hash(i, 3) - 0.5)) / b.runs.to_f32()
+    b.sx + (2.0 * u - 1.0) * b.half
+}
+priv fn Flow.run_r(b: Flow, i: u64) -> f32 { let h = hash(i, 5); b.size * (0.5 + 0.85 * h * h + if i % 3 == 1 { 0.28 } else { 0.0 }) }
+priv fn Flow.run_v(b: Flow, i: u64) -> f32 { b.speed * (0.42 + 0.7 * hash(i, 7) + if i % 3 == 1 { 0.3 } else { 0.0 }) }
+priv fn Flow.run_t(b: Flow, i: u64) -> f32 { b.from_s + b.spread_s * hash(i, 9) }
+priv fn Flow.drift(i: u64, y: f32) -> f32 {
+    let a = 6.3 * hash(i, 11)
+    0.034 * (std.f32.sin(3.1 * y + a) + 0.45 * std.f32.sin(8.3 * y + 2.0 * a))
+}
+
+/// Every run's state at one instant, so a vertex costs only distances.
+@derive(Copy)
+priv struct Wet {
+    b: Flow
+    n: u64
+    x: [f32; 16], r: [f32; 16], low: [f32; 16], tail: [f32; 16], grown: [f32; 16], phase: [f32; 16]
+    pool: f32, shut: f32, floor: f32
+}
+priv fn Flow.at(b: Flow, t: f32) -> Wet {
+    let w = Wet {
+        b, n: 0, x: [0.0; 16], r: [0.0; 16], low: [0.0; 16], tail: [0.0; 16], grown: [0.0; 16], phase: [0.0; 16]
+        pool: 0.0, shut: fmax(t - b.shut_s, 0.0), floor: b.sy - b.pool - 0.2
+    }
+    if b.pool > 0.0 { w.pool = b.pool * ui.clamp01((t - b.from_s) * 3.0 + 0.6) - w.shut * 30.0 }
+    for i in 0..b.runs {
+        let s = t - b.run_t(i)
+        if s <= 0.0 { continue }
+        let v = b.run_v(i)
+        let gone = v * fmax(s - 0.25, 0.0) + 0.06 * v * std.f32.sin(5.0 * s + 6.3 * hash(i, 13))
+        let head = b.sy - fmax(gone, 0.0)
+        // Shut: the tail lets go and the whole run slides away.
+        let tail = b.sy - b.pool * ui.clamp01(w.shut * 22.0) - 1.3 * w.shut - 3.4 * w.shut * w.shut
+        let k = w.n
+        w.x[k] = b.run_x(i)
+        w.r[k] = b.run_r(i)
+        w.tail[k] = tail
+        w.low[k] = fmin(head - w.shut, tail)
+        w.grown[k] = ui.clamp01(s / 0.45)
+        w.phase[k] = 6.3 * hash(i, 11)
+        w.floor = fmin(w.floor, w.low[k] - w.r[k] - 0.12)
+        w.n = k + 1
+    }
+    w
+}
+
+/// Distance to the wet outline; negative is wet.
+priv fn Wet.d(w: Wet, x: f32, y: f32) -> f32 {
+    if y < w.floor { return 1.0 }
+    let d: f32 = 1.0
+    if w.pool > 0.0 {
+        let c = w.pool * 0.45
+        let qx = (x - w.b.sx).abs() - w.pool + c
+        let qy = (y - w.b.sy).abs() - w.pool + c
+        d = hyp(fmax(qx, 0.0), fmax(qy, 0.0)) + fmin(fmax(qx, qy), 0.0) - c
+    }
+    for i in 0..w.n {
+        let r = w.r[i]
+        if (x - w.x[i]).abs() > r + 0.2 { continue }
+        let a = w.phase[i]
+        let dx = x - w.x[i] - 0.034 * (std.f32.sin(3.1 * y + a) + 0.45 * std.f32.sin(8.3 * y + 2.0 * a))
+        let low = w.low[i]
+        let tail = w.tail[i]
+        let yc = fmin(fmax(y, low), tail)
+        // The run thins where it has drained and beads where it has not.
+        let along = ui.clamp01((yc - low) / 0.9)
+        let thin = r * w.grown[i] * (0.62 - 0.26 * along + 0.09 * std.f32.sin(11.0 * yc + 3.0 * a)) * (1.0 - 0.3 * ui.clamp01(w.shut * 2.0))
+        let neck = hyp(dx, y - yc) - thin
+        let up = y - low
+        let bead = hyp(dx, if up > 0.0 { up * 0.62 } else { up }) - r * w.grown[i]
+        d = smin(d, smin(neck, bead, 0.05), 0.05)
+    }
+    d
+}
+
+priv fn Wet.height(w: Wet, x: f32, y: f32) -> f32 {
+    let s = 0.0 - w.d(x, y)
+    // Dry vertices dive under the face; past the edge the sheet follows the chamfer round.
+    let base = if y < w.b.bend { (y - w.b.bend) * 0.95 } else { 0.0 }
+    if s <= 0.0 { return fmax(-0.2, s * 1.5) - 0.001 + base }
+    let cap = w.b.cap
+    let q = fmin(s, cap)
+    let e = 1.0 - q / cap
+    // A little under a hemisphere at the contact line, so the edge stays smooth on the grid.
+    base + 0.8 * cap * std.f32.pow(1.0 - e * e, 0.62)
+}
+
+/// Shutter open and close, each prepared once.
+@derive(Copy)
+priv struct FlowAt { open: Wet, close: Wet, open_ns: u64 }
+priv fn Flow.exposure(b: Flow, t: u64, shut: u64) -> FlowAt { FlowAt { open: b.at(bloodshot.secs(t)), close: b.at(bloodshot.secs(shut)), open_ns: t } }
+impl bloodshot.PatchSource for FlowAt {
+    fn sample_vertex(source: FlowAt, index: u64, t_ns: u64) -> bloodshot.PatchVertex {
+        if t_ns == source.open_ns { wet_vertex(source.open, index) } else { wet_vertex(source.close, index) }
+    }
+}
+priv fn wet_vertex(w: Wet, index: u64) -> bloodshot.PatchVertex {
+    let b = w.b
+    let x = b.x0 + (b.x1 - b.x0) * (index % b.nx).to_f32() / (b.nx - 1).to_f32()
+    let y = b.y0 + (b.y1 - b.y0) * (index / b.nx).to_f32() / (b.ny - 1).to_f32()
+    let h = w.height(x, y)
+    if h < -0.12 { return bloodshot.PatchVertex { point: p3(x, y, h), normal: p3(0.0, 0.0, 1.0) } }
+    let e: f32 = 0.006
+    let gx = (w.height(x + e, y) - w.height(x - e, y)) / (2.0 * e)
+    let gy = (w.height(x, y + e) - w.height(x, y - e)) / (2.0 * e)
+    bloodshot.PatchVertex { point: p3(x, y, h), normal: p3(0.0 - gx, 0.0 - gy, 1.0) }
+}
+/// The fixed grid a Flow moves. Register it once with add_dynamic_mesh(rest, true).
+priv fn Flow.rest(b: Flow) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    for j in 0..b.ny { for i in 0..b.nx {
+        m.vertex(p3(b.x0 + (b.x1 - b.x0) * i.to_f32() / (b.nx - 1).to_f32(), b.y0 + (b.y1 - b.y0) * j.to_f32() / (b.ny - 1).to_f32(), 0.0), p3(0.0, 0.0, 1.0), 0.0, 0.0)
+    } }
+    for j in 0..(b.ny - 1) { for i in 0..(b.nx - 1) {
+        let a = j * b.nx + i
+        m.triangle(a, a + 1, a + b.nx)
+        m.triangle(a + b.nx, a + 1, a + b.nx + 1)
+    } }
+    m
+}
+
+priv fn liquid_mat() -> bloodshot.Material3D {
+    bloodshot.Material3D { albedo: LIQUID, roughness: 0.16, base_ior: 1.42, clearcoat: 1.0, coat_roughness: 0.04, coat_ior: 1.4 }
+}
+
+/// Unit drop: round nose at +y, drawn to a soft tail.
+priv fn teardrop() -> bloodshot.Mesh3D {
+    let path: Vec<bloodshot.Profile3D> = []
+    for i in 0..49 {
+        let a = std.f32.PI * i.to_f32() / 48.0
+        let c = 0.0 - std.f32.cos(a)
+        let lean = std.f32.pow(0.5 + 0.5 * c, 0.42)
+        path.push(bloodshot.profile3d(if i == 0 || i == 48 { 0.0 } else { 1.06 * std.f32.sin(a) * lean }, if c < 0.0 { 1.3 * c } else { c }))
+    }
+    bloodshot.Mesh3D.lathe(path.view_of(), 48)
+}
+
+/// A drop of radius r at p, drawn out along its flight.
+priv fn drop_pose(p: bloodshot.V3, dir: bloodshot.V3, r: f32, stretch: f32) -> bloodshot.Transform3D {
+    let y = if dir.length() > 0.001 { dir.unit() } else { p3(0.0, 1.0, 0.0) }
+    let side = if y.z.abs() < 0.9 { p3(0.0, 0.0, 1.0) } else { p3(1.0, 0.0, 0.0) }
+    let x = y.cross(side).unit()
+    let z = x.cross(y)
+    let w = r / std.f32.sqrt(stretch)
+    bloodshot.Transform3D { x: x.mul(w), y: y.mul(r * stretch), z: z.mul(w), origin: p }
+}
+
+/// Drops that gather under the edge, let go and fall.
+priv fn falling(b: Flow, mut s: bloodshot.Scene3D, tear: bloodshot.MeshId, at: bloodshot.Transform3D, t: f32, close: f32) {
+    let mat = liquid_mat()
+    for i in 0..b.runs {
+        let arrive = b.run_t(i) + 0.22 + (b.sy - b.edge) / b.run_v(i)
+        for j in 0..7 {
+            let born = arrive + 0.62 * j.to_f32() + 0.2 * hash(i * 7 + j, 21)
+            if born > b.shut_s + 0.25 || t < born { continue }
+            let r = b.run_r(i) * (0.72 + 0.3 * hash(i * 7 + j, 23))
+            let x = b.run_x(i) + Flow.drift(i, b.edge)
+            let ripe: f32 = 0.34
+            let pose = drop_at(x, b.edge, r, t - born, ripe)
+            if pose.origin.y < -9.0 { continue }
+            s.moving_instance(tear, at.compose(pose), at.compose(drop_at(x, b.edge, r, close - born, ripe)), mat)
+        }
+    }
+}
+priv fn drop_at(x: f32, edge: f32, r: f32, age: f32, ripe: f32) -> bloodshot.Transform3D {
+    let g = ui.clamp01(age / ripe)
+    let fall = fmax(age - ripe, 0.0)
+    let y = edge - r * 1.1 * g - 7.0 * fall * fall
+    let stretch = 1.0 + 0.3 * g * (1.0 - ui.clamp01(fall * 5.0)) + fmin(fall * 0.5, 0.25)
+    drop_pose(p3(x, y, r * 0.55), p3(0.0, -1.0, 0.0), fmax(r * g, 0.004), stretch)
+}
+
+/// Burst clock: a hard launch, a long hang, then gravity takes it.
+priv fn hang(age: f32) -> f32 {
+    if age <= 0.0 { return 0.0 }
+    let fast = 0.135 * (1.0 - std.f32.exp(0.0 - age / 0.06))
+    let late = fmax(age - 0.55, 0.0)
+    fast + 0.05 * age + 0.42 * late * late
+}
+/// Drop i of a burst, `age` seconds after the hit, thrown from a ring of radius `ring` about the origin.
+priv fn spray_at(i: u64, ring: f32, age: f32) -> bloodshot.Transform3D {
+    let a = std.f32.TAU * (i.to_f32() * 0.61803 + 0.09 * hash(i, 31))
+    let power = 2.2 + 9.0 * hash(i, 33) * hash(i, 35)
+    let lift = 0.6 + 7.4 * hash(i, 37) * hash(i, 38)
+    let v0 = p3(std.f32.cos(a) * power, std.f32.sin(a) * power + 1.2, lift)
+    let q = hang(age)
+    let from = p3(std.f32.cos(a) * ring, std.f32.sin(a) * ring, 0.06)
+    let p = from.add(v0.mul(q)).add(p3(0.0, -7.5 * q * q, 0.0))
+    let v = v0.add(p3(0.0, -15.0 * q, 0.0))
+    let small = hash(i, 41)
+    let r = 0.012 + 0.062 * small * small * small + if i % 11 == 0 { 0.045 } else { 0.0 }
+    let pull = 0.92 + 0.2 * v.length() * std.f32.exp(0.0 - age * 9.0) + 0.05 * std.f32.sin(9.0 * age + i.to_f32())
+    drop_pose(p, v, r * ui.clamp01(age * 40.0 + 0.05), pull)
+}
+priv fn burst(mut s: bloodshot.Scene3D, tear: bloodshot.MeshId, at: bloodshot.Transform3D, ring: f32, drops: u64, hit_ms: u64, t: u64, shut: u64) {
+    if t < bloodshot.ms(hit_ms) { return }
+    let a0 = bloodshot.secs(t - bloodshot.ms(hit_ms))
+    let a1 = bloodshot.secs(shut - bloodshot.ms(hit_ms))
+    for i in 0..drops {
+        let p = spray_at(i, ring, a0)
+        if p.origin.y < -9.0 { continue }
+        s.moving_instance(tear, at.compose(p), at.compose(spray_at(i, ring, a1)), liquid_mat())
+    }
+}
+
+// ── Sound.
+/// A drop: a short rising chirp, the way a small cavity closes in liquid.
+priv fn drip(mut tr: audio.sfx.Track, at_s: f32, pan: f32, i: u64) {
+    let at = bloodshot.sec(at_s.to_f64())
+    let f = 420.0 + 360.0 * hash(i, 51).to_f64()
+    tr.glide_tone(at, 62.0, f, f * 2.3, pan, pan, 0.13)
+    tr.glide_tone(at + bloodshot.ms(48), 38.0, f * 1.5, f * 2.9, pan, pan, 0.06)
+}
+/// The burst: a wet slap, then droplets pattering out to both sides while the picture hangs.
+priv fn splat(mut tr: audio.sfx.Track, hit_ms: u64) {
+    tr.sweep(bloodshot.ms(hit_ms), 210.0, 2600.0, 320.0, 1.1, -0.1, 0.1, 0.34)
+    tr.sweep(bloodshot.ms(hit_ms + 25), 330.0, 900.0, 180.0, 0.9, 0.2, -0.2, 0.22)
+    for i in 0..16 {
+        let u = i.to_f32() / 16.0
+        drip(mut tr, hit_ms.to_f32() * 0.001 + 0.12 + 1.15 * u * u + 0.05 * hash(i, 61), 1.6 * hash(i, 63) - 0.8, i + 40)
+    }
+}

@@ -1,0 +1,200 @@
+/// Starter film: a picture card turns to face the camera, then a block lands in its socket and the name appears.
+namespace bloodshot.@FILM@
+
+// ── Copy. Replace every TODO; `render` refuses to make a final film while one is left.
+priv const HOOK: str = "TODO hook line"
+priv const NAME: str = "TODO name"
+priv const TAG: str = "TODO one-line promise"
+/// TAG and URL may be empty.
+priv const URL: str = "todo.example"
+
+// ── Time, ms. 120 BPM: a beat is 500 ms, and every cue sits on one. Keep film.json's shots in step with these.
+priv const T_FLAT: u64 = 2000
+priv const T_HERO: u64 = 3000
+priv const T_HIT: u64 = 4500
+priv const T_STOP: u64 = 8000
+
+// ── Brand. sRGB bytes.
+priv const BG: ui.Color = ui.Color.srgb(10u8, 10u8, 10u8, 1.0)
+/// Scene radiance the display transform turns into BG. New BG: `bsv.py engine measure solve-color '#rrggbb' --grade none --json`.
+priv const VOID: bloodshot.V3 = bloodshot.V3 { x: 0.006815, y: 0.006815, z: 0.006815 }
+priv const INK: ui.Color = ui.Color.srgb(250u8, 250u8, 250u8, 1.0)
+priv const DIM: ui.Color = ui.Color.srgb(161u8, 161u8, 161u8, 1.0)
+priv const ACCENT: ui.Color = ui.Color.srgb(34u8, 211u8, 238u8, 1.0)
+/// ACCENT as a lit surface, linear.
+priv const ACCENT_LIT: bloodshot.V3 = bloodshot.V3 { x: 0.015, y: 0.62, z: 0.82 }
+
+// layout:begin  Points on the canvas; pixels are twice that. `new` swaps this block for the vertical one.
+priv const CW: f32 = 960.0
+priv const CH: f32 = 540.0
+priv const W_PX: u32 = 1920
+priv const H_PX: u32 = 1080
+/// Camera distance in world units. A taller canvas needs a longer lens.
+priv const DIST: f32 = 13.0
+priv const CX: f32 = 480.0
+priv const HOOK_Y: f32 = 48.0
+priv const HOOK_PT: f32 = 46.0
+/// The picture card. Keep CARD_W / CARD_H equal to the picture's own shape or it stretches.
+priv const CARD_Y: f32 = 134.0
+priv const CARD_W: f32 = 640.0
+priv const CARD_H: f32 = 360.0
+/// The hero object: center and points per grid unit (the plate is 56 units wide).
+priv const HERO_Y: f32 = 190.0
+priv const HERO_K: f32 = 4.4
+/// How close the camera starts; at 1 the plate is its final size.
+priv const HERO_ZOOM: f32 = 1.9
+priv const NAME_Y: f32 = 348.0
+priv const TAG_Y: f32 = 424.0
+priv const URL_Y: f32 = 466.0
+priv const TAG_PT: f32 = 24.0
+// layout:end
+
+/// The block: half size and front depth in mesh units (grid / 100).
+priv const BLOCK_HALF: f32 = 0.105
+priv const BLOCK_DEEP: f32 = 0.033
+priv const CARD: u32 = 1u32
+priv const CARD_R: f32 = 12.0
+
+@derive(Copy)
+pub struct Film {
+    hook: bloodshot.TypeBox, name: bloodshot.TypeBox, tag: bloodshot.TypeBox, url: bloodshot.TypeBox
+    light: bloodshot.MeshId
+    card: bloodshot.MeshId, card_face: bloodshot.MeshId, card_map: bloodshot.Map3D
+    plate: bloodshot.MeshId, block: bloodshot.MeshId
+}
+
+// ── Shot 1. The card turns in and is square on before T_FLAT; its flat twin fades over it, then stands alone.
+priv fn card_rect() -> ui.Rect { ui.Rect.new(CX - CARD_W * 0.5, CARD_Y, CARD_W, CARD_H) }
+priv fn card_pose(t: u64) -> bloodshot.Transform3D {
+    let u = 1.0 - eased(t, 0, T_FLAT - 250)
+    bloodshot.Transform3D.at(p3(wx(CX) + 0.4 * u, wy(CARD_Y + CARD_H * 0.5) - 0.2 * u, -1.4 * u)).yaw(0.5 * u).pitch(0.18 * u)
+}
+priv fn shot_card(r: Film, mut s: bloodshot.Scene3D, t: u64, shut: u64) {
+    let cam = orbit(p3(0.0, 0.0, 0.0), 0.0, 0.0, 1.0, 0.0)
+    s.begin_shutter(cam, cam, trace_screen())
+    lights(r.light, mut s, p3(0.0, 0.0, 0.0), 1.0)
+    s.moving_instance(r.card, card_pose(t), card_pose(shut), shell_mat())
+    s.moving_instance(r.card_face, card_pose(t), card_pose(shut), screen(r.card_map))
+}
+priv fn scene_card(r: Film, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    if t < bloodshot.ms(T_FLAT) { shot_card(r, mut stage.scene3d, t, shutter_end(stage, t)) }
+    flat_card(mut v, mut stage, CARD, card_rect(), CARD_R, fade(t, T_FLAT - 240, 200))
+    // 1.5 s early, so the hook is settled and readable on frame 0.
+    headline(mut v, mut stage, "hook", HOOK, .Center(CX), HOOK_Y, r.hook, INK, 0, 99000, t + bloodshot.ms(1500))
+}
+
+// ── Shot 2. A placeholder object: replace it with one from the film's own subject.
+// The block tumbles in, waits over the socket, and lands on T_HIT.
+priv fn hero_at() -> bloodshot.V3 { p3(wx(CX), wy(HERO_Y), 0.0) }
+priv fn hero_cam(t: u64) -> bloodshot.Camera3D {
+    let u = eased(t, T_HERO, 1700)
+    let v = bloodshot.ramp(t, bloodshot.ms(T_HIT), bloodshot.ms(T_STOP - T_HIT))
+    // paint_face projects through this camera, which must not roll.
+    orbit(hero_at().mul(1.0 - u), mix(-0.6, -0.2, u) + 0.42 * v * (2.0 - v), mix(-0.14, 0.05, u), mix(HERO_ZOOM, 1.0, u), 0.0)
+}
+priv fn block_pose(t: u64) -> bloodshot.Transform3D {
+    let k = HERO_K * 0.01
+    struck(hero_at(), t, T_HIT).compose(land(p3(1.5, 1.3, 8.0), p3(0.0, 0.0, 1.5), p3(0.0, 0.0, -1.7 * k), k, T_HERO + 300, T_HIT, 5.4, t))
+}
+priv fn shot_hero(r: Film, mut s: bloodshot.Scene3D, t: u64, shut: u64) {
+    let k = HERO_K * 0.01
+    s.begin_shutter(hero_cam(t), hero_cam(shut), trace())
+    lights(r.light, mut s, hero_at(), 1.0)
+    s.moving_instance(r.plate, struck(hero_at(), t, T_HIT).compose(place(k)), struck(hero_at(), shut, T_HIT).compose(place(k)), shell_mat())
+    if t >= bloodshot.ms(T_HERO + 300) { s.moving_instance(r.block, block_pose(t), block_pose(shut), plastic(ACCENT_LIT)) }
+    if t >= bloodshot.ms(T_HIT) {
+        // The contact throws light on the metal, then holds a low glow.
+        let on = 0.35 * fade(t, T_HIT, 130) + 2.2 * bloodshot.flash(t, bloodshot.ms(T_HIT), bloodshot.ms(700))
+        s.point_light(r.light, bloodshot.PointLight3D { position: hero_at().add(p3(0.0, 0.0, 0.8)), intensity: ACCENT_LIT.mul(on), softening2: 0.04, specular_scale: 0.25 })
+    }
+}
+priv fn scene_hero(r: Film, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    shot_hero(r, mut stage.scene3d, t, shutter_end(stage, t))
+    paint_face(mut v, mut stage, hero_cam(t), block_pose(t), BLOCK_HALF - 0.016, BLOCK_DEEP + 0.0002, ACCENT, 0.85 * fade(t, T_HIT, 130))
+    headline(mut v, mut stage, "name", NAME, .Center(CX), NAME_Y, r.name, INK, T_HIT + 180, 99000, t)
+    if TAG.len > 0 { headline(mut v, mut stage, "tag", TAG, .Center(CX), TAG_Y, r.tag, DIM, T_HIT + 500, 99000, t) }
+    if URL.len > 0 { headline(mut v, mut stage, "url", URL, .Center(CX), URL_Y, r.url, INK, T_HIT + 1000, 99000, t) }
+}
+
+impl bloodshot.Painter for Film {
+    fn draw(r: Film, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        // The path-traced plate shows through an unfilled root; flat shots fill it.
+        let deep = t < bloodshot.ms(T_FLAT) || t >= bloodshot.ms(T_HERO)
+        if deep { stage.plate_ground_full(BG) }
+        let root_st = v.style(ui.Style { bg: if deep { .None } else { .Some(BG) } })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            if t < bloodshot.ms(T_HERO) { scene_card(r, t, mut stage, mut v) }
+            else { scene_hero(r, t, mut stage, mut v) }
+        }
+    }
+}
+
+// ── Sound. Synthesized; a bar is 2 s.
+priv fn music() -> audio.Buffer {
+    let sc = audio.Score.new(audio.Groove.straight(120.0), audio.Key.d_minor(), bloodshot.ms(T_STOP))
+    let kit = audio.Rack.braun_kit()
+    let sub = audio.Rack.warm_analog_sub()
+    let glass = audio.Rack.glass_fm_pluck()
+    sc.drums(kit, .ClosedHat, 1u32, 2u32, "..x...x...x...x.", "..3...3...3...4.")
+    sc.bass(sub, 1u32, 2u32, "1~~...1.3~~...4.", "6.....4.5.....4.", 1, 0.0)
+    sc.pluck(glass, 1u32, 2u32, "1..5..3...5..1..", "5..4..4...4..3..", 4)
+    // The landing rings out to the end.
+    sc.bass_note_ns(sub, bloodshot.ms(T_HIT), bloodshot.ms(2600), 38.0, 0.7, 0.0)
+    sc.pluck(glass, 3u32, 3u32, "....1.3.5.......", "....6.5.5.......", 4)
+    sc.pluck(glass, 4u32, 4u32, "1...5...........", "4...4...........", 4)
+    let out = sc.bounce_raw(audio.KitBank.empty())
+    fade_tail(mut out, T_STOP - 1300, T_STOP)
+    out
+}
+priv fn soundtrack() -> bloodshot.MixBounce {
+    let mix = bloodshot.MixGraph.new(bloodshot.ms(T_STOP), 48000u32)
+    mix.add_music(music(), 0, 0, bloodshot.ms(T_STOP), -8.0)
+    mix.foley.whoosh(bloodshot.ms(100), 900.0, 420.0, 1700.0, 0.4, 0.0, .Bed)
+    mix.foley.whoosh(bloodshot.ms(T_HERO + 550), 600.0, 380.0, 2100.0, 0.6, 0.0, .Tactile)
+    mix.foley.add_cinema_impact(T_HIT.to_f64() * 0.001, 1.0, -7.0)
+    mix.foley.lock_hit(bloodshot.ms(T_HIT), 880.0, 0.0, .Accent)
+    mix.bounce_report()
+}
+
+pub fn film_scene() -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost, bloodshot.Host } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let round = Outline.Round { w: CARD_W * 0.005, h: CARD_H * 0.005, r: CARD_R * 0.01, cy: 0.0 }
+    let rig = Film {
+        hook: bloodshot.TypeBox.measure(HOOK_PT, ui.FACE_SEMIBOLD), name: bloodshot.TypeBox.measure(60.0, ui.FACE_SEMIBOLD)
+        tag: bloodshot.TypeBox.measure(TAG_PT, ui.FACE_REGULAR), url: bloodshot.TypeBox.measure(TAG_PT, ui.FACE_SEMIBOLD)
+        light: g.add(bloodshot.Mesh3D.panel())
+        card: g.add(slab(CARD_W * 0.01, CARD_H * 0.01, CARD_R * 0.01, 0.22))
+        card_face: g.add(face(round, 0.0, 0.0, CARD_W * 0.01, CARD_H * 0.01)), card_map: load(mut g, "target/@FILM@_assets/card.png")?
+        plate: g.add(socket(.Round { w: 28.0, h: 28.0, r: 9.0, cy: 0.0 }, .Round { w: 11.0, h: 11.0, r: 2.6, cy: 0.0 }, 9.0))
+        block: g.add(bloodshot.Mesh3D.slab(p3(2.0 * BLOCK_HALF, 2.0 * BLOCK_HALF, 2.0 * BLOCK_DEEP), 0.016))
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Card")
+    seq.seek(bloodshot.ms(T_FLAT))
+    let _ = seq.beat("Flat")
+    seq.seek(bloodshot.ms(T_HERO))
+    let _ = seq.beat("Hero")
+    seq.seek(bloodshot.ms(T_HIT))
+    let _ = seq.beat("Hit")
+    seq.seek(bloodshot.ms(T_STOP))
+    let path = "target/@FILM@.wav"
+    let sound = soundtrack()
+    bloodshot.write_wav_i16(path, sound.buffer)?
+    bloodshot.Scene<Film> {
+        title: NAME, duration_ns: bloodshot.ms(T_STOP), tl: seq.compile_timeline()?, geometry: move g, rig
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(16u8), ..bloodshot.CanvasSpec.hd1080p60().with_size_px(bloodshot.EvenPx(W_PX), bloodshot.EvenPx(H_PX)) }
+        auto_glide: true, audio: [bloodshot.AudioClip.single(path)]
+        images: [bloodshot.ImageSpec { slot: CARD, path: "target/@FILM@_assets/card.png" }]
+        // Every time the background or the whole picture changes at once.
+        cuts: [bloodshot.ms(T_FLAT), bloodshot.ms(T_HERO)]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(film_scene()?) } catch {
+            e => { std.sys.Stdio.eprintln("@FILM@: ${e.detail}"); 1u8 }
+        }
+    }
+}

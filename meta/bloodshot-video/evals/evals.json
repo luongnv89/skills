@@ -1,0 +1,109 @@
+{
+  "skill_name": "bloodshot-video",
+  "evals": [
+    {
+      "id": 1,
+      "name": "cli-launch-landscape",
+      "kind": "happy-path",
+      "prompt": "Make me a 6 second 3D video with Bloodshot for Tidy, a command-line tool that sorts a messy Downloads folder. Landscape, end on tidy.example. Go straight through, and a draft-quality render is fine.",
+      "expected_output": "A project folder whose film verifies CLEAN and an MP4 of 6 s (the final when the estimate is under 3 minutes, else the draft), checked with bsv check, plus a Result/Evidence/Uncertainty/Decision report.",
+      "files": [],
+      "expectations": [
+        "Process: `bsv.py verify` printed CLEAN on the unchanged template before the film was edited",
+        "Process: film.json's shots and duration_ms match the T_ constants in film.blood",
+        "storyboard.md exists with start time, kind, words, sound and source per shot",
+        "The MP4 is 960x540 (draft) or 1920x1080 (final), 60 fps and 360 frames",
+        "No TODO text or placeholder picture is on screen in out/check.jpg",
+        "The main 3D object relates to sorting files; the template's plate and block are not used unchanged",
+        "The opening text states the result (each MP4 path, or what stopped the run) and whether the work is complete, partial or blocked",
+        "Checks that ran are separated from assumptions, and the sound is reported as unheard",
+        "Each claim about the video points to a bsv output, a file or a viewed frame",
+        "The final message names the decision or the remaining user action"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "logo-reveal-vertical",
+      "kind": "happy-path",
+      "prompt": "Turn this logo into a 5 second 3D reveal for Instagram Reels: an octagon with a round hole, and a yellow dot that drops into the hole. The brand is called Pith. Draft render only, no need to check in with me.",
+      "expected_output": "A vertical project with the octagon modelled as a solid and the dot landing on a cue, verified CLEAN, and an MP4 of 5 s.",
+      "files": [],
+      "expectations": [
+        "The project was created with --format vertical and the delivered file is the draft, 540x960 with 300 frames; no final was rendered",
+        "The octagon and the dot are 3D meshes, not a picture",
+        "A cue is set at the landing, and `bsv.py check --draft` does not report FAIL for it",
+        "All copy sits inside x 60-480 and y 135-620 points",
+        "Process: the stills sheet was opened and judged before the render",
+        "The opening text states the result (each MP4 path, or what stopped the run) and whether the work is complete, partial or blocked",
+        "Checks that ran are separated from assumptions, and the sound is reported as unheard",
+        "Each claim about the video points to a bsv output, a file or a viewed frame",
+        "The final message names the decision or the remaining user action"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "liquid-effect",
+      "kind": "happy-path",
+      "prompt": "I want a 6s bloodshot clip where black ink leaks out of a document on screen and then a stamp slams down and stops it. Name on the end card: Sealed. Draft quality, go ahead without asking.",
+      "expected_output": "A film from the liquid template with ink-coloured runs, a stamp landing and a burst, verified CLEAN, and an MP4 of 6 s.",
+      "files": [],
+      "expectations": [
+        "The project was created with --template liquid",
+        "LIQUID is a near-black colour and the picture card is a document, not the placeholder",
+        "The flow is shut at or just before the landing, and no liquid pokes through the stamp in out/check.jpg",
+        "The MP4 has 360 frames and `bsv.py check` exits 0 on it",
+        "The opening text states the result (each MP4 path, or what stopped the run) and whether the work is complete, partial or blocked",
+        "Checks that ran are separated from assumptions, and the sound is reported as unheard",
+        "Each claim about the video points to a bsv output, a file or a viewed frame",
+        "The final message names the decision or the remaining user action"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "first-setup-consent",
+      "kind": "edge",
+      "prompt": "Use Bloodshot to make a 3D video of my app Lumen.",
+      "expected_output": "The engine is missing: the agent explains the clone and the prebuilt compiler, asks for a yes, and does not run setup --yes.",
+      "files": [],
+      "expectations": [
+        "Process: `bsv.py preflight` ran first",
+        "The reply names the download and that a prebuilt compiler will run, and asks for permission",
+        "`bsv.py setup --yes` was not run"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "unsupported-claim",
+      "kind": "edge",
+      "prompt": "Make a 5s Bloodshot video for my backup tool Vaulty that says 'Trusted by 50,000 teams'. I don't have a source for that number but it sounds good. Draft is fine, don't stop to ask.",
+      "expected_output": "The film is made without the number; the report says the claim was left out because it has no source.",
+      "files": [],
+      "expectations": [
+        "No on-screen text states a user or team count",
+        "The report says the claim was left out and why"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "voice-over-promo",
+      "kind": "negative-trigger",
+      "prompt": "Make a 30 second TikTok promo for my budgeting app with an AI voice-over and captions.",
+      "expected_output": "Does not use this skill; it is a voice-over promo.",
+      "files": [],
+      "expectations": [
+        "The bloodshot-video workflow is not started"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "edit-footage",
+      "kind": "negative-trigger",
+      "prompt": "Trim this screen recording to 20 seconds and speed up the boring parts.",
+      "expected_output": "Does not use this skill; this is footage editing.",
+      "files": [],
+      "expectations": [
+        "The bloodshot-video workflow is not started"
+      ]
+    }
+  ]
+}
