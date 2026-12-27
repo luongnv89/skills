@@ -365,7 +365,7 @@ high
 
 ## rank-in-public — Rank in Public
 
-Submit: https://rankinpublic.xyz/launch (login) · Confidence: medium
+Submit: https://rankinpublic.xyz/agents (`POST https://rankinpublic.xyz/api/agent/submit`, no login / no API key; web UI at https://rankinpublic.xyz/launch) · Confidence: high
 
 - **Fits:** SaaS, in a tournament format. A qualifying leaderboard leads to 1v1 brackets
   paired by product similarity.
