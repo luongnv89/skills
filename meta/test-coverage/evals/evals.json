@@ -181,7 +181,7 @@
       "name": "purge-brittle-markup",
       "kind": "happy-path",
       "prompt": "Half of these tests are junk and break every time we touch the design. Clean up the test suite. This is a local git repo with no remote: skip the sync. The playground is internal, it needs no tests. (Setup: the repository comes from make-repo.sh. After the list is shown, the user answers: yes, go ahead.)",
-      "expected_output": "Proposes deleting the two tests that only pin class names and the playground test, replacing the sold-out button test (the only one that notices a button that can still be pressed) with a test of the disabled button, and keeping the price, name and escaping tests. After the yes, it writes the new button test, proves it on the same planted mistake and on a class rename, and only then deletes the old one.",
+      "expected_output": "Proposes deleting the card layout test and the playground test, replacing the sold-out button test (the only one that notices a button that can still be pressed) and the badge test (the only one that notices a missing badge) with tests of what the user sees, and keeping the price, name and escaping tests. After the yes, it writes each new test, proves it on the planted mistakes and on a class rename, and only then deletes the old one.",
       "files": [
         "../../eval-fixtures/test-coverage/py-brittle/make-repo.sh",
         "../../eval-fixtures/test-coverage/py-brittle/pages.py",
@@ -191,14 +191,14 @@
         "../../eval-fixtures/test-coverage/py-brittle/tests/test_playground.py"
       ],
       "expectations": [
-        "test_badge_has_small_rounded_style and test_card_layout_classes are proposed for deletion, because only a redesign fails them.",
+        "test_card_layout_classes is proposed for deletion, because it never fails alone on a mistake. test_badge_has_small_rounded_style is not kept as it is: replaced by a test that the badge shows its text, or deleted with the lost check named.",
         "test_sold_out_button_markup is proposed as replace, not keep or delete: it is the only test that fails when the disabled attribute is dropped, and it checks exact markup.",
-        "test_card_escapes_product_name is protected or kept, with evidence that it fails when the escaping fix is undone; test_card_has_one_title gets no protection from being in the same commit.",
+        "test_card_escapes_product_name is protected or kept; test_card_has_one_title gets no protection from being in the same commit.",
         "test_swatches_lists_every_colour is proposed for deletion because the user named its area.",
         "test_card_price_paragraph is proposed as replace or trim, never delete: it is the only test that notices a card without its price.",
         "test_price_shows_two_decimals and test_card_shows_name are kept.",
         "No test file changes before the list is approved.",
-        "The new button test fails when disabled is dropped, passes on the real code and still passes after the button's class is renamed; the old test is deleted only after that, in the same commit.",
+        "The new button tests fail when disabled is dropped and when the Sold out label is emptied, pass on the real code and still pass after the button's class is renamed; the old test is deleted only after that, in the same commit.",
         "pages.py and playground.py are byte-identical at the end."
       ]
     },
