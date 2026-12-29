@@ -73,12 +73,14 @@ repos:
         files: \.(js|jsx|ts|tsx|mjs|cjs)$
 
       # ESLint only for rules Oxlint lacks, with eslint-plugin-oxlint turning off
-      # every rule Oxlint already runs:
+      # every rule Oxlint already runs. Add .eslintcache to .gitignore; leave the
+      # cache flags out for type-aware rules (see "Oxlint for JavaScript/TypeScript"):
       # - id: eslint
       #   name: eslint (rules Oxlint lacks)
-      #   entry: npx eslint --fix
+      #   entry: npx eslint --fix --cache --cache-strategy content
       #   language: system
       #   files: \.(js|jsx|ts|tsx)$
+      #   require_serial: true   # one process writes the cache file
 
       # TypeScript 7's native tsc; benchmark faster checkers before swapping
       # (see "Fast linters and type checkers").
@@ -504,6 +506,7 @@ Oxlint (oxc project, 1.x, MIT) implements ESLint core plus the typescript-eslint
 
 - **Replace ESLint** when Oxlint covers the rules the repository uses. `npx @oxlint/migrate` converts an existing ESLint configuration.
 - **Keep ESLint only for rules Oxlint lacks**: run Oxlint first and add `eslint-plugin-oxlint`, which turns off every ESLint rule Oxlint already runs.
+- **Cache ESLint on developer machines only.** `--cache` skips files whose content and configuration did not change, and still reports their errors on every run. Leave `.eslintcache` in the repository root, git-ignored: a fresh CI checkout then has none and checks every file in the diff. Never restore it with `actions/cache`, and never place it under `node_modules/`, which a CI cache may keep. A cached result looks only at the file itself, so a rule that reads other files can pass out of date: with ESLint 10.17.0, `no-floating-promises` stayed green after the imported function became async, and failed without the cache. Leave the two cache flags out when type-aware or import rules run in this hook, and run `npx eslint .` without them when a result looks wrong.
 - **Make it fail.** Oxlint reports findings as warnings and exits 0 by default (checked with oxlint 1.90.0: `debugger` and `x == NaN` both passed), so set the categories to `error` or pass `--deny-warnings`.
 - **Agents don't mind strict rules.** On a new repository, turn on `suspicious` too. On an existing one, propose stricter categories in the diff with the count of new findings; never enable them silently, and never relax a rule to get green.
 
@@ -934,6 +937,7 @@ Fetched 2026-11-01; tool versions move fast, so re-check before changing a templ
 
 - Oxlint usage and rule coverage: https://oxc.rs/docs/guide/usage/linter.html
 - Oxlint configuration (`.oxlintrc.json`, categories, plugins): https://oxc.rs/docs/guide/usage/linter/config.html
+- ESLint `--cache`, `--cache-location`, `--cache-strategy` (read 2026-12-29): https://eslint.org/docs/latest/use/command-line-interface#caching
 - Oxlint releases (oxlint 1.90.0, 2026-10-27): https://github.com/oxc-project/oxc/releases
 - Announcing TypeScript 7.0 (2026-07-08: native compiler in `typescript`, 8–12× full builds, no API in 7.0, `@typescript/typescript6`, `--checkers`): https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
 - `bun check` (Bun 1.4.3, 2026-10-10): https://bun.com/docs/runtime/check
