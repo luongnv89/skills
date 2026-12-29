@@ -37,7 +37,7 @@ Split the remaining tests over read-only subagents, about 40 tests each, on a sm
 | Verdict | When |
 |---|---|
 | delete | it cannot fail; it repeats what the type checker already proves; it tests the framework or language; it only checks that a removed feature is still gone, and its return would harm nobody; it repeats another test's input and assertion; it only pins the look, the markup or the wording; the user named its area |
-| replace | it is the only test that catches a real mistake, but it is **brittle**: it finds the element or sees the mistake through exact markup, a class name, a style, a snapshot, private state, or a mock that does not act like the real thing, unless producing that output is the code's job |
+| replace | it is the only test that catches a real mistake, but it is **brittle**: it finds the element or sees the mistake through exact markup, a class name, a style, a snapshot, private state, or a mock that does not act like the real thing, unless that exact output is the product (a Markdown renderer, a class-name helper; not a page or a component) |
 | trim | it has a real check next to waste: many rows that take the same branch, a large fixture or a whole page for one field, `sleep()` instead of waiting for the event, or a brittle line (a class name, an element count) beside a good assertion. A trim only removes; a new assertion is a replace |
 | keep | anything else |
 
@@ -67,7 +67,7 @@ A mistake that no test notices is a gap: name it under `Uncertainty:` and offer 
 
 ## 4. Ask
 
-Save the full list in the run folder: test, verdict, reason, planted mistake, failing tests. Show the baseline, then: how many tests stay, are replaced, are trimmed and are deleted; the seconds each group takes; the coverage of the suite with the deletes deselected, over the same source files; 20 examples with the least certain first; every delete whose reason is look, markup, wording or area, grouped by file; each replace with the behavior its new test will check; the protected tests, the brittle ones first, since only the user can release them; the flaky tests with their visible cause. Give the path of the full list.
+Save the full list in the run folder: test, verdict, reason, planted mistake, failing tests. Show the baseline, then: how many tests stay, are replaced, are trimmed and are deleted; the seconds each group takes; the coverage of the suite with the deletes deselected (ignore a test file when all its tests go), over the same source files; 20 examples with the least certain first; every delete whose reason is look, markup, wording or area, grouped by file; each replace with the behavior its new test will check; the protected tests, the brittle ones first, since only the user can release them; the flaky tests with their visible cause. Give the path of the full list.
 
 Ask for one yes. Accept names to leave out and protected tests to release, check the released ones as in step 3, and show the changed list again. Nobody can answer → end `PARTIAL — list not approved` with no test changed: keep the run folder for the user and give its path and size, and remove the empty branch as Step 0 does for `BLOCKED`.
 

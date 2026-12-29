@@ -165,6 +165,6 @@ Each of these raises coverage without catching a bug. Delete or rewrite a new te
 | Restates the type checker | Asserts that a typed function returns its declared type | Drop it; assert the value |
 | Ghost | Checks that a removed feature is still gone | Drop it |
 | Private access | Calls a private method or reads a private field | Reach the branch through the public interface |
-| Tied to the look | Asserts a class name, exact HTML, a snapshot, an element count or a slogan, unless producing it is the unit's job | Find the element by role, label or text, and assert what the user can do or read there, also where existing tests use snapshots |
+| Tied to the look | Asserts a class name, exact HTML, a snapshot, an element count or a slogan, unless that exact output is the product | Find the element by role, label or text, and assert what the user can do or read there, also where existing tests use snapshots |
 
 Coverage is a signal, not a target. A line executed by a test with no meaningful assertion counts as covered but is still untested, and 100% coverage with weak assertions proves nothing.
