@@ -53,7 +53,7 @@ Plant the mistake that the test's name describes, then one for each other thing 
 
 | Over all its planted mistakes, this test | Verdict |
 |---|---|
-| never fails alone: others fail with it, or it does not fail | delete, or cut the part |
+| fails, but others always fail with it | delete, or cut the part |
 | never fails at all | plant one more, in the exact value it asserts. Still nothing → it cannot fail: delete |
 | fails alone at least once, and is not brittle | keep, the part included |
 | fails alone at least once, and is brittle | replace. When the project's test tools cannot see the behavior (jsdom has no layout, so no tap size; the build output), keep it and list it under `Uncertainty:` as needing a browser or build check |
