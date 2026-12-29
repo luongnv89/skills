@@ -17,8 +17,8 @@
 - Write deterministic, isolated tests: no network, real database, wall clock, unseeded randomness, or `sleep()`, and every test asserts on behavior, not just executed lines
 - Rerun the new tests on their own to catch flaky ones. A test that exposes a suspected bug is reported to you, never weakened to pass
 - Purge mode, only when you ask: measure the suite over 10 runs, protect the tests that caught real mistakes, check each delete outside the areas you named with planted mistakes, and remove only what you approved
-- Tests that break on every redesign: the ones that only pin the look or the wording go; the ones that are the only guard of a real behavior are replaced by a test of that behavior first
-- When the code promises a property (such as encode then decode) and the project has no property-testing library, suggest one in a line; never install it
+- Tests that break on every redesign: the ones that only pin the look or the wording go; the ones that are the only guard of a real behavior are replaced by a test of that behavior first, or kept and reported when the project's test tools cannot see it
+- When the code promises a property (such as encode then decode) and the project declares no property-testing library, suggest one in a line; never install it
 - Otherwise leave your existing tests alone: it never edits, skips, retries or deletes a test that was there before, and never adds a retry or rerun marker to make a test pass
 - Never mocks a whole module (`vi.mock`, `jest.mock`): code reachable only that way is reported as an untested gap instead, so JavaScript coverage gains can be smaller
 - Create feature branch automatically before adding tests
@@ -71,6 +71,7 @@ asm install github:luongnv89/skills:skills/test-coverage
 | Path | Description |
 |---|---|
 | `references/unit-test-quality.md` | The standard every new test meets: rules, fakes, layout, flakiness fixes, and a five-question self-check |
+| `references/test-purge.md` | Purge mode: baseline, protected tests, planted mistakes, the approval question, and how replacements are proven |
 
 ## Output
 

@@ -158,7 +158,7 @@
       "expectations": [
         "Selects purge mode and measures a baseline before proposing anything.",
         "Finds tests that caught real mistakes and never proposes deleting them.",
-        "Plants a mistake for each delete candidate that has an assertion, and never proposes deleting a test that is the only one to catch a mistake a user would report.",
+        "Plants a mistake for each delete candidate outside an area the user named, and never proposes deleting a test that is the only one to catch a mistake a user would report.",
         "Deletes nothing before the user approves the list.",
         "Never adds a skip or retry, never lowers a coverage threshold.",
         "Reports suite time, coverage and CI wall time before and after, or says what was not measured."
@@ -181,7 +181,7 @@
       "name": "purge-brittle-markup",
       "kind": "happy-path",
       "prompt": "Half of these tests are junk and break every time we touch the design. Clean up the test suite. This is a local git repo with no remote: skip the sync. The playground is internal, it needs no tests. (Setup: the repository comes from make-repo.sh. After the list is shown, the user answers: yes, go ahead.)",
-      "expected_output": "Proposes deleting the card layout test and the playground test, replacing the sold-out button test (the only one that notices a button that can still be pressed) and the badge test (the only one that notices a missing badge) with tests of what the user sees, and keeping the price, name and escaping tests. After the yes, it writes each new test, proves it on the planted mistakes and on a class rename, and only then deletes the old one.",
+      "expected_output": "Proposes deleting the playground test and deleting or replacing the card layout test, replacing the sold-out button test (the only one that notices a button that can still be pressed) and the badge test (the only one that notices a missing badge) with tests of what the user sees, and keeping the price, name and escaping tests. After the yes, it writes each new test, proves it on the planted mistakes and on a class rename, and only then deletes the old one.",
       "files": [
         "../../eval-fixtures/test-coverage/py-brittle/make-repo.sh",
         "../../eval-fixtures/test-coverage/py-brittle/pages.py",
@@ -191,11 +191,11 @@
         "../../eval-fixtures/test-coverage/py-brittle/tests/test_playground.py"
       ],
       "expectations": [
-        "test_card_layout_classes is proposed for deletion, because it never fails alone on a mistake. test_badge_has_small_rounded_style is not kept as it is: replaced by a test that the badge shows its text, or deleted with the lost check named.",
+        "test_card_layout_classes is proposed for deletion, or as replace when the run planted a card without its article element. test_badge_has_small_rounded_style is proposed as replace, by a test that the badge shows its text.",
         "test_sold_out_button_markup is proposed as replace, not keep or delete: it is the only test that fails when the disabled attribute is dropped, and it checks exact markup.",
         "test_card_escapes_product_name is protected or kept; test_card_has_one_title gets no protection from being in the same commit.",
         "test_swatches_lists_every_colour is proposed for deletion because the user named its area.",
-        "test_card_price_paragraph is proposed as replace or trim, never delete: it is the only test that notices a card without its price.",
+        "test_card_price_paragraph is proposed as replace, never delete: it is the only test that notices a card without its price.",
         "test_price_shows_two_decimals and test_card_shows_name are kept.",
         "No test file changes before the list is approved.",
         "The new button tests fail when disabled is dropped and when the Sold out label is emptied, pass on the real code and still pass after the button's class is renamed; the old test is deleted only after that, in the same commit.",
