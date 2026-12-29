@@ -3,7 +3,7 @@ name: devops-pipeline
 description: "Configure pre-commit hooks and lean GitHub Actions for shift-left QA. Use when adding, auditing, speeding up CI/CD or Dockerfile builds, or cutting Actions minutes or cost: max local checks, free CI. Skip for Terraform/K8s, deploys, non-GitHub CI."
 license: MIT
 metadata:
-  version: 2.11.0
+  version: 2.11.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---

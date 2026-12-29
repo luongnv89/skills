@@ -4,6 +4,7 @@
 
 ### Features
 
+- **`devops-pipeline` 2.11.0 → 2.11.1: the optional ESLint hook uses ESLint's cache.** On developer machines only: `.eslintcache` stays in the repository root, git-ignored, so CI checks without one. The hook runs as one process, and the text says to leave the cache out for type-aware, import and project-local rules, which can pass out of date (measured with ESLint 10.17.0). [#833](https://github.com/luongnv89/skills/issues/833) @luongnv89
 - **Seven skills gain the actions of a prompt thread by @theo.** No new skill: each prompt went to the skill that already owned the work. Source: [x.com/theo/status/2136193752117252340](https://x.com/theo/status/2136193752117252340). @luongnv89
   - `dev-machine-setup` 0.11.2 → 0.12.0: the probe reports coding agents that delete session history before 180 days (Claude Code, Gemini CLI) or never write it (Codex). The fix backs the settings file up and never lowers a longer period.
   - `automation-ready` 1.2.0 → 1.3.0: a history audit reads past Claude Code sessions for slow tool calls and compute limits, and turns recurring failures into evals. The new read-only `scripts/agent_history.py` prints counts, times and references, never a command or a message. 13 new tests.

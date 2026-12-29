@@ -311,7 +311,7 @@ Adjacent skills: **test-coverage** (generate tests for untested branches) · **u
 | [**automation-ready**](skills/automation-ready/) | 1.3.0 | high | Audit past agent sessions for slow tool calls, compute limits and failure evals, or: Survey a repo's hooks and CI, static analysis, verify skill, AGENTS.md, tests, open-source files and IDD config; propose steps from what it finds, then run the setup skills you pick in dependency order, with optional per-step commits |
 | [**cleanup-project**](skills/cleanup-project/) | 1.2.0 | high | Review uncommitted changes, update ignore files, delete merged branches locally and on origin, end on clean main; or bulk-close useless issues and PRs |
 | [**code-analysis-setup**](skills/code-analysis-setup/) | 1.1.0 | high | Plan a free static-analysis layer (lint, SAST, secrets, deps) across one or more repos, then merge it into existing hooks and CI after approval, with baselines and a timed hook |
-| [**devops-pipeline**](skills/devops-pipeline/) | 2.11.0 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
+| [**devops-pipeline**](skills/devops-pipeline/) | 2.11.1 | medium | Pre-commit + lean, fast GitHub Actions quality gates, and cutting Actions minutes |
 | [**github-pages-publish**](skills/github-pages-publish/) | 1.2.0 | high | Publish or update a static site on GitHub Pages via GitHub Actions in any repo; URL returned only after a live check |
 | [**security-setup**](skills/security-setup/) | 1.6.5 | high | Local pre-commit secret scans, dep checks, static analysis, gated CI |
 | [**cut-release**](skills/cut-release/) | 4.1.0 | max | Autonomous release: version bumped everywhere, changelog, docs and landing page, tag, GitHub release, publish |
