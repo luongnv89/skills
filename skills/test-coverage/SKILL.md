@@ -3,7 +3,7 @@ name: test-coverage
 description: "Generate unit tests for untested branches and edge cases, or purge useless, slow and flaky tests from a suite. Use when coverage is low, CI flags gaps, or tests are junk. Not for integration/E2E suites, framework migrations, or production bugs."
 license: MIT
 metadata:
-  version: 1.12.0
+  version: 1.13.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "low"
 ---
@@ -15,7 +15,7 @@ Expand unit test coverage by targeting untested branches and edge cases, or purg
 ## Modes
 
 - **expand** (default): this file.
-- **purge**: only when the user asks to remove, trim or clean up tests ("half of these tests are junk"). Do Repo Sync and Step 0, then follow `references/test-purge.md` instead of Steps 1–4. The read-only rule for pre-existing tests and the Acceptance Criteria below are expand mode's; purge changes only tests on a list the user approved.
+- **purge**: only when the user asks to remove, trim or clean up tests ("half of these tests are junk", "they break on every redesign"). Do Repo Sync and Step 0, then follow `references/test-purge.md` instead of Steps 1–4. The read-only rule for pre-existing tests and the Acceptance Criteria below are expand mode's; purge changes only tests on a list the user approved.
 
 ## When to Use
 

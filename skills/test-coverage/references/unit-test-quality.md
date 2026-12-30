@@ -38,7 +38,7 @@ def test_parse_packet_rejects_truncated_header():
 
 A property test states a rule that holds for every input and lets a library generate the inputs, so it reaches cases the writer's own examples miss. Write one only when both hold:
 
-- **The project already has a property-testing library**: a manifest or lockfile declares it and Step 1's command can import it (Go's standard `testing/quick` is always present). Never add, install or upgrade one, or write it into a manifest, lockfile or requirements file, even when asked: the coverage tool stays the only manifest change, and a request for one goes under `Decision:`. Without one, cover the gap with example tests and name under `Uncertainty:` each property checked only by examples.
+- **The project already has a property-testing library**: a manifest or lockfile declares it and Step 1's command can import it (Go's standard `testing/quick` is always present). Never add, install or upgrade one, or write it into a manifest, lockfile or requirements file, even when asked: the coverage tool stays the only manifest change, and a request for one goes under `Decision:`. Without one, cover the gap with example tests and name under `Uncertainty:` each property checked only by examples. If no library is declared and at least one property was checked only by examples, add one line under `Decision:` that suggests a library for the stack (Hypothesis, fast-check, proptest) and names those properties, for example `optional: Hypothesis would check decode(encode(x)) == x on generated inputs`. It never changes `Result:`.
 - **The code promises the property** in its docstring, types or name:
 
 | Gap | Property | Example |
@@ -165,5 +165,6 @@ Each of these raises coverage without catching a bug. Delete or rewrite a new te
 | Restates the type checker | Asserts that a typed function returns its declared type | Drop it; assert the value |
 | Ghost | Checks that a removed feature is still gone | Drop it |
 | Private access | Calls a private method or reads a private field | Reach the branch through the public interface |
+| Tied to the look | Asserts a class name, exact HTML, a snapshot, an element count or a slogan, unless that exact output is the product | Find the element by role, label or text, and assert what the user can do or read there, also where existing tests use snapshots |
 
 Coverage is a signal, not a target. A line executed by a test with no meaningful assertion counts as covered but is still untested, and 100% coverage with weak assertions proves nothing.
